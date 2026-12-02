@@ -1,0 +1,12 @@
+[package]
+name = "rust_lib_umbrella_desktop"
+version = "0.1.0"
+edition = "2024"
+
+[lib]
+crate-type = ["cdylib", "staticlib"]
+
+[dependencies]
+anyhow = "1"
+flutter_rust_bridge = "=2.13.0"
+umbrella-core = { path = "../../Umbrella-Core" }

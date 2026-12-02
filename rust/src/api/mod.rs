@@ -1,0 +1,6 @@
+pub mod core;
+
+/// Verifies that the generated Dart bindings can reach the native library.
+pub async fn bridge_ready() -> bool {
+    true
+}
