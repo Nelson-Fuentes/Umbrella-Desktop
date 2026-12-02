@@ -12,6 +12,7 @@ dependencies:
     sdk: flutter
   flutter_riverpod: ^3.0.0
   flutter_rust_bridge: ^2.0.0
+  flutter_svg: ^2.4.1
   go_router: ^16.2.0
   material_ui: ^1.12.0
   rust_lib_umbrella_desktop:
@@ -24,27 +25,20 @@ dev_dependencies:
   flutter_lints: ^6.0.0
   flutter_test:
     sdk: flutter
+  integration_test:
+    sdk: flutter
   path: ^1.9.1
 
 flutter:
   uses-material-design: true
-  # T005 PENDIENTE: descomentar cuando los .ttf estén en assets/fonts/
-  # fonts:
-  #   - family: Outfit
-  #     fonts:
-  #       - asset: assets/fonts/Outfit-Medium.ttf
-  #         weight: 500
-  #       - asset: assets/fonts/Outfit-SemiBold.ttf
-  #         weight: 600
-  #       - asset: assets/fonts/Outfit-Bold.ttf
-  #         weight: 700
-  #   - family: Inter
-  #     fonts:
-  #       - asset: assets/fonts/Inter-Regular.ttf
-  #         weight: 400
-  #       - asset: assets/fonts/Inter-Medium.ttf
-  #         weight: 500
-  #       - asset: assets/fonts/Inter-SemiBold.ttf
-  #         weight: 600
-  #       - asset: assets/fonts/Inter-Bold.ttf
-  #         weight: 700
+  assets:
+    - assets/licenses/primer-octicons.txt
+    - assets/brand/isotipo.svg
+  # Fuentes variables (SIL OFL 1.1). BrandTypography selecciona el eje wght.
+  fonts:
+    - family: Outfit
+      fonts:
+        - asset: assets/fonts/Outfit-Variable.ttf
+    - family: Inter
+      fonts:
+        - asset: assets/fonts/Inter-Variable.ttf

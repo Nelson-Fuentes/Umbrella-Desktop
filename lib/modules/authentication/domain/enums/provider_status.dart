@@ -1,0 +1,1 @@
+enum ProviderStatus { enabled, comingSoon }

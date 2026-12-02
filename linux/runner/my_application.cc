@@ -1,6 +1,9 @@
 #include "my_application.h"
 
 #include <flutter_linux/flutter_linux.h>
+#ifdef GDK_WINDOWING_X11
+#include <gdk/gdkx.h>
+#endif
 
 #include "flutter/generated_plugin_registrant.h"
 
@@ -10,6 +13,27 @@ struct _MyApplication {
 };
 
 G_DEFINE_TYPE(MyApplication, my_application, GTK_TYPE_APPLICATION)
+
+static void set_window_icon(GtkWindow* window) {
+  gtk_window_set_icon_name(window, APPLICATION_ID);
+#ifdef GDK_WINDOWING_X11
+  if (GDK_IS_X11_DISPLAY(gtk_widget_get_display(GTK_WIDGET(window))) &&
+      !gtk_icon_theme_has_icon(
+          gtk_icon_theme_get_for_screen(gtk_window_get_screen(window)),
+          APPLICATION_ID)) {
+    g_autofree gchar* executable = g_file_read_link("/proc/self/exe", nullptr);
+    if (executable == nullptr) return;
+    g_autofree gchar* bundle_dir = g_path_get_dirname(executable);
+    g_autofree gchar* icon_path = g_build_filename(
+        bundle_dir, "share", "icons", "hicolor", "scalable", "apps",
+        APPLICATION_ID ".svg", nullptr);
+    g_autoptr(GError) error = nullptr;
+    if (!gtk_window_set_icon_from_file(window, icon_path, &error)) {
+      g_warning("Failed to load bundled window icon: %s", error->message);
+    }
+  }
+#endif
+}
 
 // Called when first Flutter frame received.
 static void first_frame_cb(MyApplication* self, FlView* view) {
@@ -33,7 +57,8 @@ static void my_application_activate(GApplication* application) {
   // gtk_header_bar_set_show_close_button(header_bar, TRUE);
   // gtk_window_set_titlebar(window, GTK_WIDGET(header_bar));
 
-  gtk_window_set_title(window, "umbrella_desktop");
+  gtk_window_set_title(window, "Umbrella Projects");
+  set_window_icon(window);
 
   g_autoptr(FlDartProject) project = fl_dart_project_new();
   fl_dart_project_set_dart_entrypoint_arguments(

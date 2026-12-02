@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Umbrella Projects
+Exec=umbrella_desktop
+Icon=dev.umbrella.projects
+StartupWMClass=dev.umbrella.projects
+Terminal=false

@@ -9,8 +9,26 @@ import 'src/rust/frb_generated.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await RustLib.init();
-  await initCore(config: readCoreConfig());
+  final app = await buildStartupApp(() async {
+    await RustLib.init();
+    await initCore(config: readCoreConfig());
+  });
   await configureWindow();
-  runApp(const ProviderScope(child: UmbrellaApp()));
+  runApp(app);
+}
+
+Future<Widget> buildStartupApp(Future<void> Function() initializeCore) async {
+  try {
+    await initializeCore();
+  } catch (error, stack) {
+    FlutterError.reportError(
+      FlutterErrorDetails(exception: error, stack: stack),
+    );
+    return const MaterialApp(
+      home: Scaffold(
+        body: Center(child: Text('No pudimos iniciar Umbrella Projects.')),
+      ),
+    );
+  }
+  return const ProviderScope(child: UmbrellaApp());
 }

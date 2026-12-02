@@ -6,6 +6,8 @@
 import '../frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
+// These functions are ignored because they are not marked as `pub`: `core`
+
 Future<void> initCore({required CoreConfigInput config}) =>
     RustLib.instance.api.crateApiCoreInitCore(config: config);
 
@@ -14,12 +16,14 @@ class CoreConfigInput {
   final String? dataDir;
   final String mockProjects;
   final String providerMode;
+  final String? fakeScenario;
 
   const CoreConfigInput({
     required this.githubClientId,
     this.dataDir,
     required this.mockProjects,
     required this.providerMode,
+    this.fakeScenario,
   });
 
   @override
@@ -27,7 +31,8 @@ class CoreConfigInput {
       githubClientId.hashCode ^
       dataDir.hashCode ^
       mockProjects.hashCode ^
-      providerMode.hashCode;
+      providerMode.hashCode ^
+      fakeScenario.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -37,5 +42,6 @@ class CoreConfigInput {
           githubClientId == other.githubClientId &&
           dataDir == other.dataDir &&
           mockProjects == other.mockProjects &&
-          providerMode == other.providerMode;
+          providerMode == other.providerMode &&
+          fakeScenario == other.fakeScenario;
 }

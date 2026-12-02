@@ -4,7 +4,9 @@
 // ignore_for_file: unused_import, unused_element, unnecessary_import, duplicate_ignore, invalid_use_of_internal_member, annotate_overrides, non_constant_identifier_names, curly_braces_in_flow_control_structures, prefer_const_literals_to_create_immutables, unused_field
 
 import 'api.dart';
+import 'api/authentication.dart';
 import 'api/core.dart';
+import 'api/workspace.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:ffi' as ffi;
@@ -23,6 +25,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   AnyhowException dco_decode_AnyhowException(dynamic raw);
 
   @protected
+  RustStreamSink<SessionEventView> dco_decode_StreamSink_session_event_view_Sse(
+    dynamic raw,
+  );
+
+  @protected
   String dco_decode_String(dynamic raw);
 
   @protected
@@ -32,13 +39,58 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   CoreConfigInput dco_decode_box_autoadd_core_config_input(dynamic raw);
 
   @protected
+  SessionView dco_decode_box_autoadd_session_view(dynamic raw);
+
+  @protected
+  int dco_decode_box_autoadd_u_32(dynamic raw);
+
+  @protected
   CoreConfigInput dco_decode_core_config_input(dynamic raw);
 
   @protected
   Uint8List dco_decode_list_prim_u_8_strict(dynamic raw);
 
   @protected
+  List<ProjectGroupView> dco_decode_list_project_group_view(dynamic raw);
+
+  @protected
+  List<ProjectView> dco_decode_list_project_view(dynamic raw);
+
+  @protected
+  List<ProviderView> dco_decode_list_provider_view(dynamic raw);
+
+  @protected
+  LoginChallengeView dco_decode_login_challenge_view(dynamic raw);
+
+  @protected
   String? dco_decode_opt_String(dynamic raw);
+
+  @protected
+  SessionView? dco_decode_opt_box_autoadd_session_view(dynamic raw);
+
+  @protected
+  int? dco_decode_opt_box_autoadd_u_32(dynamic raw);
+
+  @protected
+  PollOutcomeView dco_decode_poll_outcome_view(dynamic raw);
+
+  @protected
+  ProjectGroupView dco_decode_project_group_view(dynamic raw);
+
+  @protected
+  ProjectView dco_decode_project_view(dynamic raw);
+
+  @protected
+  ProviderView dco_decode_provider_view(dynamic raw);
+
+  @protected
+  SessionEventView dco_decode_session_event_view(dynamic raw);
+
+  @protected
+  SessionView dco_decode_session_view(dynamic raw);
+
+  @protected
+  int dco_decode_u_32(dynamic raw);
 
   @protected
   int dco_decode_u_8(dynamic raw);
@@ -47,7 +99,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void dco_decode_unit(dynamic raw);
 
   @protected
+  UserView dco_decode_user_view(dynamic raw);
+
+  @protected
   AnyhowException sse_decode_AnyhowException(SseDeserializer deserializer);
+
+  @protected
+  RustStreamSink<SessionEventView> sse_decode_StreamSink_session_event_view_Sse(
+    SseDeserializer deserializer,
+  );
 
   @protected
   String sse_decode_String(SseDeserializer deserializer);
@@ -61,13 +121,66 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  SessionView sse_decode_box_autoadd_session_view(SseDeserializer deserializer);
+
+  @protected
+  int sse_decode_box_autoadd_u_32(SseDeserializer deserializer);
+
+  @protected
   CoreConfigInput sse_decode_core_config_input(SseDeserializer deserializer);
 
   @protected
   Uint8List sse_decode_list_prim_u_8_strict(SseDeserializer deserializer);
 
   @protected
+  List<ProjectGroupView> sse_decode_list_project_group_view(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<ProjectView> sse_decode_list_project_view(SseDeserializer deserializer);
+
+  @protected
+  List<ProviderView> sse_decode_list_provider_view(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  LoginChallengeView sse_decode_login_challenge_view(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   String? sse_decode_opt_String(SseDeserializer deserializer);
+
+  @protected
+  SessionView? sse_decode_opt_box_autoadd_session_view(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  int? sse_decode_opt_box_autoadd_u_32(SseDeserializer deserializer);
+
+  @protected
+  PollOutcomeView sse_decode_poll_outcome_view(SseDeserializer deserializer);
+
+  @protected
+  ProjectGroupView sse_decode_project_group_view(SseDeserializer deserializer);
+
+  @protected
+  ProjectView sse_decode_project_view(SseDeserializer deserializer);
+
+  @protected
+  ProviderView sse_decode_provider_view(SseDeserializer deserializer);
+
+  @protected
+  SessionEventView sse_decode_session_event_view(SseDeserializer deserializer);
+
+  @protected
+  SessionView sse_decode_session_view(SseDeserializer deserializer);
+
+  @protected
+  int sse_decode_u_32(SseDeserializer deserializer);
 
   @protected
   int sse_decode_u_8(SseDeserializer deserializer);
@@ -76,11 +189,20 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_decode_unit(SseDeserializer deserializer);
 
   @protected
+  UserView sse_decode_user_view(SseDeserializer deserializer);
+
+  @protected
   int sse_decode_i_32(SseDeserializer deserializer);
 
   @protected
   void sse_encode_AnyhowException(
     AnyhowException self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_StreamSink_session_event_view_Sse(
+    RustStreamSink<SessionEventView> self,
     SseSerializer serializer,
   );
 
@@ -97,6 +219,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_box_autoadd_session_view(
+    SessionView self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_u_32(int self, SseSerializer serializer);
+
+  @protected
   void sse_encode_core_config_input(
     CoreConfigInput self,
     SseSerializer serializer,
@@ -109,13 +240,79 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_project_group_view(
+    List<ProjectGroupView> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_project_view(
+    List<ProjectView> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_provider_view(
+    List<ProviderView> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_login_challenge_view(
+    LoginChallengeView self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_opt_String(String? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_box_autoadd_session_view(
+    SessionView? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_u_32(int? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_poll_outcome_view(
+    PollOutcomeView self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_project_group_view(
+    ProjectGroupView self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_project_view(ProjectView self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_provider_view(ProviderView self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_session_event_view(
+    SessionEventView self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_session_view(SessionView self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_u_32(int self, SseSerializer serializer);
 
   @protected
   void sse_encode_u_8(int self, SseSerializer serializer);
 
   @protected
   void sse_encode_unit(void self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_user_view(UserView self, SseSerializer serializer);
 
   @protected
   void sse_encode_i_32(int self, SseSerializer serializer);

@@ -1,0 +1,87 @@
+@Tags(['golden'])
+library;
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:umbrella_desktop/app/providers.dart';
+import 'package:umbrella_desktop/modules/authentication/domain/entities/auth_session.dart';
+import 'package:umbrella_desktop/modules/authentication/domain/entities/auth_user.dart';
+import 'package:umbrella_desktop/modules/workspace/domain/entities/project.dart';
+import 'package:umbrella_desktop/modules/workspace/domain/entities/project_group.dart';
+import 'package:umbrella_desktop/modules/workspace/domain/enums/project_status.dart';
+
+import '../helpers/fake_auth_repository.dart';
+import '../helpers/fake_project_repository.dart';
+import 'golden_setup.dart';
+
+List<ProjectGroup> _mockGroups() {
+  final groups = <String, List<String>>{
+    'Umbrella-Specification': [
+      'Login y gestión de sesión',
+      'Plan de arquitectura del workspace',
+      'Base de conocimiento del Vault',
+      'Documentación API Gateway',
+    ],
+    'Umbrella Vault': [
+      'Módulo identidad visual',
+      'Sincronización de submódulos',
+    ],
+    'Sin carpeta': [
+      'Exportar historial de sesión',
+      'Notas de onboarding',
+    ],
+  };
+  return [
+    for (final entry in groups.entries)
+      ProjectGroup(
+        entry.key == 'Sin carpeta' ? 'ungrouped' : entry.key,
+        entry.key,
+        [
+          for (final (index, name) in entry.value.indexed)
+            Project(
+              name,
+              name,
+              '',
+              DateTime.utc(2026, 11, 8 - index),
+              ProjectStatus.active,
+            ),
+        ],
+        ungrouped: entry.key == 'Sin carpeta',
+      ),
+  ];
+}
+
+void main() {
+  setUpAll(loadBrandFonts);
+
+  for (final empty in [false, true]) {
+    final state = empty ? 'empty' : 'projects';
+    testWidgets('inicio ($state) a 1440 × 900', (tester) async {
+      final auth = FakeAuthRepository()
+        ..session = AuthSession(
+          id: 'session',
+          user: const AuthUser(
+            id: 'user',
+            displayName: 'Nelson',
+            providerId: 'github',
+          ),
+          createdAt: DateTime.utc(2026),
+        );
+      addTearDown(auth.events.close);
+      await pumpGoldenApp(tester, [
+        authRepositoryProvider.overrideWithValue(auth),
+        projectRepositoryProvider.overrideWithValue(
+          FakeProjectRepository(() async => empty ? [] : _mockGroups()),
+        ),
+      ]);
+
+      expect(
+        find.text(empty ? 'Aún no tienes proyectos' : 'Login y gestión de sesión'),
+        findsOneWidget,
+      );
+      await expectLater(
+        find.byKey(goldenWindowKey),
+        matchesGoldenFile('home_screen_$state.png'),
+      );
+    });
+  }
+}
