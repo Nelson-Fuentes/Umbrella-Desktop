@@ -11,7 +11,6 @@ import '../modules/authentication/infrastructure/views/widgets/user_menu.dart';
 import '../modules/workspace/application/services/workspace_controller.dart';
 import '../modules/workspace/domain/enums/project_status.dart';
 import '../modules/workspace/domain/repositories/project_repository.dart';
-import '../modules/workspace/infrastructure/views/home_screen.dart';
 import '../modules/workspace/infrastructure/views/projects_workspace_screen.dart';
 import 'splash_screen.dart';
 
@@ -30,29 +29,6 @@ GoRouter createRouter(
   Future<String?> refreshProtectedRoute(String path) async {
     await auth.refresh();
     return authRedirect(auth.status, path);
-  }
-
-  void showSelectedProject(
-    BuildContext context,
-    WorkspaceState workspace,
-    String id,
-  ) {
-    if (workspace is WorkspaceData) {
-      for (final group in workspace.groups) {
-        for (final project in group.projects) {
-          if (project.id == id) {
-            context.go(
-              Uri(
-                path: '/projects',
-                queryParameters: {'q': project.title},
-              ).toString(),
-            );
-            return;
-          }
-        }
-      }
-    }
-    context.go('/projects');
   }
 
   return GoRouter(
@@ -86,34 +62,6 @@ GoRouter createRouter(
             // Also check this route when the global guard redirects here from splash.
             redirect: (_, state) async =>
                 (await refreshProtectedRoute(state.uri.path)) ?? '/projects',
-            pageBuilder: (context, state) {
-              final session = auth.session;
-              if (session == null) {
-                return NoTransitionPage(
-                  key: state.pageKey,
-                  child: const SizedBox.shrink(),
-                );
-              }
-              final user = session.user;
-              final workspace = _WorkspaceScope.of(context);
-              return NoTransitionPage(
-                key: state.pageKey,
-                child: HomeScreen(
-                  controller: workspace,
-                  onProjects: () => context.go('/projects'),
-                  displayName: user.displayName,
-                  onProject: (id) =>
-                      showSelectedProject(context, workspace.state, id),
-                  autofocusSearch: state.uri.queryParameters['search'] == '1',
-                  footer: UserMenu(
-                    displayName: user.displayName,
-                    avatarUrl: user.avatarUrl,
-                    providerName: auth.providerName,
-                    onLogout: auth.logout,
-                  ),
-                ),
-              );
-            },
           ),
           GoRoute(
             path: '/projects',

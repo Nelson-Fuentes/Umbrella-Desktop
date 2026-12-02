@@ -10,13 +10,11 @@ class ProjectGroupTile extends StatefulWidget {
   const ProjectGroupTile({
     super.key,
     required this.group,
-    required this.filtering,
     required this.selectedId,
     required this.onProject,
   });
 
   final ProjectGroup group;
-  final bool filtering;
   final String? selectedId;
   final ValueChanged<String> onProject;
 
@@ -30,7 +28,7 @@ class _ProjectGroupTileState extends State<ProjectGroupTile> {
   @override
   Widget build(BuildContext context) {
     final ungrouped = widget.group.ungrouped;
-    final expanded = ungrouped || widget.filtering || _open;
+    final expanded = ungrouped || _open;
     final title = Padding(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       child: Row(
@@ -64,7 +62,7 @@ class _ProjectGroupTileState extends State<ProjectGroupTile> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (ungrouped || widget.filtering)
+        if (ungrouped)
           title
         else
           Semantics(

@@ -12,7 +12,6 @@ class Sidebar extends StatelessWidget {
     super.key,
     required this.groups,
     required this.loading,
-    required this.filtering,
     required this.selectedId,
     required this.footer,
     required this.onSearch,
@@ -24,7 +23,6 @@ class Sidebar extends StatelessWidget {
 
   final List<ProjectGroup> groups;
   final bool loading;
-  final bool filtering;
   final String? selectedId;
   final Widget footer;
   final VoidCallback onSearch;
@@ -92,20 +90,6 @@ class Sidebar extends StatelessWidget {
                     const _SidebarSkeleton()
                   else if (error case final error?)
                     error
-                  else if (filtering && groups.isEmpty)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 6,
-                      ),
-                      child: Text(
-                        'Sin resultados',
-                        style: BrandTypography.workspaceLabel(
-                          13.5,
-                          color: BrandColors.mutedText,
-                        ),
-                      ),
-                    )
                   else
                     for (final group in groups)
                       Padding(
@@ -113,7 +97,6 @@ class Sidebar extends StatelessWidget {
                         padding: const EdgeInsets.only(bottom: 14),
                         child: ProjectGroupTile(
                           group: group,
-                          filtering: filtering,
                           selectedId: selectedId,
                           onProject: onProject,
                         ),

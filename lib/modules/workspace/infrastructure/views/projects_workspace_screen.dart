@@ -175,7 +175,6 @@ class _ProjectsWorkspaceScreenState extends State<ProjectsWorkspaceScreen> {
         sidebar: Sidebar(
           groups: groups,
           loading: state is WorkspaceLoading,
-          filtering: false,
           selectedId: null,
           footer: widget.footer,
           onSearch: _searchFocus.requestFocus,

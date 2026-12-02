@@ -61,7 +61,7 @@ void main() {
 
   for (final empty in [false, true]) {
     final state = empty ? 'empty' : 'projects';
-    testWidgets('inicio ($state) a 1440 × 900', (tester) async {
+    testWidgets('proyectos ($state) a 1440 × 900', (tester) async {
       final auth = FakeAuthRepository()
         ..session = AuthSession(
           id: 'session',
@@ -82,12 +82,14 @@ void main() {
       ]);
 
       expect(
-        find.text(empty ? 'Aún no tienes proyectos' : 'Login y gestión de sesión'),
-        findsOneWidget,
+        empty
+            ? find.text('Crea un proyecto en GitHub para empezar.')
+            : find.text('Login y gestión de sesión'),
+        empty ? findsOneWidget : findsWidgets,
       );
       await expectLater(
         find.byKey(goldenWindowKey),
-        matchesGoldenFile('home_screen_$state.png'),
+        matchesGoldenFile('projects_screen_$state.png'),
       );
     });
   }

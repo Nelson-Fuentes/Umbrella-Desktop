@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:umbrella_desktop/modules/authentication/infrastructure/views/widgets/user_menu.dart';
 import 'package:umbrella_desktop/modules/workspace/application/services/workspace_controller.dart';
 import 'package:umbrella_desktop/modules/workspace/domain/entities/config_item.dart';
 import 'package:umbrella_desktop/modules/workspace/domain/entities/project.dart';
@@ -15,6 +16,85 @@ import 'package:umbrella_desktop/modules/workspace/infrastructure/views/widgets/
 import '../../../../helpers/fake_project_repository.dart';
 
 void main() {
+  testWidgets('sidebar collapses groups, focuses search and logs out', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(1280, 900));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    var signedOut = false;
+    final project = Project(
+      'PVT_test',
+      'Proyecto de prueba',
+      '',
+      DateTime.utc(2026),
+      ProjectStatus.pendienteDeAgregar,
+      owner: 'umbrella',
+      number: 1,
+      visibility: ProjectVisibility.publico,
+      htmlUrl: 'https://github.com/users/umbrella/projects/1',
+      availability: Availability.disponible,
+    );
+    final controller = WorkspaceController(
+      FakeProjectRepository(
+        () async => [ProjectGroup('group', 'Grupo', [project])],
+      ),
+    );
+    addTearDown(controller.dispose);
+
+    await controller.load();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ProjectsWorkspaceScreen(
+          controller: controller,
+          footer: UserMenu(
+            displayName: 'Alex',
+            providerName: Future.value('Proveedor de prueba'),
+            onLogout: () async {
+              signedOut = true;
+            },
+          ),
+          onProjects: () {},
+          currentUserLogin: 'umbrella',
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('vía Proveedor de prueba'), findsOneWidget);
+
+    final semantics = tester.ensureSemantics();
+    expect(
+      tester.getSemantics(find.text('Artefactos')),
+      isSemantics(
+        isButton: true,
+        hasEnabledState: true,
+        isEnabled: false,
+        hasTapAction: false,
+      ),
+    );
+    expect(
+      tester.getSemantics(find.bySemanticsLabel('Grupo')),
+      isSemantics(label: 'Grupo', isButton: true, hasTapAction: true),
+    );
+    semantics.dispose();
+
+    expect(find.byType(ProjectTile), findsOneWidget);
+    await tester.tap(find.text('GRUPO'));
+    await tester.pumpAndSettle();
+    expect(find.byType(ProjectTile), findsNothing);
+
+    await tester.tap(find.text('Buscar'));
+    await tester.pump();
+    expect(
+      tester.widget<TextField>(find.byType(TextField)).focusNode?.hasFocus,
+      isTrue,
+    );
+
+    await tester.tap(find.byTooltip('Cerrar sesión'));
+    await tester.pumpAndSettle();
+    expect(signedOut, isTrue);
+  });
+
   testWidgets('selecting a sidebar project searches by title', (tester) async {
     await tester.binding.setSurfaceSize(const Size(1280, 900));
     addTearDown(() => tester.binding.setSurfaceSize(null));
