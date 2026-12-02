@@ -7,7 +7,12 @@ import 'package:umbrella_desktop/src/rust/api/authentication.dart' as wire;
 
 const session = wire.SessionView(
   sessionId: 'session',
-  user: wire.UserView(id: 'user', displayName: 'Octocat', providerId: 'github'),
+  user: wire.UserView(
+    id: 'user',
+    displayName: 'Octocat',
+    login: 'octocat',
+    providerId: 'github',
+  ),
   createdAt: '2026-12-02T12:00:00Z',
 );
 
@@ -39,6 +44,7 @@ void main() {
     expect(challenge.expiresIn.inSeconds, 300);
     expect(challenge.pollInterval.inSeconds, 5);
     final mapped = AuthMapper.session(session);
+    expect(mapped.user.login, 'octocat');
     expect(mapped.user.avatarUrl, isNull);
     expect(mapped.user.verifiedEmail, isNull);
     expect(mapped.createdAt, DateTime.utc(2026, 12, 2, 12));

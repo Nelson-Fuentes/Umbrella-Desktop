@@ -18,6 +18,7 @@ class Sidebar extends StatelessWidget {
     required this.onSearch,
     required this.onProjects,
     required this.onProject,
+    this.onCreateProject,
     this.error,
   });
 
@@ -29,6 +30,7 @@ class Sidebar extends StatelessWidget {
   final VoidCallback onSearch;
   final VoidCallback onProjects;
   final ValueChanged<String> onProject;
+  final VoidCallback? onCreateProject;
   final Widget? error;
 
   static const _border = BorderSide(color: BrandColors.workspaceDivider);
@@ -60,7 +62,11 @@ class Sidebar extends StatelessWidget {
               child: Column(
                 spacing: 1,
                 children: [
-                  const _NavigationItem('Nuevo proyecto', WorkspaceGlyph.add),
+                  _NavigationItem(
+                    'Nuevo proyecto',
+                    WorkspaceGlyph.add,
+                    onTap: onCreateProject,
+                  ),
                   _NavigationItem(
                     'Buscar',
                     WorkspaceGlyph.search,

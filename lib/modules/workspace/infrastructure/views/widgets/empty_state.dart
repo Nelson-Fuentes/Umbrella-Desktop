@@ -4,11 +4,13 @@ import '../../../../../app/theme/tokens.dart';
 import '../../../../../app/theme/typography.dart';
 
 class EmptyState extends StatelessWidget {
-  const EmptyState({super.key});
+  const EmptyState({super.key, this.message = 'Aún no tienes proyectos'});
+
+  final String message;
 
   @override
   Widget build(BuildContext context) => Text(
-    'Aún no tienes proyectos',
+    message,
     textAlign: TextAlign.center,
     style: BrandTypography.workspaceLabel(15, color: BrandColors.mutedText),
   );

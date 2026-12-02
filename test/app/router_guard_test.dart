@@ -12,6 +12,7 @@ import 'package:umbrella_desktop/modules/authentication/domain/repositories/auth
 import 'package:umbrella_desktop/modules/authentication/infrastructure/datasources/core_auth_datasource.dart';
 import 'package:umbrella_desktop/modules/authentication/infrastructure/repositories/core_auth_repository.dart';
 import 'package:umbrella_desktop/modules/authentication/infrastructure/views/login_screen.dart';
+import 'package:umbrella_desktop/modules/workspace/infrastructure/views/projects_workspace_screen.dart';
 import 'package:umbrella_desktop/src/rust/api/authentication.dart' as wire;
 
 import '../helpers/fake_auth_repository.dart';
@@ -30,7 +31,7 @@ void main() {
         '/login',
         '/login',
       ],
-      AuthStatus.authenticated: ['/', '/', null, null, null],
+      AuthStatus.authenticated: ['/projects', '/projects', null, null, null],
     };
     for (final entry in expected.entries) {
       for (var i = 0; i < paths.length; i++) {
@@ -103,6 +104,7 @@ void main() {
           user: const AuthUser(
             id: 'user',
             displayName: 'Octocat',
+            login: 'octocat',
             providerId: 'github',
           ),
           createdAt: DateTime.utc(2026),
@@ -117,12 +119,19 @@ void main() {
           ),
         ],
       );
-      expect(find.text('Hola, Octocat'), findsOneWidget);
+      final projectsScreen = find.byType(ProjectsWorkspaceScreen);
+      expect(projectsScreen, findsOneWidget);
+      final router = ProviderScope.containerOf(
+        tester.element(projectsScreen),
+      ).read(routerProvider);
+      expect(router.routerDelegate.currentConfiguration.uri.path, '/projects');
       expect(repository.restoreCount, 1);
       expect(repository.currentCount, greaterThan(0));
       repository.session = null;
       repository.events.add(const SessionExpired());
       await tester.pumpAndSettle();
+      expect(router.routerDelegate.currentConfiguration.uri.path, '/login');
+      expect(find.byType(LoginScreen), findsOneWidget);
       expect(
         find.text('Tu sesión expiró, vuelve a iniciar sesión'),
         findsOneWidget,

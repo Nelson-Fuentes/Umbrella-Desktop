@@ -36,6 +36,7 @@ void main() {
         user: const AuthUser(
           id: 'user',
           displayName: 'Octocat',
+          login: 'octocat',
           providerId: 'github',
         ),
         createdAt: DateTime.utc(2026),

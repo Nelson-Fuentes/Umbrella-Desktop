@@ -22,6 +22,7 @@ pub struct LoginChallengeView {
 pub struct UserView {
     pub id: String,
     pub display_name: String,
+    pub login: String,
     pub avatar_url: Option<String>,
     pub verified_email: Option<String>,
     pub provider_id: String,
@@ -53,6 +54,7 @@ fn session_view(value: core_auth::SessionView) -> SessionView {
         user: UserView {
             id: value.user.id,
             display_name: value.user.display_name,
+            login: value.user.login,
             avatar_url: value.user.avatar_url,
             verified_email: value.user.verified_email,
             provider_id: value.user.provider_id,

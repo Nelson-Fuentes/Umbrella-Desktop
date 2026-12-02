@@ -73,7 +73,7 @@ void main() {
     expect(login.busy, isTrue);
     poll.complete(LoginAuthenticated(AuthSession(
       id: 'late-session',
-      user: const AuthUser(id: 'user', displayName: 'Octocat', providerId: 'github'),
+      user: const AuthUser(id: 'user', displayName: 'Octocat', login: 'octocat', providerId: 'github'),
       createdAt: DateTime.utc(2026),
     )));
     await canceled;
@@ -111,7 +111,7 @@ void main() {
     final repository = FakeAuthRepository()..pendingPoll = poll;
     final session = AuthSession(
       id: 'session',
-      user: const AuthUser(id: 'user', displayName: 'Octocat', providerId: 'github'),
+      user: const AuthUser(id: 'user', displayName: 'Octocat', login: 'octocat', providerId: 'github'),
       createdAt: DateTime.utc(2026),
     );
     AuthSession? authenticated;

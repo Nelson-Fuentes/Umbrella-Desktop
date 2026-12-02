@@ -6,13 +6,92 @@
 import '../frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `from`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `from`, `from`, `from`
 
 Future<ProjectView> getProject({required String projectId}) =>
     RustLib.instance.api.crateApiWorkspaceGetProject(projectId: projectId);
 
+Future<ProjectPageView> listProjects({
+  required String group,
+  String? cursor,
+  String? searchTerm,
+}) => RustLib.instance.api.crateApiWorkspaceListProjects(
+  group: group,
+  cursor: cursor,
+  searchTerm: searchTerm,
+);
+
 Future<List<ProjectGroupView>> listProjectGroups() =>
     RustLib.instance.api.crateApiWorkspaceListProjectGroups();
+
+Future<AddProjectPreviewView> previewAddProject({
+  required String projectNodeId,
+}) => RustLib.instance.api.crateApiWorkspacePreviewAddProject(
+  projectNodeId: projectNodeId,
+);
+
+Future<ProjectView> addProject({required String projectNodeId}) => RustLib
+    .instance
+    .api
+    .crateApiWorkspaceAddProject(projectNodeId: projectNodeId);
+
+Future<ProjectView> createProject({
+  required String title,
+  required String owner,
+}) => RustLib.instance.api.crateApiWorkspaceCreateProject(
+  title: title,
+  owner: owner,
+);
+
+Future<ProjectView> removeProject({required String projectNodeId}) => RustLib
+    .instance
+    .api
+    .crateApiWorkspaceRemoveProject(projectNodeId: projectNodeId);
+
+class AddProjectPreviewView {
+  final ProjectView project;
+  final List<ConfigItemView> configItems;
+
+  const AddProjectPreviewView({
+    required this.project,
+    required this.configItems,
+  });
+
+  @override
+  int get hashCode => project.hashCode ^ configItems.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is AddProjectPreviewView &&
+          runtimeType == other.runtimeType &&
+          project == other.project &&
+          configItems == other.configItems;
+}
+
+class ConfigItemView {
+  final String kind;
+  final String key;
+  final bool present;
+
+  const ConfigItemView({
+    required this.kind,
+    required this.key,
+    required this.present,
+  });
+
+  @override
+  int get hashCode => kind.hashCode ^ key.hashCode ^ present.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ConfigItemView &&
+          runtimeType == other.runtimeType &&
+          kind == other.kind &&
+          key == other.key &&
+          present == other.present;
+}
 
 class ProjectGroupView {
   final String id;
@@ -38,12 +117,44 @@ class ProjectGroupView {
           projects == other.projects;
 }
 
+class ProjectPageView {
+  final List<ProjectView> items;
+  final String? nextCursor;
+  final bool hasMore;
+
+  const ProjectPageView({
+    required this.items,
+    this.nextCursor,
+    required this.hasMore,
+  });
+
+  @override
+  int get hashCode => items.hashCode ^ nextCursor.hashCode ^ hasMore.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ProjectPageView &&
+          runtimeType == other.runtimeType &&
+          items == other.items &&
+          nextCursor == other.nextCursor &&
+          hasMore == other.hasMore;
+}
+
 class ProjectView {
   final String id;
   final String name;
   final String description;
   final String lastActivity;
   final String status;
+  final String nodeId;
+  final String title;
+  final String owner;
+  final int number;
+  final String visibility;
+  final String htmlUrl;
+  final String availability;
+  final String? addedAt;
 
   const ProjectView({
     required this.id,
@@ -51,6 +162,14 @@ class ProjectView {
     required this.description,
     required this.lastActivity,
     required this.status,
+    required this.nodeId,
+    required this.title,
+    required this.owner,
+    required this.number,
+    required this.visibility,
+    required this.htmlUrl,
+    required this.availability,
+    this.addedAt,
   });
 
   @override
@@ -59,7 +178,15 @@ class ProjectView {
       name.hashCode ^
       description.hashCode ^
       lastActivity.hashCode ^
-      status.hashCode;
+      status.hashCode ^
+      nodeId.hashCode ^
+      title.hashCode ^
+      owner.hashCode ^
+      number.hashCode ^
+      visibility.hashCode ^
+      htmlUrl.hashCode ^
+      availability.hashCode ^
+      addedAt.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -70,5 +197,13 @@ class ProjectView {
           name == other.name &&
           description == other.description &&
           lastActivity == other.lastActivity &&
-          status == other.status;
+          status == other.status &&
+          nodeId == other.nodeId &&
+          title == other.title &&
+          owner == other.owner &&
+          number == other.number &&
+          visibility == other.visibility &&
+          htmlUrl == other.htmlUrl &&
+          availability == other.availability &&
+          addedAt == other.addedAt;
 }

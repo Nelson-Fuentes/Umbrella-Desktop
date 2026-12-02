@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:umbrella_desktop/modules/workspace/application/services/workspace_controller.dart';
 import 'package:umbrella_desktop/modules/workspace/domain/entities/project.dart';
 import 'package:umbrella_desktop/modules/workspace/domain/entities/project_group.dart';
+import 'package:umbrella_desktop/modules/workspace/domain/enums/availability.dart';
 import 'package:umbrella_desktop/modules/workspace/domain/enums/project_status.dart';
 
 import '../../../../helpers/fake_project_repository.dart';
@@ -23,7 +24,12 @@ void main() {
       'Uno',
       '',
       DateTime.utc(2026),
-      ProjectStatus.active,
+      ProjectStatus.pendienteDeAgregar,
+      owner: 'umbrella',
+      number: 1,
+      visibility: ProjectVisibility.publico,
+      htmlUrl: 'https://github.com/umbrella/projects/1',
+      availability: Availability.disponible,
     );
     response.complete([
       ProjectGroup('group', 'Grupo', [project]),

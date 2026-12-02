@@ -35,6 +35,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   String dco_decode_String(dynamic raw);
 
   @protected
+  AddProjectPreviewView dco_decode_add_project_preview_view(dynamic raw);
+
+  @protected
   bool dco_decode_bool(dynamic raw);
 
   @protected
@@ -47,7 +50,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   int dco_decode_box_autoadd_u_32(dynamic raw);
 
   @protected
+  ConfigItemView dco_decode_config_item_view(dynamic raw);
+
+  @protected
   CoreConfigInput dco_decode_core_config_input(dynamic raw);
+
+  @protected
+  int dco_decode_i_32(dynamic raw);
+
+  @protected
+  List<ConfigItemView> dco_decode_list_config_item_view(dynamic raw);
 
   @protected
   Uint8List dco_decode_list_prim_u_8_strict(dynamic raw);
@@ -78,6 +90,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ProjectGroupView dco_decode_project_group_view(dynamic raw);
+
+  @protected
+  ProjectPageView dco_decode_project_page_view(dynamic raw);
 
   @protected
   ProjectView dco_decode_project_view(dynamic raw);
@@ -115,6 +130,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   String sse_decode_String(SseDeserializer deserializer);
 
   @protected
+  AddProjectPreviewView sse_decode_add_project_preview_view(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   bool sse_decode_bool(SseDeserializer deserializer);
 
   @protected
@@ -129,7 +149,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   int sse_decode_box_autoadd_u_32(SseDeserializer deserializer);
 
   @protected
+  ConfigItemView sse_decode_config_item_view(SseDeserializer deserializer);
+
+  @protected
   CoreConfigInput sse_decode_core_config_input(SseDeserializer deserializer);
+
+  @protected
+  int sse_decode_i_32(SseDeserializer deserializer);
+
+  @protected
+  List<ConfigItemView> sse_decode_list_config_item_view(
+    SseDeserializer deserializer,
+  );
 
   @protected
   Uint8List sse_decode_list_prim_u_8_strict(SseDeserializer deserializer);
@@ -170,6 +201,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ProjectGroupView sse_decode_project_group_view(SseDeserializer deserializer);
 
   @protected
+  ProjectPageView sse_decode_project_page_view(SseDeserializer deserializer);
+
+  @protected
   ProjectView sse_decode_project_view(SseDeserializer deserializer);
 
   @protected
@@ -194,9 +228,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   UserView sse_decode_user_view(SseDeserializer deserializer);
 
   @protected
-  int sse_decode_i_32(SseDeserializer deserializer);
-
-  @protected
   void sse_encode_AnyhowException(
     AnyhowException self,
     SseSerializer serializer,
@@ -210,6 +241,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_String(String self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_add_project_preview_view(
+    AddProjectPreviewView self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_bool(bool self, SseSerializer serializer);
@@ -230,8 +267,23 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_box_autoadd_u_32(int self, SseSerializer serializer);
 
   @protected
+  void sse_encode_config_item_view(
+    ConfigItemView self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_core_config_input(
     CoreConfigInput self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_i_32(int self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_config_item_view(
+    List<ConfigItemView> self,
     SseSerializer serializer,
   );
 
@@ -290,6 +342,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_project_page_view(
+    ProjectPageView self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_project_view(ProjectView self, SseSerializer serializer);
 
   @protected
@@ -315,9 +373,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_user_view(UserView self, SseSerializer serializer);
-
-  @protected
-  void sse_encode_i_32(int self, SseSerializer serializer);
 }
 
 // Section: wire_class

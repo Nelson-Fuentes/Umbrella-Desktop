@@ -26,8 +26,12 @@ pub async fn init_core(config: CoreConfigInput) -> anyhow::Result<()> {
     };
     let provider_mode = match config.provider_mode.as_str() {
         "real" => ProviderMode::Real,
-        #[cfg(debug_assertions)]
+        #[cfg(all(debug_assertions, feature = "test-support"))]
         "fake" => ProviderMode::Fake,
+        #[cfg(all(debug_assertions, not(feature = "test-support")))]
+        "fake" => anyhow::bail!(
+            "internal: El modo de proveedor simulado requiere la feature test-support"
+        ),
         #[cfg(not(debug_assertions))]
         "fake" => anyhow::bail!(
             "internal: El modo de proveedor simulado solo está disponible en debug"

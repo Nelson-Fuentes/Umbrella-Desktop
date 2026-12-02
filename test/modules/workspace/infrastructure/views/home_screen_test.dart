@@ -4,6 +4,7 @@ import 'package:umbrella_desktop/modules/authentication/infrastructure/views/wid
 import 'package:umbrella_desktop/modules/workspace/application/services/workspace_controller.dart';
 import 'package:umbrella_desktop/modules/workspace/domain/entities/project.dart';
 import 'package:umbrella_desktop/modules/workspace/domain/entities/project_group.dart';
+import 'package:umbrella_desktop/modules/workspace/domain/enums/availability.dart';
 import 'package:umbrella_desktop/modules/workspace/domain/enums/project_status.dart';
 import 'package:umbrella_desktop/modules/workspace/infrastructure/views/home_screen.dart';
 import 'package:umbrella_desktop/modules/workspace/infrastructure/views/widgets/project_tile.dart';
@@ -21,14 +22,24 @@ void main() {
         'Primer proyecto',
         '',
         DateTime.utc(2026),
-        ProjectStatus.active,
+        ProjectStatus.pendienteDeAgregar,
+        owner: 'umbrella',
+        number: 1,
+        visibility: ProjectVisibility.publico,
+        htmlUrl: 'https://github.com/umbrella/projects/1',
+        availability: Availability.disponible,
       ),
       Project(
         'two',
         'Segundo proyecto',
         '',
         DateTime.utc(2025),
-        ProjectStatus.paused,
+        ProjectStatus.agregado,
+        owner: 'umbrella',
+        number: 2,
+        visibility: ProjectVisibility.publico,
+        htmlUrl: 'https://github.com/umbrella/projects/2',
+        availability: Availability.disponible,
       ),
     ];
     final controller = WorkspaceController(

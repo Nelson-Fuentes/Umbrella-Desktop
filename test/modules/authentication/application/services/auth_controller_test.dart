@@ -9,7 +9,7 @@ import '../../../../helpers/fake_auth_repository.dart';
 
 final session = AuthSession(
   id: 'session',
-  user: const AuthUser(id: 'user', displayName: 'Octocat', providerId: 'github'),
+  user: const AuthUser(id: 'user', displayName: 'Octocat', login: 'octocat', providerId: 'github'),
   createdAt: DateTime.utc(2026),
 );
 

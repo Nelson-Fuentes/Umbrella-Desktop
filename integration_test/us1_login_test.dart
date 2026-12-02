@@ -7,8 +7,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:umbrella_desktop/app/app.dart';
 import 'package:umbrella_desktop/app/providers.dart';
 import 'package:umbrella_desktop/modules/authentication/application/ports/url_launcher_port.dart';
+import 'package:umbrella_desktop/modules/authentication/infrastructure/views/widgets/user_menu.dart';
+import 'package:umbrella_desktop/modules/workspace/infrastructure/views/projects_workspace_screen.dart';
 import 'package:umbrella_desktop/src/rust/api/core.dart';
-import 'package:umbrella_desktop/src/rust/frb_generated.dart';
+
+import 'support/test_rust_library.dart';
 
 class _RecordingLauncher implements UrlLauncherPort {
   final opened = <Uri>[];
@@ -30,7 +33,7 @@ void main() {
     expect(providerMode, 'fake');
     final data = Directory.systemTemp.createTempSync('umbrella-us1-');
     addTearDown(() => data.deleteSync(recursive: true));
-    await RustLib.init();
+    await initTestRustLibrary();
     await initCore(
       config: CoreConfigInput(
         githubClientId: '',
@@ -46,24 +49,34 @@ void main() {
       child: const UmbrellaApp(),
     );
 
+    final login = find.text('Continuar con GitHub');
+    final workspace = find.byType(ProjectsWorkspaceScreen);
+    final userName = find.descendant(
+      of: find.byType(UserMenu),
+      matching: find.text('Usuario de prueba'),
+    );
+
+    Future<void> expectAuthenticatedWorkspace() async {
+      await _pumpUntil(tester, workspace);
+      expect(userName, findsOneWidget);
+      final router = ProviderScope.containerOf(
+        tester.element(workspace),
+      ).read(routerProvider);
+      expect(router.routerDelegate.currentConfiguration.uri.path, '/projects');
+    }
+
     await tester.pumpWidget(app());
-    await _pumpUntil(tester, find.text('Continuar con GitHub'));
-    await tester.tap(find.text('Continuar con GitHub'));
+    await _pumpUntil(tester, login);
+    await tester.tap(login);
     await _pumpUntil(tester, find.text('TEST-CODE'));
     expect(launcher.opened, isEmpty);
     expect(find.text('Inicio de sesión simulado'), findsOneWidget);
     await tester.tap(find.text('Simular autorización'));
-    await _pumpUntil(
-      tester,
-      find.text('Hola, Usuario de prueba'),
-    );
+    await expectAuthenticatedWorkspace();
 
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pumpWidget(app());
-    await _pumpUntil(
-      tester,
-      find.text('Hola, Usuario de prueba'),
-    );
+    await expectAuthenticatedWorkspace();
     expect(launcher.opened, isEmpty);
   });
 }

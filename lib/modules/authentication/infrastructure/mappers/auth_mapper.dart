@@ -32,6 +32,7 @@ abstract final class AuthMapper {
     user: AuthUser(
       id: view.user.id,
       displayName: view.user.displayName,
+      login: view.user.login,
       providerId: view.user.providerId,
       avatarUrl: _uri(view.user.avatarUrl),
       verifiedEmail: view.user.verifiedEmail,

@@ -1,1 +1,1 @@
-enum ProjectStatus { active, paused, archived }
+enum ProjectStatus { pendienteDeAgregar, agregado }

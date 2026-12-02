@@ -67,7 +67,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.13.0';
 
   @override
-  int get rustContentHash => 78105504;
+  int get rustContentHash => 165668716;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -79,6 +79,10 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
 }
 
 abstract class RustLibApi extends BaseApi {
+  Future<ProjectView> crateApiWorkspaceAddProject({
+    required String projectNodeId,
+  });
+
   Future<LoginChallengeView> crateApiAuthenticationBeginLogin({
     required String providerId,
   });
@@ -86,6 +90,11 @@ abstract class RustLibApi extends BaseApi {
   Future<bool> crateApiBridgeReady();
 
   Future<void> crateApiAuthenticationCancelLogin({required String attemptId});
+
+  Future<ProjectView> crateApiWorkspaceCreateProject({
+    required String title,
+    required String owner,
+  });
 
   Future<SessionView?> crateApiAuthenticationCurrentSession();
 
@@ -95,12 +104,26 @@ abstract class RustLibApi extends BaseApi {
 
   Future<List<ProjectGroupView>> crateApiWorkspaceListProjectGroups();
 
+  Future<ProjectPageView> crateApiWorkspaceListProjects({
+    required String group,
+    String? cursor,
+    String? searchTerm,
+  });
+
   Future<List<ProviderView>> crateApiAuthenticationListProviders();
 
   Future<void> crateApiAuthenticationLogout();
 
   Future<PollOutcomeView> crateApiAuthenticationPollLogin({
     required String attemptId,
+  });
+
+  Future<AddProjectPreviewView> crateApiWorkspacePreviewAddProject({
+    required String projectNodeId,
+  });
+
+  Future<ProjectView> crateApiWorkspaceRemoveProject({
+    required String projectNodeId,
   });
 
   Future<SessionView?> crateApiAuthenticationRestoreSession();
@@ -117,6 +140,39 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   });
 
   @override
+  Future<ProjectView> crateApiWorkspaceAddProject({
+    required String projectNodeId,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(projectNodeId, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 1,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_project_view,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiWorkspaceAddProjectConstMeta,
+        argValues: [projectNodeId],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiWorkspaceAddProjectConstMeta =>
+      const TaskConstMeta(
+        debugName: "add_project",
+        argNames: ["projectNodeId"],
+      );
+
+  @override
   Future<LoginChallengeView> crateApiAuthenticationBeginLogin({
     required String providerId,
   }) {
@@ -128,7 +184,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 1,
+            funcId: 2,
             port: port_,
           );
         },
@@ -155,7 +211,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 2,
+            funcId: 3,
             port: port_,
           );
         },
@@ -183,7 +239,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 3,
+            funcId: 4,
             port: port_,
           );
         },
@@ -202,6 +258,41 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(debugName: "cancel_login", argNames: ["attemptId"]);
 
   @override
+  Future<ProjectView> crateApiWorkspaceCreateProject({
+    required String title,
+    required String owner,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(title, serializer);
+          sse_encode_String(owner, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 5,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_project_view,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiWorkspaceCreateProjectConstMeta,
+        argValues: [title, owner],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiWorkspaceCreateProjectConstMeta =>
+      const TaskConstMeta(
+        debugName: "create_project",
+        argNames: ["title", "owner"],
+      );
+
+  @override
   Future<SessionView?> crateApiAuthenticationCurrentSession() {
     return handler.executeNormal(
       NormalTask(
@@ -210,7 +301,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 4,
+            funcId: 6,
             port: port_,
           );
         },
@@ -238,7 +329,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 5,
+            funcId: 7,
             port: port_,
           );
         },
@@ -266,7 +357,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 6,
+            funcId: 8,
             port: port_,
           );
         },
@@ -293,7 +384,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 7,
+            funcId: 9,
             port: port_,
           );
         },
@@ -312,6 +403,43 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(debugName: "list_project_groups", argNames: []);
 
   @override
+  Future<ProjectPageView> crateApiWorkspaceListProjects({
+    required String group,
+    String? cursor,
+    String? searchTerm,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(group, serializer);
+          sse_encode_opt_String(cursor, serializer);
+          sse_encode_opt_String(searchTerm, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 10,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_project_page_view,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiWorkspaceListProjectsConstMeta,
+        argValues: [group, cursor, searchTerm],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiWorkspaceListProjectsConstMeta =>
+      const TaskConstMeta(
+        debugName: "list_projects",
+        argNames: ["group", "cursor", "searchTerm"],
+      );
+
+  @override
   Future<List<ProviderView>> crateApiAuthenticationListProviders() {
     return handler.executeNormal(
       NormalTask(
@@ -320,7 +448,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 8,
+            funcId: 11,
             port: port_,
           );
         },
@@ -347,7 +475,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 9,
+            funcId: 12,
             port: port_,
           );
         },
@@ -377,7 +505,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 10,
+            funcId: 13,
             port: port_,
           );
         },
@@ -396,6 +524,72 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(debugName: "poll_login", argNames: ["attemptId"]);
 
   @override
+  Future<AddProjectPreviewView> crateApiWorkspacePreviewAddProject({
+    required String projectNodeId,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(projectNodeId, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 14,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_add_project_preview_view,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiWorkspacePreviewAddProjectConstMeta,
+        argValues: [projectNodeId],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiWorkspacePreviewAddProjectConstMeta =>
+      const TaskConstMeta(
+        debugName: "preview_add_project",
+        argNames: ["projectNodeId"],
+      );
+
+  @override
+  Future<ProjectView> crateApiWorkspaceRemoveProject({
+    required String projectNodeId,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(projectNodeId, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 15,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_project_view,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiWorkspaceRemoveProjectConstMeta,
+        argValues: [projectNodeId],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiWorkspaceRemoveProjectConstMeta =>
+      const TaskConstMeta(
+        debugName: "remove_project",
+        argNames: ["projectNodeId"],
+      );
+
+  @override
   Future<SessionView?> crateApiAuthenticationRestoreSession() {
     return handler.executeNormal(
       NormalTask(
@@ -404,7 +598,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 11,
+            funcId: 16,
             port: port_,
           );
         },
@@ -434,7 +628,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             pdeCallFfi(
               generalizedFrbRustBinding,
               serializer,
-              funcId: 12,
+              funcId: 17,
               port: port_,
             );
           },
@@ -475,6 +669,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  AddProjectPreviewView dco_decode_add_project_preview_view(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 2)
+      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return AddProjectPreviewView(
+      project: dco_decode_project_view(arr[0]),
+      configItems: dco_decode_list_config_item_view(arr[1]),
+    );
+  }
+
+  @protected
   bool dco_decode_bool(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw as bool;
@@ -499,6 +705,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  ConfigItemView dco_decode_config_item_view(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 3)
+      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    return ConfigItemView(
+      kind: dco_decode_String(arr[0]),
+      key: dco_decode_String(arr[1]),
+      present: dco_decode_bool(arr[2]),
+    );
+  }
+
+  @protected
   CoreConfigInput dco_decode_core_config_input(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
@@ -511,6 +730,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       providerMode: dco_decode_String(arr[3]),
       fakeScenario: dco_decode_opt_String(arr[4]),
     );
+  }
+
+  @protected
+  int dco_decode_i_32(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw as int;
+  }
+
+  @protected
+  List<ConfigItemView> dco_decode_list_config_item_view(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_config_item_view).toList();
   }
 
   @protected
@@ -600,17 +831,38 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  ProjectPageView dco_decode_project_page_view(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 3)
+      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    return ProjectPageView(
+      items: dco_decode_list_project_view(arr[0]),
+      nextCursor: dco_decode_opt_String(arr[1]),
+      hasMore: dco_decode_bool(arr[2]),
+    );
+  }
+
+  @protected
   ProjectView dco_decode_project_view(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 5)
-      throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
+    if (arr.length != 13)
+      throw Exception('unexpected arr length: expect 13 but see ${arr.length}');
     return ProjectView(
       id: dco_decode_String(arr[0]),
       name: dco_decode_String(arr[1]),
       description: dco_decode_String(arr[2]),
       lastActivity: dco_decode_String(arr[3]),
       status: dco_decode_String(arr[4]),
+      nodeId: dco_decode_String(arr[5]),
+      title: dco_decode_String(arr[6]),
+      owner: dco_decode_String(arr[7]),
+      number: dco_decode_i_32(arr[8]),
+      visibility: dco_decode_String(arr[9]),
+      htmlUrl: dco_decode_String(arr[10]),
+      availability: dco_decode_String(arr[11]),
+      addedAt: dco_decode_opt_String(arr[12]),
     );
   }
 
@@ -674,14 +926,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   UserView dco_decode_user_view(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 5)
-      throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
+    if (arr.length != 6)
+      throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
     return UserView(
       id: dco_decode_String(arr[0]),
       displayName: dco_decode_String(arr[1]),
-      avatarUrl: dco_decode_opt_String(arr[2]),
-      verifiedEmail: dco_decode_opt_String(arr[3]),
-      providerId: dco_decode_String(arr[4]),
+      login: dco_decode_String(arr[2]),
+      avatarUrl: dco_decode_opt_String(arr[3]),
+      verifiedEmail: dco_decode_opt_String(arr[4]),
+      providerId: dco_decode_String(arr[5]),
     );
   }
 
@@ -705,6 +958,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var inner = sse_decode_list_prim_u_8_strict(deserializer);
     return utf8.decoder.convert(inner);
+  }
+
+  @protected
+  AddProjectPreviewView sse_decode_add_project_preview_view(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_project = sse_decode_project_view(deserializer);
+    var var_configItems = sse_decode_list_config_item_view(deserializer);
+    return AddProjectPreviewView(
+      project: var_project,
+      configItems: var_configItems,
+    );
   }
 
   @protected
@@ -736,6 +1002,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  ConfigItemView sse_decode_config_item_view(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_kind = sse_decode_String(deserializer);
+    var var_key = sse_decode_String(deserializer);
+    var var_present = sse_decode_bool(deserializer);
+    return ConfigItemView(kind: var_kind, key: var_key, present: var_present);
+  }
+
+  @protected
   CoreConfigInput sse_decode_core_config_input(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var var_githubClientId = sse_decode_String(deserializer);
@@ -750,6 +1025,26 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       providerMode: var_providerMode,
       fakeScenario: var_fakeScenario,
     );
+  }
+
+  @protected
+  int sse_decode_i_32(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return deserializer.buffer.getInt32();
+  }
+
+  @protected
+  List<ConfigItemView> sse_decode_list_config_item_view(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <ConfigItemView>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_config_item_view(deserializer));
+    }
+    return ans_;
   }
 
   @protected
@@ -882,6 +1177,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  ProjectPageView sse_decode_project_page_view(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_items = sse_decode_list_project_view(deserializer);
+    var var_nextCursor = sse_decode_opt_String(deserializer);
+    var var_hasMore = sse_decode_bool(deserializer);
+    return ProjectPageView(
+      items: var_items,
+      nextCursor: var_nextCursor,
+      hasMore: var_hasMore,
+    );
+  }
+
+  @protected
   ProjectView sse_decode_project_view(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var var_id = sse_decode_String(deserializer);
@@ -889,12 +1197,28 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_description = sse_decode_String(deserializer);
     var var_lastActivity = sse_decode_String(deserializer);
     var var_status = sse_decode_String(deserializer);
+    var var_nodeId = sse_decode_String(deserializer);
+    var var_title = sse_decode_String(deserializer);
+    var var_owner = sse_decode_String(deserializer);
+    var var_number = sse_decode_i_32(deserializer);
+    var var_visibility = sse_decode_String(deserializer);
+    var var_htmlUrl = sse_decode_String(deserializer);
+    var var_availability = sse_decode_String(deserializer);
+    var var_addedAt = sse_decode_opt_String(deserializer);
     return ProjectView(
       id: var_id,
       name: var_name,
       description: var_description,
       lastActivity: var_lastActivity,
       status: var_status,
+      nodeId: var_nodeId,
+      title: var_title,
+      owner: var_owner,
+      number: var_number,
+      visibility: var_visibility,
+      htmlUrl: var_htmlUrl,
+      availability: var_availability,
+      addedAt: var_addedAt,
     );
   }
 
@@ -954,22 +1278,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var var_id = sse_decode_String(deserializer);
     var var_displayName = sse_decode_String(deserializer);
+    var var_login = sse_decode_String(deserializer);
     var var_avatarUrl = sse_decode_opt_String(deserializer);
     var var_verifiedEmail = sse_decode_opt_String(deserializer);
     var var_providerId = sse_decode_String(deserializer);
     return UserView(
       id: var_id,
       displayName: var_displayName,
+      login: var_login,
       avatarUrl: var_avatarUrl,
       verifiedEmail: var_verifiedEmail,
       providerId: var_providerId,
     );
-  }
-
-  @protected
-  int sse_decode_i_32(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    return deserializer.buffer.getInt32();
   }
 
   @protected
@@ -1005,6 +1325,16 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_add_project_preview_view(
+    AddProjectPreviewView self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_project_view(self.project, serializer);
+    sse_encode_list_config_item_view(self.configItems, serializer);
+  }
+
+  @protected
   void sse_encode_bool(bool self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     serializer.buffer.putUint8(self ? 1 : 0);
@@ -1035,6 +1365,17 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_config_item_view(
+    ConfigItemView self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.kind, serializer);
+    sse_encode_String(self.key, serializer);
+    sse_encode_bool(self.present, serializer);
+  }
+
+  @protected
   void sse_encode_core_config_input(
     CoreConfigInput self,
     SseSerializer serializer,
@@ -1045,6 +1386,24 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_String(self.mockProjects, serializer);
     sse_encode_String(self.providerMode, serializer);
     sse_encode_opt_String(self.fakeScenario, serializer);
+  }
+
+  @protected
+  void sse_encode_i_32(int self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    serializer.buffer.putInt32(self);
+  }
+
+  @protected
+  void sse_encode_list_config_item_view(
+    List<ConfigItemView> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_config_item_view(item, serializer);
+    }
   }
 
   @protected
@@ -1165,6 +1524,17 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_project_page_view(
+    ProjectPageView self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_list_project_view(self.items, serializer);
+    sse_encode_opt_String(self.nextCursor, serializer);
+    sse_encode_bool(self.hasMore, serializer);
+  }
+
+  @protected
   void sse_encode_project_view(ProjectView self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_String(self.id, serializer);
@@ -1172,6 +1542,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_String(self.description, serializer);
     sse_encode_String(self.lastActivity, serializer);
     sse_encode_String(self.status, serializer);
+    sse_encode_String(self.nodeId, serializer);
+    sse_encode_String(self.title, serializer);
+    sse_encode_String(self.owner, serializer);
+    sse_encode_i_32(self.number, serializer);
+    sse_encode_String(self.visibility, serializer);
+    sse_encode_String(self.htmlUrl, serializer);
+    sse_encode_String(self.availability, serializer);
+    sse_encode_opt_String(self.addedAt, serializer);
   }
 
   @protected
@@ -1222,14 +1600,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_String(self.id, serializer);
     sse_encode_String(self.displayName, serializer);
+    sse_encode_String(self.login, serializer);
     sse_encode_opt_String(self.avatarUrl, serializer);
     sse_encode_opt_String(self.verifiedEmail, serializer);
     sse_encode_String(self.providerId, serializer);
-  }
-
-  @protected
-  void sse_encode_i_32(int self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    serializer.buffer.putInt32(self);
   }
 }

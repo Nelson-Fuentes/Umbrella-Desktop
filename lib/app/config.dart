@@ -5,7 +5,7 @@ import 'package:flutter/foundation.dart';
 import '../src/rust/api/core.dart';
 
 // Client ID público de la OAuth App "Umbrella Projects" con Device Flow habilitado.
-const umbrellaGithubClientId = 'Iv23liHjdzONBxtTZh6C';
+const umbrellaGithubClientId = 'Ov23libLjALdhAipCwWI';
 const _githubClientIdKey = 'UMBRELLA_GITHUB_CLIENT_ID';
 
 String resolveGithubClientId({

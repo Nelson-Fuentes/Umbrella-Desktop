@@ -20,7 +20,18 @@ enum WorkspaceGlyph {
     '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z"/>',
   ),
   info('<circle cx="12" cy="12" r="10"/><path d="M12 16v-4m0-4h.01"/>'),
-  chevron('<path stroke-width="2.4" d="m6 9 6 6 6-6"/>');
+  chevron('<path stroke-width="2.4" d="m6 9 6 6 6-6"/>'),
+  barChart('<path d="M4 4v16h16M8 16v-4m4 4V8m4 8V5"/>'),
+  check('<path d="m5 12 4 4L19 6"/>'),
+  alertCircle(
+    '<circle cx="12" cy="12" r="10"/><path d="M12 8v4m0 4h.01"/>',
+  ),
+  externalLink(
+    '<path d="M13 5h6v6m0-6-9 9m7-1v5a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1h5"/>',
+  ),
+  trash(
+    '<path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0-1 14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2L4 6"/>',
+  );
 
   const WorkspaceGlyph(this.shape);
   final String shape;

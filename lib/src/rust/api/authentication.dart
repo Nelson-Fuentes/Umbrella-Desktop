@@ -176,6 +176,7 @@ class SessionView {
 class UserView {
   final String id;
   final String displayName;
+  final String login;
   final String? avatarUrl;
   final String? verifiedEmail;
   final String providerId;
@@ -183,6 +184,7 @@ class UserView {
   const UserView({
     required this.id,
     required this.displayName,
+    required this.login,
     this.avatarUrl,
     this.verifiedEmail,
     required this.providerId,
@@ -192,6 +194,7 @@ class UserView {
   int get hashCode =>
       id.hashCode ^
       displayName.hashCode ^
+      login.hashCode ^
       avatarUrl.hashCode ^
       verifiedEmail.hashCode ^
       providerId.hashCode;
@@ -203,6 +206,7 @@ class UserView {
           runtimeType == other.runtimeType &&
           id == other.id &&
           displayName == other.displayName &&
+          login == other.login &&
           avatarUrl == other.avatarUrl &&
           verifiedEmail == other.verifiedEmail &&
           providerId == other.providerId;

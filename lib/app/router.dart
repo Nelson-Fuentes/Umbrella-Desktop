@@ -9,16 +9,17 @@ import '../modules/authentication/domain/enums/auth_status.dart';
 import '../modules/authentication/infrastructure/views/login_screen.dart';
 import '../modules/authentication/infrastructure/views/widgets/user_menu.dart';
 import '../modules/workspace/application/services/workspace_controller.dart';
+import '../modules/workspace/domain/enums/project_status.dart';
 import '../modules/workspace/domain/repositories/project_repository.dart';
 import '../modules/workspace/infrastructure/views/home_screen.dart';
-import '../modules/workspace/infrastructure/views/project_screen.dart';
+import '../modules/workspace/infrastructure/views/projects_workspace_screen.dart';
 import 'splash_screen.dart';
 
 String? authRedirect(AuthStatus status, String path) => switch (status) {
   AuthStatus.unknown => path == '/splash' ? null : '/splash',
   AuthStatus.unauthenticated => path == '/login' ? null : '/login',
   AuthStatus.authenticated =>
-    path == '/login' || path == '/splash' ? '/' : null,
+    path == '/login' || path == '/splash' ? '/projects' : null,
 };
 
 GoRouter createRouter(
@@ -31,8 +32,27 @@ GoRouter createRouter(
     return authRedirect(auth.status, path);
   }
 
-  void openProject(BuildContext context, String id) {
-    context.goNamed('project', pathParameters: {'id': id});
+  void showSelectedProject(
+    BuildContext context,
+    WorkspaceState workspace,
+    String id,
+  ) {
+    if (workspace is WorkspaceData) {
+      for (final group in workspace.groups) {
+        for (final project in group.projects) {
+          if (project.id == id) {
+            context.go(
+              Uri(
+                path: '/projects',
+                queryParameters: {'q': project.title},
+              ).toString(),
+            );
+            return;
+          }
+        }
+      }
+    }
+    context.go('/projects');
   }
 
   return GoRouter(
@@ -64,7 +84,8 @@ GoRouter createRouter(
           GoRoute(
             path: '/',
             // Also check this route when the global guard redirects here from splash.
-            redirect: (_, state) => refreshProtectedRoute(state.uri.path),
+            redirect: (_, state) async =>
+                (await refreshProtectedRoute(state.uri.path)) ?? '/projects',
             pageBuilder: (context, state) {
               final session = auth.session;
               if (session == null) {
@@ -74,13 +95,15 @@ GoRouter createRouter(
                 );
               }
               final user = session.user;
+              final workspace = _WorkspaceScope.of(context);
               return NoTransitionPage(
                 key: state.pageKey,
                 child: HomeScreen(
-                  controller: _WorkspaceScope.of(context),
-                  onProjects: () => context.go('/'),
+                  controller: workspace,
+                  onProjects: () => context.go('/projects'),
                   displayName: user.displayName,
-                  onProject: (id) => openProject(context, id),
+                  onProject: (id) =>
+                      showSelectedProject(context, workspace.state, id),
                   autofocusSearch: state.uri.queryParameters['search'] == '1',
                   footer: UserMenu(
                     displayName: user.displayName,
@@ -93,8 +116,7 @@ GoRouter createRouter(
             },
           ),
           GoRoute(
-            name: 'project',
-            path: '/projects/:id',
+            path: '/projects',
             redirect: (_, state) => refreshProtectedRoute(state.uri.path),
             pageBuilder: (context, state) {
               final session = auth.session;
@@ -106,14 +128,11 @@ GoRouter createRouter(
               }
               return NoTransitionPage(
                 key: state.pageKey,
-                child: ProjectScreen(
-                  projectId: state.pathParameters['id']!,
-                  repository: projects,
-                  workspace: _WorkspaceScope.of(context),
-                  onUnauthenticated: () => auth.sessionUnavailable(session.id),
-                  onHome: () => context.go('/'),
-                  onSearch: () => context.go('/?search=1'),
-                  onProject: (id) => openProject(context, id),
+                child: ProjectsWorkspaceScreen(
+                  controller: _WorkspaceScope.of(context),
+                  currentUserLogin: session.user.login,
+                  initialSearch: state.uri.queryParameters['q'] ?? '',
+                  onProjects: () => context.go('/projects'),
                   footer: UserMenu(
                     displayName: session.user.displayName,
                     avatarUrl: session.user.avatarUrl,
@@ -157,7 +176,14 @@ class _WorkspaceSessionState extends State<_WorkspaceSession> {
   }
 
   void _workspaceChanged() {
-    if (_controller.state case WorkspaceError(unauthenticated: true)) {
+    final initialListingExpired = switch (_controller.state) {
+      WorkspaceError(unauthenticated: true) => true,
+      _ => false,
+    };
+    final paginatedListingExpired = ProjectStatus.values.any(
+      (group) => _controller.projectListing(group).error?.unauthenticated == true,
+    );
+    if (initialListingExpired || paginatedListingExpired) {
       widget.onUnauthenticated();
     }
   }

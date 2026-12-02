@@ -7,6 +7,7 @@ import 'package:umbrella_desktop/modules/authentication/domain/entities/auth_ses
 import 'package:umbrella_desktop/modules/authentication/domain/entities/auth_user.dart';
 import 'package:umbrella_desktop/modules/workspace/domain/entities/project.dart';
 import 'package:umbrella_desktop/modules/workspace/domain/entities/project_group.dart';
+import 'package:umbrella_desktop/modules/workspace/domain/enums/availability.dart';
 import 'package:umbrella_desktop/modules/workspace/domain/enums/project_status.dart';
 
 import '../helpers/fake_auth_repository.dart';
@@ -42,7 +43,12 @@ List<ProjectGroup> _mockGroups() {
               name,
               '',
               DateTime.utc(2026, 11, 8 - index),
-              ProjectStatus.active,
+              ProjectStatus.pendienteDeAgregar,
+              owner: 'umbrella',
+              number: index + 1,
+              visibility: ProjectVisibility.publico,
+              htmlUrl: 'https://github.com/umbrella/projects/${index + 1}',
+              availability: Availability.disponible,
             ),
         ],
         ungrouped: entry.key == 'Sin carpeta',
@@ -62,6 +68,7 @@ void main() {
           user: const AuthUser(
             id: 'user',
             displayName: 'Nelson',
+            login: 'usuario-prueba',
             providerId: 'github',
           ),
           createdAt: DateTime.utc(2026),

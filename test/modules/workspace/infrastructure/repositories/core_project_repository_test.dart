@@ -20,8 +20,19 @@ class _WorkspaceDatasource extends CoreWorkspaceDatasource {
       description: '',
       lastActivity: '2025-01-02T00:00:00Z',
       status: status,
+      nodeId: id,
+      title: 'Proyecto',
+      owner: 'umbrella',
+      number: 1,
+      visibility: 'publico',
+      htmlUrl: 'https://github.com/umbrella/projects/1',
+      availability: 'disponible',
     );
   }
+
+  @override
+  Future<wire.ProjectView> removeProject(String projectNodeId) =>
+      getProject(projectNodeId);
 
   @override
   Future<List<wire.ProjectGroupView>> listProjectGroups() async => [
@@ -34,6 +45,32 @@ class _WorkspaceDatasource extends CoreWorkspaceDatasource {
 }
 
 void main() {
+  test('remove maps the returned project and handles an expired session', () async {
+    final datasource = _WorkspaceDatasource()..status = 'pendiente_de_agregar';
+    final repository = CoreProjectRepository(datasource);
+    final controller = ProjectController(repository);
+    var redirects = 0;
+
+    final removed = await controller.removeProject(
+      'PVT_test',
+      onUnauthenticated: () => redirects++,
+    );
+    expect(removed.nodeId, 'PVT_test');
+    expect(removed.status.name, 'pendienteDeAgregar');
+    expect(removed.addedAt, isNull);
+    expect(redirects, 0);
+
+    datasource.errorCode = 'unauthenticated';
+    await expectLater(
+      controller.removeProject(
+        'PVT_test',
+        onUnauthenticated: () => redirects++,
+      ),
+      throwsA(ProjectFailureKind.unauthenticated),
+    );
+    expect(redirects, 1);
+  });
+
   test('unknown status produces a retryable workspace error', () async {
     final datasource = _WorkspaceDatasource();
     final repository = CoreProjectRepository(datasource);
@@ -42,7 +79,7 @@ void main() {
     await expectLater(repository.getProject('project'), throwsFormatException);
     await workspace.load();
     expect(workspace.state, isA<WorkspaceError>());
-    datasource.status = 'active';
+    datasource.status = 'agregado';
     await workspace.load();
     expect((workspace.state as WorkspaceData).groups.single.ungrouped, isTrue);
   });
