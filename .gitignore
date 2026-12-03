@@ -47,3 +47,6 @@ app.*.map.json
 # Widget Preview related
 .widget_preview/
 /rust/target/
+
+# Generado por Flutter DevTools
+devtools_options.yaml
