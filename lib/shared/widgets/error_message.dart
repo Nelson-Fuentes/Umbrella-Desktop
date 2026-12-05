@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 class ErrorMessage extends StatelessWidget {
-  const ErrorMessage({required this.message, this.onRetry, super.key});
+  const ErrorMessage({required this.message, required this.onRetry, super.key});
 
   final String message;
   final VoidCallback? onRetry;

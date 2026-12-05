@@ -2,46 +2,40 @@ import '../../domain/entities/project.dart';
 import '../../domain/repositories/project_repository.dart';
 import '../usecases/add_project.dart';
 import '../usecases/create_project.dart';
-import '../usecases/get_project.dart';
-import '../usecases/remove_project.dart';
 
 class ProjectController {
-  ProjectController(ProjectRepository repository)
-    : _get = GetProject(repository),
-      _add = AddProject(repository),
-      _create = CreateProject(repository),
-      _remove = RemoveProject(repository);
+  ProjectController(ProjectRepository repository, {this.umbrellaProjectId})
+    : _add = AddProject(repository),
+      _create = CreateProject(repository);
 
-  final GetProject _get;
+  final String? umbrellaProjectId;
+
   final AddProject _add;
   final CreateProject _create;
-  final RemoveProject _remove;
-
-  Future<Project> removeProject(
+  Future<Project> previewAddProject(
     String projectNodeId, {
     required void Function() onUnauthenticated,
-  }) => _withSession(() => _remove(projectNodeId), onUnauthenticated);
-
-  Future<Project> load(
-    String id, {
-    required void Function() onUnauthenticated,
-  }) => _withSession(() => _get(id), onUnauthenticated);
-
-  Future<AddProjectPreview> previewAddProject(
-    String projectNodeId, {
-    required void Function() onUnauthenticated,
-  }) => _withSession(() => _add.preview(projectNodeId), onUnauthenticated);
+  }) => _withSession(
+    () => _add.preview(projectNodeId, umbrellaProjectId: umbrellaProjectId),
+    onUnauthenticated,
+  );
 
   Future<Project> addProject(
     String projectNodeId, {
     required void Function() onUnauthenticated,
-  }) => _withSession(() => _add(projectNodeId), onUnauthenticated);
+  }) => _withSession(
+    () => _add(projectNodeId, umbrellaProjectId: umbrellaProjectId),
+    onUnauthenticated,
+  );
 
   Future<Project> createProject(
     String title,
     String owner, {
     required void Function() onUnauthenticated,
-  }) => _withSession(() => _create(title, owner), onUnauthenticated);
+  }) => _withSession(
+    () => _create(title, owner, umbrellaProjectId: umbrellaProjectId),
+    onUnauthenticated,
+  );
 
   Future<T> _withSession<T>(
     Future<T> Function() operation,

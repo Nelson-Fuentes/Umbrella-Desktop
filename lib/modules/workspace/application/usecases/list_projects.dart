@@ -8,10 +8,12 @@ class ListProjects {
 
   Future<ProjectPage> call(
     ProjectStatus group, {
+    String? umbrellaProjectId,
     String? cursor,
     String? searchTerm,
   }) => _repository.listProjects(
     group,
+    umbrellaProjectId: umbrellaProjectId,
     cursor: cursor,
     searchTerm: searchTerm,
   );

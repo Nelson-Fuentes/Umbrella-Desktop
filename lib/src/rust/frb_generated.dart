@@ -6,6 +6,7 @@
 import 'api.dart';
 import 'api/authentication.dart';
 import 'api/core.dart';
+import 'api/project_config.dart';
 import 'api/workspace.dart';
 import 'dart:async';
 import 'dart:convert';
@@ -67,7 +68,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.13.0';
 
   @override
-  int get rustContentHash => 165668716;
+  int get rustContentHash => -258855560;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -79,7 +80,29 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
 }
 
 abstract class RustLibApi extends BaseApi {
+  void crateApiProjectConfigCloneJobCancel({required CloneJob that});
+
+  int crateApiProjectConfigCloneJobProgress({required CloneJob that});
+
+  Future<String> crateApiProjectConfigCloneJobRun({
+    required CloneJob that,
+    required String parent,
+    required String folder,
+    required RepositoryRefInput specs,
+    required bool submodules,
+    required bool reuseExisting,
+  });
+
+  void crateApiProjectConfigCloneJobSkipSubmodule({required CloneJob that});
+
+  String? crateApiProjectConfigCloneJobSubmoduleFailure({
+    required CloneJob that,
+  });
+
+  Future<String?> crateApiWorkspaceActiveBoard({String? umbrellaProjectId});
+
   Future<ProjectView> crateApiWorkspaceAddProject({
+    String? umbrellaProjectId,
     required String projectNodeId,
   });
 
@@ -91,20 +114,89 @@ abstract class RustLibApi extends BaseApi {
 
   Future<void> crateApiAuthenticationCancelLogin({required String attemptId});
 
+  Future<ProjectConfigView> crateApiProjectConfigConfirmSetup({
+    required RepositoryRefView specs,
+    String? localPath,
+    RepositoryRefView? vault,
+    required List<WorkflowStatusInput> workflow,
+  });
+
+  Future<ProjectConfigView> crateApiProjectConfigConfirmSetupWithGithubProject({
+    required RepositoryRefView specs,
+    String? localPath,
+    RepositoryRefView? vault,
+    required List<WorkflowStatusInput> workflow,
+    String? githubProjectNodeId,
+  });
+
+  Future<ProjectConfigView> crateApiProjectConfigCreateAndLinkRepository({
+    required CreateRepositoryInput input,
+  });
+
+  CloneJob crateApiProjectConfigCreateCloneJob();
+
   Future<ProjectView> crateApiWorkspaceCreateProject({
+    String? umbrellaProjectId,
     required String title,
     required String owner,
   });
 
+  Future<RepositoryRefView> crateApiProjectConfigCreateSetupRepository({
+    required CreateRepositoryInput input,
+  });
+
   Future<SessionView?> crateApiAuthenticationCurrentSession();
 
-  Future<ProjectView> crateApiWorkspaceGetProject({required String projectId});
+  Future<WorkflowView> crateApiProjectConfigGetDefaultUmbrellaWorkflow();
+
+  Future<ProjectView> crateApiWorkspaceGetProject({
+    String? umbrellaProjectId,
+    required String projectId,
+  });
 
   Future<void> crateApiCoreInitCore({required CoreConfigInput config});
 
-  Future<List<ProjectGroupView>> crateApiWorkspaceListProjectGroups();
+  Future<String?> crateApiProjectConfigInspectCloneDestination({
+    required String parent,
+    required String folder,
+    required RepositoryRefInput specs,
+  });
+
+  Future<LocalRepositoryView> crateApiProjectConfigInspectLocalRepository({
+    required String localPath,
+  });
+
+  Future<String?> crateApiProjectConfigLastCloneParent();
+
+  Future<ProjectConfigView> crateApiProjectConfigLinkLocalRepository({
+    required RepositoryRole role,
+    required String localPath,
+  });
+
+  Future<ProjectConfigView> crateApiProjectConfigLinkRepository({
+    required RepositoryRole role,
+    required RepositoryRefInput repository,
+  });
+
+  Future<ProjectConfigView> crateApiProjectConfigLinkSubmoduleAsVault({
+    required String projectId,
+    required RepositoryRefInput repository,
+  });
+
+  Future<AdminRepositoriesView> crateApiProjectConfigListAdminRepositories({
+    String? search,
+  });
+
+  Future<List<String>> crateApiProjectConfigListDestinationOwners();
+
+  Future<KnownProjectsView> crateApiProjectConfigListKnownProjects();
+
+  Future<List<ProjectGroupView>> crateApiWorkspaceListProjectGroups({
+    String? umbrellaProjectId,
+  });
 
   Future<ProjectPageView> crateApiWorkspaceListProjects({
+    String? umbrellaProjectId,
     required String group,
     String? cursor,
     String? searchTerm,
@@ -112,23 +204,86 @@ abstract class RustLibApi extends BaseApi {
 
   Future<List<ProviderView>> crateApiAuthenticationListProviders();
 
+  Future<LoadProjectConfigurationView>
+  crateApiProjectConfigLoadProjectConfiguration({required String projectId});
+
   Future<void> crateApiAuthenticationLogout();
 
   Future<PollOutcomeView> crateApiAuthenticationPollLogin({
     required String attemptId,
   });
 
-  Future<AddProjectPreviewView> crateApiWorkspacePreviewAddProject({
+  Future<ProjectView> crateApiWorkspacePreviewAddProject({
+    String? umbrellaProjectId,
     required String projectNodeId,
   });
 
+  Future<List<RecognizedSubmoduleView>>
+  crateApiProjectConfigPreviewLocalSubmodules({required String path});
+
+  Future<ConfigurationView> crateApiProjectConfigPreviewSetup({
+    required RepositoryRefInput specs,
+  });
+
+  Future<ProjectConfigView> crateApiProjectConfigPublishAndLinkLocalRepository({
+    required CreateRepositoryInput input,
+    required String localPath,
+  });
+
+  Future<RepositoryRefView> crateApiProjectConfigPublishSetupRepository({
+    required CreateRepositoryInput input,
+    required String localPath,
+  });
+
+  Future<void> crateApiProjectConfigRemoveKnownProject({
+    required String projectId,
+  });
+
   Future<ProjectView> crateApiWorkspaceRemoveProject({
+    String? umbrellaProjectId,
     required String projectNodeId,
+  });
+
+  Future<ProjectConfigView> crateApiProjectConfigReplaceLinkedRepository({
+    required RepositoryRole role,
+    RepositoryRefInput? newRepo,
+    required bool confirm,
+  });
+
+  Future<RescanSubmodulesView> crateApiProjectConfigRescanSubmodules({
+    required String projectId,
   });
 
   Future<SessionView?> crateApiAuthenticationRestoreSession();
 
+  Future<ProjectConfigView> crateApiProjectConfigSaveConfiguration({
+    required String projectId,
+    required ConfigurationDraft draft,
+  });
+
+  Future<ProjectConfigView> crateApiProjectConfigSaveWorkflow({
+    required String projectId,
+    required List<WorkflowStatusInput> statuses,
+  });
+
   Stream<SessionEventView> crateApiAuthenticationSessionEvents();
+
+  Future<void> crateApiWorkspaceSetActiveBoard({
+    String? umbrellaProjectId,
+    required String projectNodeId,
+  });
+
+  Future<ProjectConfigView> crateApiProjectConfigSwitchActiveProject({
+    required String projectId,
+  });
+
+  RustArcIncrementStrongCountFnType
+  get rust_arc_increment_strong_count_CloneJob;
+
+  RustArcDecrementStrongCountFnType
+  get rust_arc_decrement_strong_count_CloneJob;
+
+  CrossPlatformFinalizerArg get rust_arc_decrement_strong_count_CloneJobPtr;
 }
 
 class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
@@ -140,18 +295,216 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   });
 
   @override
+  void crateApiProjectConfigCloneJobCancel({required CloneJob that}) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCloneJob(
+            that,
+            serializer,
+          );
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 1)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiProjectConfigCloneJobCancelConstMeta,
+        argValues: [that],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiProjectConfigCloneJobCancelConstMeta =>
+      const TaskConstMeta(debugName: "CloneJob_cancel", argNames: ["that"]);
+
+  @override
+  int crateApiProjectConfigCloneJobProgress({required CloneJob that}) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCloneJob(
+            that,
+            serializer,
+          );
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 2)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_u_8,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiProjectConfigCloneJobProgressConstMeta,
+        argValues: [that],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiProjectConfigCloneJobProgressConstMeta =>
+      const TaskConstMeta(debugName: "CloneJob_progress", argNames: ["that"]);
+
+  @override
+  Future<String> crateApiProjectConfigCloneJobRun({
+    required CloneJob that,
+    required String parent,
+    required String folder,
+    required RepositoryRefInput specs,
+    required bool submodules,
+    required bool reuseExisting,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCloneJob(
+            that,
+            serializer,
+          );
+          sse_encode_String(parent, serializer);
+          sse_encode_String(folder, serializer);
+          sse_encode_box_autoadd_repository_ref_input(specs, serializer);
+          sse_encode_bool(submodules, serializer);
+          sse_encode_bool(reuseExisting, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 3,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_String,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiProjectConfigCloneJobRunConstMeta,
+        argValues: [that, parent, folder, specs, submodules, reuseExisting],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiProjectConfigCloneJobRunConstMeta =>
+      const TaskConstMeta(
+        debugName: "CloneJob_run",
+        argNames: [
+          "that",
+          "parent",
+          "folder",
+          "specs",
+          "submodules",
+          "reuseExisting",
+        ],
+      );
+
+  @override
+  void crateApiProjectConfigCloneJobSkipSubmodule({required CloneJob that}) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCloneJob(
+            that,
+            serializer,
+          );
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 4)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiProjectConfigCloneJobSkipSubmoduleConstMeta,
+        argValues: [that],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiProjectConfigCloneJobSkipSubmoduleConstMeta =>
+      const TaskConstMeta(
+        debugName: "CloneJob_skip_submodule",
+        argNames: ["that"],
+      );
+
+  @override
+  String? crateApiProjectConfigCloneJobSubmoduleFailure({
+    required CloneJob that,
+  }) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCloneJob(
+            that,
+            serializer,
+          );
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 5)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_opt_String,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiProjectConfigCloneJobSubmoduleFailureConstMeta,
+        argValues: [that],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiProjectConfigCloneJobSubmoduleFailureConstMeta =>
+      const TaskConstMeta(
+        debugName: "CloneJob_submodule_failure",
+        argNames: ["that"],
+      );
+
+  @override
+  Future<String?> crateApiWorkspaceActiveBoard({String? umbrellaProjectId}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_opt_String(umbrellaProjectId, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 6,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_opt_String,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiWorkspaceActiveBoardConstMeta,
+        argValues: [umbrellaProjectId],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiWorkspaceActiveBoardConstMeta =>
+      const TaskConstMeta(
+        debugName: "active_board",
+        argNames: ["umbrellaProjectId"],
+      );
+
+  @override
   Future<ProjectView> crateApiWorkspaceAddProject({
+    String? umbrellaProjectId,
     required String projectNodeId,
   }) {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
           final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_opt_String(umbrellaProjectId, serializer);
           sse_encode_String(projectNodeId, serializer);
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 1,
+            funcId: 7,
             port: port_,
           );
         },
@@ -160,7 +513,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           decodeErrorData: sse_decode_AnyhowException,
         ),
         constMeta: kCrateApiWorkspaceAddProjectConstMeta,
-        argValues: [projectNodeId],
+        argValues: [umbrellaProjectId, projectNodeId],
         apiImpl: this,
       ),
     );
@@ -169,7 +522,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   TaskConstMeta get kCrateApiWorkspaceAddProjectConstMeta =>
       const TaskConstMeta(
         debugName: "add_project",
-        argNames: ["projectNodeId"],
+        argNames: ["umbrellaProjectId", "projectNodeId"],
       );
 
   @override
@@ -184,7 +537,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 2,
+            funcId: 8,
             port: port_,
           );
         },
@@ -211,7 +564,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 3,
+            funcId: 9,
             port: port_,
           );
         },
@@ -239,7 +592,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 4,
+            funcId: 10,
             port: port_,
           );
         },
@@ -258,7 +611,151 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(debugName: "cancel_login", argNames: ["attemptId"]);
 
   @override
+  Future<ProjectConfigView> crateApiProjectConfigConfirmSetup({
+    required RepositoryRefView specs,
+    String? localPath,
+    RepositoryRefView? vault,
+    required List<WorkflowStatusInput> workflow,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_box_autoadd_repository_ref_view(specs, serializer);
+          sse_encode_opt_String(localPath, serializer);
+          sse_encode_opt_box_autoadd_repository_ref_view(vault, serializer);
+          sse_encode_list_workflow_status_input(workflow, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 11,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_project_config_view,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiProjectConfigConfirmSetupConstMeta,
+        argValues: [specs, localPath, vault, workflow],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiProjectConfigConfirmSetupConstMeta =>
+      const TaskConstMeta(
+        debugName: "confirm_setup",
+        argNames: ["specs", "localPath", "vault", "workflow"],
+      );
+
+  @override
+  Future<ProjectConfigView> crateApiProjectConfigConfirmSetupWithGithubProject({
+    required RepositoryRefView specs,
+    String? localPath,
+    RepositoryRefView? vault,
+    required List<WorkflowStatusInput> workflow,
+    String? githubProjectNodeId,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_box_autoadd_repository_ref_view(specs, serializer);
+          sse_encode_opt_String(localPath, serializer);
+          sse_encode_opt_box_autoadd_repository_ref_view(vault, serializer);
+          sse_encode_list_workflow_status_input(workflow, serializer);
+          sse_encode_opt_String(githubProjectNodeId, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 12,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_project_config_view,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiProjectConfigConfirmSetupWithGithubProjectConstMeta,
+        argValues: [specs, localPath, vault, workflow, githubProjectNodeId],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta
+  get kCrateApiProjectConfigConfirmSetupWithGithubProjectConstMeta =>
+      const TaskConstMeta(
+        debugName: "confirm_setup_with_github_project",
+        argNames: [
+          "specs",
+          "localPath",
+          "vault",
+          "workflow",
+          "githubProjectNodeId",
+        ],
+      );
+
+  @override
+  Future<ProjectConfigView> crateApiProjectConfigCreateAndLinkRepository({
+    required CreateRepositoryInput input,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_box_autoadd_create_repository_input(input, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 13,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_project_config_view,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiProjectConfigCreateAndLinkRepositoryConstMeta,
+        argValues: [input],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiProjectConfigCreateAndLinkRepositoryConstMeta =>
+      const TaskConstMeta(
+        debugName: "create_and_link_repository",
+        argNames: ["input"],
+      );
+
+  @override
+  CloneJob crateApiProjectConfigCreateCloneJob() {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 14)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData:
+              sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCloneJob,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiProjectConfigCreateCloneJobConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiProjectConfigCreateCloneJobConstMeta =>
+      const TaskConstMeta(debugName: "create_clone_job", argNames: []);
+
+  @override
   Future<ProjectView> crateApiWorkspaceCreateProject({
+    String? umbrellaProjectId,
     required String title,
     required String owner,
   }) {
@@ -266,12 +763,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       NormalTask(
         callFfi: (port_) {
           final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_opt_String(umbrellaProjectId, serializer);
           sse_encode_String(title, serializer);
           sse_encode_String(owner, serializer);
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 5,
+            funcId: 15,
             port: port_,
           );
         },
@@ -280,7 +778,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           decodeErrorData: sse_decode_AnyhowException,
         ),
         constMeta: kCrateApiWorkspaceCreateProjectConstMeta,
-        argValues: [title, owner],
+        argValues: [umbrellaProjectId, title, owner],
         apiImpl: this,
       ),
     );
@@ -289,7 +787,40 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   TaskConstMeta get kCrateApiWorkspaceCreateProjectConstMeta =>
       const TaskConstMeta(
         debugName: "create_project",
-        argNames: ["title", "owner"],
+        argNames: ["umbrellaProjectId", "title", "owner"],
+      );
+
+  @override
+  Future<RepositoryRefView> crateApiProjectConfigCreateSetupRepository({
+    required CreateRepositoryInput input,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_box_autoadd_create_repository_input(input, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 16,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_repository_ref_view,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiProjectConfigCreateSetupRepositoryConstMeta,
+        argValues: [input],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiProjectConfigCreateSetupRepositoryConstMeta =>
+      const TaskConstMeta(
+        debugName: "create_setup_repository",
+        argNames: ["input"],
       );
 
   @override
@@ -301,7 +832,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 6,
+            funcId: 17,
             port: port_,
           );
         },
@@ -320,16 +851,50 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(debugName: "current_session", argNames: []);
 
   @override
-  Future<ProjectView> crateApiWorkspaceGetProject({required String projectId}) {
+  Future<WorkflowView> crateApiProjectConfigGetDefaultUmbrellaWorkflow() {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
           final serializer = SseSerializer(generalizedFrbRustBinding);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 18,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_workflow_view,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiProjectConfigGetDefaultUmbrellaWorkflowConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiProjectConfigGetDefaultUmbrellaWorkflowConstMeta =>
+      const TaskConstMeta(
+        debugName: "get_default_umbrella_workflow",
+        argNames: [],
+      );
+
+  @override
+  Future<ProjectView> crateApiWorkspaceGetProject({
+    String? umbrellaProjectId,
+    required String projectId,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_opt_String(umbrellaProjectId, serializer);
           sse_encode_String(projectId, serializer);
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 7,
+            funcId: 19,
             port: port_,
           );
         },
@@ -338,14 +903,17 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           decodeErrorData: sse_decode_AnyhowException,
         ),
         constMeta: kCrateApiWorkspaceGetProjectConstMeta,
-        argValues: [projectId],
+        argValues: [umbrellaProjectId, projectId],
         apiImpl: this,
       ),
     );
   }
 
   TaskConstMeta get kCrateApiWorkspaceGetProjectConstMeta =>
-      const TaskConstMeta(debugName: "get_project", argNames: ["projectId"]);
+      const TaskConstMeta(
+        debugName: "get_project",
+        argNames: ["umbrellaProjectId", "projectId"],
+      );
 
   @override
   Future<void> crateApiCoreInitCore({required CoreConfigInput config}) {
@@ -357,7 +925,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 8,
+            funcId: 20,
             port: port_,
           );
         },
@@ -376,7 +944,77 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(debugName: "init_core", argNames: ["config"]);
 
   @override
-  Future<List<ProjectGroupView>> crateApiWorkspaceListProjectGroups() {
+  Future<String?> crateApiProjectConfigInspectCloneDestination({
+    required String parent,
+    required String folder,
+    required RepositoryRefInput specs,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(parent, serializer);
+          sse_encode_String(folder, serializer);
+          sse_encode_box_autoadd_repository_ref_input(specs, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 21,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_opt_String,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiProjectConfigInspectCloneDestinationConstMeta,
+        argValues: [parent, folder, specs],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiProjectConfigInspectCloneDestinationConstMeta =>
+      const TaskConstMeta(
+        debugName: "inspect_clone_destination",
+        argNames: ["parent", "folder", "specs"],
+      );
+
+  @override
+  Future<LocalRepositoryView> crateApiProjectConfigInspectLocalRepository({
+    required String localPath,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(localPath, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 22,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_local_repository_view,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiProjectConfigInspectLocalRepositoryConstMeta,
+        argValues: [localPath],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiProjectConfigInspectLocalRepositoryConstMeta =>
+      const TaskConstMeta(
+        debugName: "inspect_local_repository",
+        argNames: ["localPath"],
+      );
+
+  @override
+  Future<String?> crateApiProjectConfigLastCloneParent() {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
@@ -384,7 +1022,229 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 9,
+            funcId: 23,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_opt_String,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiProjectConfigLastCloneParentConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiProjectConfigLastCloneParentConstMeta =>
+      const TaskConstMeta(debugName: "last_clone_parent", argNames: []);
+
+  @override
+  Future<ProjectConfigView> crateApiProjectConfigLinkLocalRepository({
+    required RepositoryRole role,
+    required String localPath,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_repository_role(role, serializer);
+          sse_encode_String(localPath, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 24,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_project_config_view,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiProjectConfigLinkLocalRepositoryConstMeta,
+        argValues: [role, localPath],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiProjectConfigLinkLocalRepositoryConstMeta =>
+      const TaskConstMeta(
+        debugName: "link_local_repository",
+        argNames: ["role", "localPath"],
+      );
+
+  @override
+  Future<ProjectConfigView> crateApiProjectConfigLinkRepository({
+    required RepositoryRole role,
+    required RepositoryRefInput repository,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_repository_role(role, serializer);
+          sse_encode_box_autoadd_repository_ref_input(repository, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 25,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_project_config_view,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiProjectConfigLinkRepositoryConstMeta,
+        argValues: [role, repository],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiProjectConfigLinkRepositoryConstMeta =>
+      const TaskConstMeta(
+        debugName: "link_repository",
+        argNames: ["role", "repository"],
+      );
+
+  @override
+  Future<ProjectConfigView> crateApiProjectConfigLinkSubmoduleAsVault({
+    required String projectId,
+    required RepositoryRefInput repository,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(projectId, serializer);
+          sse_encode_box_autoadd_repository_ref_input(repository, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 26,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_project_config_view,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiProjectConfigLinkSubmoduleAsVaultConstMeta,
+        argValues: [projectId, repository],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiProjectConfigLinkSubmoduleAsVaultConstMeta =>
+      const TaskConstMeta(
+        debugName: "link_submodule_as_vault",
+        argNames: ["projectId", "repository"],
+      );
+
+  @override
+  Future<AdminRepositoriesView> crateApiProjectConfigListAdminRepositories({
+    String? search,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_opt_String(search, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 27,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_admin_repositories_view,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiProjectConfigListAdminRepositoriesConstMeta,
+        argValues: [search],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiProjectConfigListAdminRepositoriesConstMeta =>
+      const TaskConstMeta(
+        debugName: "list_admin_repositories",
+        argNames: ["search"],
+      );
+
+  @override
+  Future<List<String>> crateApiProjectConfigListDestinationOwners() {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 28,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_String,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiProjectConfigListDestinationOwnersConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiProjectConfigListDestinationOwnersConstMeta =>
+      const TaskConstMeta(debugName: "list_destination_owners", argNames: []);
+
+  @override
+  Future<KnownProjectsView> crateApiProjectConfigListKnownProjects() {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 29,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_known_projects_view,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiProjectConfigListKnownProjectsConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiProjectConfigListKnownProjectsConstMeta =>
+      const TaskConstMeta(debugName: "list_known_projects", argNames: []);
+
+  @override
+  Future<List<ProjectGroupView>> crateApiWorkspaceListProjectGroups({
+    String? umbrellaProjectId,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_opt_String(umbrellaProjectId, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 30,
             port: port_,
           );
         },
@@ -393,17 +1253,21 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           decodeErrorData: sse_decode_AnyhowException,
         ),
         constMeta: kCrateApiWorkspaceListProjectGroupsConstMeta,
-        argValues: [],
+        argValues: [umbrellaProjectId],
         apiImpl: this,
       ),
     );
   }
 
   TaskConstMeta get kCrateApiWorkspaceListProjectGroupsConstMeta =>
-      const TaskConstMeta(debugName: "list_project_groups", argNames: []);
+      const TaskConstMeta(
+        debugName: "list_project_groups",
+        argNames: ["umbrellaProjectId"],
+      );
 
   @override
   Future<ProjectPageView> crateApiWorkspaceListProjects({
+    String? umbrellaProjectId,
     required String group,
     String? cursor,
     String? searchTerm,
@@ -412,13 +1276,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       NormalTask(
         callFfi: (port_) {
           final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_opt_String(umbrellaProjectId, serializer);
           sse_encode_String(group, serializer);
           sse_encode_opt_String(cursor, serializer);
           sse_encode_opt_String(searchTerm, serializer);
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 10,
+            funcId: 31,
             port: port_,
           );
         },
@@ -427,7 +1292,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           decodeErrorData: sse_decode_AnyhowException,
         ),
         constMeta: kCrateApiWorkspaceListProjectsConstMeta,
-        argValues: [group, cursor, searchTerm],
+        argValues: [umbrellaProjectId, group, cursor, searchTerm],
         apiImpl: this,
       ),
     );
@@ -436,7 +1301,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   TaskConstMeta get kCrateApiWorkspaceListProjectsConstMeta =>
       const TaskConstMeta(
         debugName: "list_projects",
-        argNames: ["group", "cursor", "searchTerm"],
+        argNames: ["umbrellaProjectId", "group", "cursor", "searchTerm"],
       );
 
   @override
@@ -448,7 +1313,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 11,
+            funcId: 32,
             port: port_,
           );
         },
@@ -467,6 +1332,38 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(debugName: "list_providers", argNames: []);
 
   @override
+  Future<LoadProjectConfigurationView>
+  crateApiProjectConfigLoadProjectConfiguration({required String projectId}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(projectId, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 33,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_load_project_configuration_view,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiProjectConfigLoadProjectConfigurationConstMeta,
+        argValues: [projectId],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiProjectConfigLoadProjectConfigurationConstMeta =>
+      const TaskConstMeta(
+        debugName: "load_project_configuration",
+        argNames: ["projectId"],
+      );
+
+  @override
   Future<void> crateApiAuthenticationLogout() {
     return handler.executeNormal(
       NormalTask(
@@ -475,7 +1372,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 12,
+            funcId: 34,
             port: port_,
           );
         },
@@ -505,7 +1402,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 13,
+            funcId: 35,
             port: port_,
           );
         },
@@ -524,27 +1421,29 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(debugName: "poll_login", argNames: ["attemptId"]);
 
   @override
-  Future<AddProjectPreviewView> crateApiWorkspacePreviewAddProject({
+  Future<ProjectView> crateApiWorkspacePreviewAddProject({
+    String? umbrellaProjectId,
     required String projectNodeId,
   }) {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
           final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_opt_String(umbrellaProjectId, serializer);
           sse_encode_String(projectNodeId, serializer);
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 14,
+            funcId: 36,
             port: port_,
           );
         },
         codec: SseCodec(
-          decodeSuccessData: sse_decode_add_project_preview_view,
+          decodeSuccessData: sse_decode_project_view,
           decodeErrorData: sse_decode_AnyhowException,
         ),
         constMeta: kCrateApiWorkspacePreviewAddProjectConstMeta,
-        argValues: [projectNodeId],
+        argValues: [umbrellaProjectId, projectNodeId],
         apiImpl: this,
       ),
     );
@@ -553,22 +1452,190 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   TaskConstMeta get kCrateApiWorkspacePreviewAddProjectConstMeta =>
       const TaskConstMeta(
         debugName: "preview_add_project",
-        argNames: ["projectNodeId"],
+        argNames: ["umbrellaProjectId", "projectNodeId"],
+      );
+
+  @override
+  Future<List<RecognizedSubmoduleView>>
+  crateApiProjectConfigPreviewLocalSubmodules({required String path}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(path, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 37,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_recognized_submodule_view,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiProjectConfigPreviewLocalSubmodulesConstMeta,
+        argValues: [path],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiProjectConfigPreviewLocalSubmodulesConstMeta =>
+      const TaskConstMeta(
+        debugName: "preview_local_submodules",
+        argNames: ["path"],
+      );
+
+  @override
+  Future<ConfigurationView> crateApiProjectConfigPreviewSetup({
+    required RepositoryRefInput specs,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_box_autoadd_repository_ref_input(specs, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 38,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_configuration_view,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiProjectConfigPreviewSetupConstMeta,
+        argValues: [specs],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiProjectConfigPreviewSetupConstMeta =>
+      const TaskConstMeta(debugName: "preview_setup", argNames: ["specs"]);
+
+  @override
+  Future<ProjectConfigView> crateApiProjectConfigPublishAndLinkLocalRepository({
+    required CreateRepositoryInput input,
+    required String localPath,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_box_autoadd_create_repository_input(input, serializer);
+          sse_encode_String(localPath, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 39,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_project_config_view,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiProjectConfigPublishAndLinkLocalRepositoryConstMeta,
+        argValues: [input, localPath],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta
+  get kCrateApiProjectConfigPublishAndLinkLocalRepositoryConstMeta =>
+      const TaskConstMeta(
+        debugName: "publish_and_link_local_repository",
+        argNames: ["input", "localPath"],
+      );
+
+  @override
+  Future<RepositoryRefView> crateApiProjectConfigPublishSetupRepository({
+    required CreateRepositoryInput input,
+    required String localPath,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_box_autoadd_create_repository_input(input, serializer);
+          sse_encode_String(localPath, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 40,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_repository_ref_view,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiProjectConfigPublishSetupRepositoryConstMeta,
+        argValues: [input, localPath],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiProjectConfigPublishSetupRepositoryConstMeta =>
+      const TaskConstMeta(
+        debugName: "publish_setup_repository",
+        argNames: ["input", "localPath"],
+      );
+
+  @override
+  Future<void> crateApiProjectConfigRemoveKnownProject({
+    required String projectId,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(projectId, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 41,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiProjectConfigRemoveKnownProjectConstMeta,
+        argValues: [projectId],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiProjectConfigRemoveKnownProjectConstMeta =>
+      const TaskConstMeta(
+        debugName: "remove_known_project",
+        argNames: ["projectId"],
       );
 
   @override
   Future<ProjectView> crateApiWorkspaceRemoveProject({
+    String? umbrellaProjectId,
     required String projectNodeId,
   }) {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
           final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_opt_String(umbrellaProjectId, serializer);
           sse_encode_String(projectNodeId, serializer);
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 15,
+            funcId: 42,
             port: port_,
           );
         },
@@ -577,7 +1644,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           decodeErrorData: sse_decode_AnyhowException,
         ),
         constMeta: kCrateApiWorkspaceRemoveProjectConstMeta,
-        argValues: [projectNodeId],
+        argValues: [umbrellaProjectId, projectNodeId],
         apiImpl: this,
       ),
     );
@@ -586,7 +1653,77 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   TaskConstMeta get kCrateApiWorkspaceRemoveProjectConstMeta =>
       const TaskConstMeta(
         debugName: "remove_project",
-        argNames: ["projectNodeId"],
+        argNames: ["umbrellaProjectId", "projectNodeId"],
+      );
+
+  @override
+  Future<ProjectConfigView> crateApiProjectConfigReplaceLinkedRepository({
+    required RepositoryRole role,
+    RepositoryRefInput? newRepo,
+    required bool confirm,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_repository_role(role, serializer);
+          sse_encode_opt_box_autoadd_repository_ref_input(newRepo, serializer);
+          sse_encode_bool(confirm, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 43,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_project_config_view,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiProjectConfigReplaceLinkedRepositoryConstMeta,
+        argValues: [role, newRepo, confirm],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiProjectConfigReplaceLinkedRepositoryConstMeta =>
+      const TaskConstMeta(
+        debugName: "replace_linked_repository",
+        argNames: ["role", "newRepo", "confirm"],
+      );
+
+  @override
+  Future<RescanSubmodulesView> crateApiProjectConfigRescanSubmodules({
+    required String projectId,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(projectId, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 44,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_rescan_submodules_view,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiProjectConfigRescanSubmodulesConstMeta,
+        argValues: [projectId],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiProjectConfigRescanSubmodulesConstMeta =>
+      const TaskConstMeta(
+        debugName: "rescan_submodules",
+        argNames: ["projectId"],
       );
 
   @override
@@ -598,7 +1735,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 16,
+            funcId: 45,
             port: port_,
           );
         },
@@ -617,6 +1754,76 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(debugName: "restore_session", argNames: []);
 
   @override
+  Future<ProjectConfigView> crateApiProjectConfigSaveConfiguration({
+    required String projectId,
+    required ConfigurationDraft draft,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(projectId, serializer);
+          sse_encode_box_autoadd_configuration_draft(draft, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 46,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_project_config_view,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiProjectConfigSaveConfigurationConstMeta,
+        argValues: [projectId, draft],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiProjectConfigSaveConfigurationConstMeta =>
+      const TaskConstMeta(
+        debugName: "save_configuration",
+        argNames: ["projectId", "draft"],
+      );
+
+  @override
+  Future<ProjectConfigView> crateApiProjectConfigSaveWorkflow({
+    required String projectId,
+    required List<WorkflowStatusInput> statuses,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(projectId, serializer);
+          sse_encode_list_workflow_status_input(statuses, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 47,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_project_config_view,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiProjectConfigSaveWorkflowConstMeta,
+        argValues: [projectId, statuses],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiProjectConfigSaveWorkflowConstMeta =>
+      const TaskConstMeta(
+        debugName: "save_workflow",
+        argNames: ["projectId", "statuses"],
+      );
+
+  @override
   Stream<SessionEventView> crateApiAuthenticationSessionEvents() {
     final sink = RustStreamSink<SessionEventView>();
     unawaited(
@@ -628,7 +1835,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             pdeCallFfi(
               generalizedFrbRustBinding,
               serializer,
-              funcId: 17,
+              funcId: 48,
               port: port_,
             );
           },
@@ -648,10 +1855,113 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   TaskConstMeta get kCrateApiAuthenticationSessionEventsConstMeta =>
       const TaskConstMeta(debugName: "session_events", argNames: ["sink"]);
 
+  @override
+  Future<void> crateApiWorkspaceSetActiveBoard({
+    String? umbrellaProjectId,
+    required String projectNodeId,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_opt_String(umbrellaProjectId, serializer);
+          sse_encode_String(projectNodeId, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 49,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiWorkspaceSetActiveBoardConstMeta,
+        argValues: [umbrellaProjectId, projectNodeId],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiWorkspaceSetActiveBoardConstMeta =>
+      const TaskConstMeta(
+        debugName: "set_active_board",
+        argNames: ["umbrellaProjectId", "projectNodeId"],
+      );
+
+  @override
+  Future<ProjectConfigView> crateApiProjectConfigSwitchActiveProject({
+    required String projectId,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(projectId, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 50,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_project_config_view,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiProjectConfigSwitchActiveProjectConstMeta,
+        argValues: [projectId],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiProjectConfigSwitchActiveProjectConstMeta =>
+      const TaskConstMeta(
+        debugName: "switch_active_project",
+        argNames: ["projectId"],
+      );
+
+  RustArcIncrementStrongCountFnType
+  get rust_arc_increment_strong_count_CloneJob => wire
+      .rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCloneJob;
+
+  RustArcDecrementStrongCountFnType
+  get rust_arc_decrement_strong_count_CloneJob => wire
+      .rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCloneJob;
+
   @protected
   AnyhowException dco_decode_AnyhowException(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return AnyhowException(raw as String);
+  }
+
+  @protected
+  CloneJob
+  dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCloneJob(
+    dynamic raw,
+  ) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return CloneJobImpl.frbInternalDcoDecode(raw as List<dynamic>);
+  }
+
+  @protected
+  CloneJob
+  dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCloneJob(
+    dynamic raw,
+  ) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return CloneJobImpl.frbInternalDcoDecode(raw as List<dynamic>);
+  }
+
+  @protected
+  CloneJob
+  dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCloneJob(
+    dynamic raw,
+  ) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return CloneJobImpl.frbInternalDcoDecode(raw as List<dynamic>);
   }
 
   @protected
@@ -669,14 +1979,25 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  AddProjectPreviewView dco_decode_add_project_preview_view(dynamic raw) {
+  AdminRepoView dco_decode_admin_repo_view(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
     if (arr.length != 2)
       throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
-    return AddProjectPreviewView(
-      project: dco_decode_project_view(arr[0]),
-      configItems: dco_decode_list_config_item_view(arr[1]),
+    return AdminRepoView(
+      repository: dco_decode_repository_ref_view(arr[0]),
+      linkedAs: dco_decode_opt_box_autoadd_repository_role(arr[1]),
+    );
+  }
+
+  @protected
+  AdminRepositoriesView dco_decode_admin_repositories_view(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 1)
+      throw Exception('unexpected arr length: expect 1 but see ${arr.length}');
+    return AdminRepositoriesView(
+      repositories: dco_decode_list_admin_repo_view(arr[0]),
     );
   }
 
@@ -687,9 +2008,53 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  ConfigurationDraft dco_decode_box_autoadd_configuration_draft(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_configuration_draft(raw);
+  }
+
+  @protected
+  ConfigurationView dco_decode_box_autoadd_configuration_view(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_configuration_view(raw);
+  }
+
+  @protected
   CoreConfigInput dco_decode_box_autoadd_core_config_input(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_core_config_input(raw);
+  }
+
+  @protected
+  CreateRepositoryInput dco_decode_box_autoadd_create_repository_input(
+    dynamic raw,
+  ) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_create_repository_input(raw);
+  }
+
+  @protected
+  ProjectConfigView dco_decode_box_autoadd_project_config_view(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_project_config_view(raw);
+  }
+
+  @protected
+  RepositoryRefInput dco_decode_box_autoadd_repository_ref_input(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_repository_ref_input(raw);
+  }
+
+  @protected
+  RepositoryRefView dco_decode_box_autoadd_repository_ref_view(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_repository_ref_view(raw);
+  }
+
+  @protected
+  RepositoryRole dco_decode_box_autoadd_repository_role(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_repository_role(raw);
   }
 
   @protected
@@ -705,15 +2070,31 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  ConfigItemView dco_decode_config_item_view(dynamic raw) {
+  ConfigurationDraft dco_decode_configuration_draft(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
     if (arr.length != 3)
       throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
-    return ConfigItemView(
-      kind: dco_decode_String(arr[0]),
-      key: dco_decode_String(arr[1]),
-      present: dco_decode_bool(arr[2]),
+    return ConfigurationDraft(
+      vaultRepository: dco_decode_opt_box_autoadd_repository_ref_view(arr[0]),
+      submodules: dco_decode_list_recognized_submodule_view(arr[1]),
+      workflow: dco_decode_list_workflow_status_input(arr[2]),
+    );
+  }
+
+  @protected
+  ConfigurationView dco_decode_configuration_view(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 6)
+      throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
+    return ConfigurationView(
+      schemaVersion: dco_decode_u_32(arr[0]),
+      specsRepository: dco_decode_repository_ref_view(arr[1]),
+      vaultRepository: dco_decode_opt_box_autoadd_repository_ref_view(arr[2]),
+      submodules: dco_decode_list_recognized_submodule_view(arr[3]),
+      workflow: dco_decode_workflow_view(arr[4]),
+      updatedAt: dco_decode_String(arr[5]),
     );
   }
 
@@ -733,15 +2114,70 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  CreateRepositoryInput dco_decode_create_repository_input(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 4)
+      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    return CreateRepositoryInput(
+      role: dco_decode_repository_role(arr[0]),
+      owner: dco_decode_String(arr[1]),
+      name: dco_decode_String(arr[2]),
+      private: dco_decode_bool(arr[3]),
+    );
+  }
+
+  @protected
   int dco_decode_i_32(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw as int;
   }
 
   @protected
-  List<ConfigItemView> dco_decode_list_config_item_view(dynamic raw) {
+  KnownProjectView dco_decode_known_project_view(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
-    return (raw as List<dynamic>).map(dco_decode_config_item_view).toList();
+    final arr = raw as List<dynamic>;
+    if (arr.length != 7)
+      throw Exception('unexpected arr length: expect 7 but see ${arr.length}');
+    return KnownProjectView(
+      id: dco_decode_String(arr[0]),
+      provider: dco_decode_String(arr[1]),
+      owner: dco_decode_String(arr[2]),
+      name: dco_decode_String(arr[3]),
+      localPath: dco_decode_opt_String(arr[4]),
+      isActive: dco_decode_bool(arr[5]),
+      lastOpenedAt: dco_decode_String(arr[6]),
+    );
+  }
+
+  @protected
+  KnownProjectsView dco_decode_known_projects_view(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 2)
+      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return KnownProjectsView(
+      projects: dco_decode_list_known_project_view(arr[0]),
+      activeProjectId: dco_decode_opt_String(arr[1]),
+    );
+  }
+
+  @protected
+  List<String> dco_decode_list_String(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_String).toList();
+  }
+
+  @protected
+  List<AdminRepoView> dco_decode_list_admin_repo_view(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_admin_repo_view).toList();
+  }
+
+  @protected
+  List<KnownProjectView> dco_decode_list_known_project_view(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_known_project_view).toList();
   }
 
   @protected
@@ -769,6 +2205,60 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  List<RecognizedSubmoduleView> dco_decode_list_recognized_submodule_view(
+    dynamic raw,
+  ) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>)
+        .map(dco_decode_recognized_submodule_view)
+        .toList();
+  }
+
+  @protected
+  List<WorkflowStatusInput> dco_decode_list_workflow_status_input(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>)
+        .map(dco_decode_workflow_status_input)
+        .toList();
+  }
+
+  @protected
+  List<WorkflowStatusView> dco_decode_list_workflow_status_view(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_workflow_status_view).toList();
+  }
+
+  @protected
+  LoadProjectConfigurationView dco_decode_load_project_configuration_view(
+    dynamic raw,
+  ) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 3)
+      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    return LoadProjectConfigurationView(
+      config: dco_decode_opt_box_autoadd_project_config_view(arr[0]),
+      compatibility: dco_decode_schema_compatibility(arr[1]),
+      currentSchemaVersion: dco_decode_u_32(arr[2]),
+    );
+  }
+
+  @protected
+  LocalRepositoryView dco_decode_local_repository_view(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 5)
+      throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
+    return LocalRepositoryView(
+      isGitRepo: dco_decode_bool(arr[0]),
+      hasRemote: dco_decode_bool(arr[1]),
+      remoteOwner: dco_decode_opt_String(arr[2]),
+      remoteName: dco_decode_opt_String(arr[3]),
+      suggestedName: dco_decode_String(arr[4]),
+    );
+  }
+
+  @protected
   LoginChallengeView dco_decode_login_challenge_view(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
@@ -788,6 +2278,46 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   String? dco_decode_opt_String(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw == null ? null : dco_decode_String(raw);
+  }
+
+  @protected
+  ConfigurationView? dco_decode_opt_box_autoadd_configuration_view(
+    dynamic raw,
+  ) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_configuration_view(raw);
+  }
+
+  @protected
+  ProjectConfigView? dco_decode_opt_box_autoadd_project_config_view(
+    dynamic raw,
+  ) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_project_config_view(raw);
+  }
+
+  @protected
+  RepositoryRefInput? dco_decode_opt_box_autoadd_repository_ref_input(
+    dynamic raw,
+  ) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null
+        ? null
+        : dco_decode_box_autoadd_repository_ref_input(raw);
+  }
+
+  @protected
+  RepositoryRefView? dco_decode_opt_box_autoadd_repository_ref_view(
+    dynamic raw,
+  ) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_repository_ref_view(raw);
+  }
+
+  @protected
+  RepositoryRole? dco_decode_opt_box_autoadd_repository_role(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_repository_role(raw);
   }
 
   @protected
@@ -814,6 +2344,20 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       session: dco_decode_opt_box_autoadd_session_view(arr[2]),
       reason: dco_decode_opt_String(arr[3]),
       message: dco_decode_opt_String(arr[4]),
+    );
+  }
+
+  @protected
+  ProjectConfigView dco_decode_project_config_view(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 4)
+      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    return ProjectConfigView(
+      localSyncWarning: dco_decode_opt_String(arr[0]),
+      project: dco_decode_known_project_view(arr[1]),
+      configuration: dco_decode_opt_box_autoadd_configuration_view(arr[2]),
+      compatibility: dco_decode_schema_compatibility(arr[3]),
     );
   }
 
@@ -870,13 +2414,75 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ProviderView dco_decode_provider_view(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 3)
-      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    if (arr.length != 2)
+      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
     return ProviderView(
       id: dco_decode_String(arr[0]),
       displayName: dco_decode_String(arr[1]),
-      status: dco_decode_String(arr[2]),
     );
+  }
+
+  @protected
+  RecognizedSubmoduleView dco_decode_recognized_submodule_view(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 3)
+      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    return RecognizedSubmoduleView(
+      name: dco_decode_String(arr[0]),
+      path: dco_decode_String(arr[1]),
+      url: dco_decode_opt_String(arr[2]),
+    );
+  }
+
+  @protected
+  RepositoryRefInput dco_decode_repository_ref_input(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 2)
+      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return RepositoryRefInput(
+      owner: dco_decode_String(arr[0]),
+      name: dco_decode_String(arr[1]),
+    );
+  }
+
+  @protected
+  RepositoryRefView dco_decode_repository_ref_view(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 5)
+      throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
+    return RepositoryRefView(
+      provider: dco_decode_String(arr[0]),
+      owner: dco_decode_String(arr[1]),
+      name: dco_decode_String(arr[2]),
+      private: dco_decode_bool(arr[3]),
+      origin: dco_decode_String(arr[4]),
+    );
+  }
+
+  @protected
+  RepositoryRole dco_decode_repository_role(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return RepositoryRole.values[raw as int];
+  }
+
+  @protected
+  RescanSubmodulesView dco_decode_rescan_submodules_view(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 1)
+      throw Exception('unexpected arr length: expect 1 but see ${arr.length}');
+    return RescanSubmodulesView(
+      submodules: dco_decode_list_recognized_submodule_view(arr[0]),
+    );
+  }
+
+  @protected
+  SchemaCompatibility dco_decode_schema_compatibility(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return SchemaCompatibility.values[raw as int];
   }
 
   @protected
@@ -939,10 +2545,86 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  BigInt dco_decode_usize(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dcoDecodeU64(raw);
+  }
+
+  @protected
+  WorkflowStatusInput dco_decode_workflow_status_input(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 2)
+      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return WorkflowStatusInput(
+      name: dco_decode_String(arr[0]),
+      colorHex: dco_decode_opt_String(arr[1]),
+    );
+  }
+
+  @protected
+  WorkflowStatusView dco_decode_workflow_status_view(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 3)
+      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    return WorkflowStatusView(
+      name: dco_decode_String(arr[0]),
+      order: dco_decode_u_32(arr[1]),
+      colorHex: dco_decode_opt_String(arr[2]),
+    );
+  }
+
+  @protected
+  WorkflowView dco_decode_workflow_view(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 1)
+      throw Exception('unexpected arr length: expect 1 but see ${arr.length}');
+    return WorkflowView(statuses: dco_decode_list_workflow_status_view(arr[0]));
+  }
+
+  @protected
   AnyhowException sse_decode_AnyhowException(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var inner = sse_decode_String(deserializer);
     return AnyhowException(inner);
+  }
+
+  @protected
+  CloneJob
+  sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCloneJob(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return CloneJobImpl.frbInternalSseDecode(
+      sse_decode_usize(deserializer),
+      sse_decode_i_32(deserializer),
+    );
+  }
+
+  @protected
+  CloneJob
+  sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCloneJob(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return CloneJobImpl.frbInternalSseDecode(
+      sse_decode_usize(deserializer),
+      sse_decode_i_32(deserializer),
+    );
+  }
+
+  @protected
+  CloneJob
+  sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCloneJob(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return CloneJobImpl.frbInternalSseDecode(
+      sse_decode_usize(deserializer),
+      sse_decode_i_32(deserializer),
+    );
   }
 
   @protected
@@ -961,16 +2643,20 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  AddProjectPreviewView sse_decode_add_project_preview_view(
+  AdminRepoView sse_decode_admin_repo_view(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_repository = sse_decode_repository_ref_view(deserializer);
+    var var_linkedAs = sse_decode_opt_box_autoadd_repository_role(deserializer);
+    return AdminRepoView(repository: var_repository, linkedAs: var_linkedAs);
+  }
+
+  @protected
+  AdminRepositoriesView sse_decode_admin_repositories_view(
     SseDeserializer deserializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_project = sse_decode_project_view(deserializer);
-    var var_configItems = sse_decode_list_config_item_view(deserializer);
-    return AddProjectPreviewView(
-      project: var_project,
-      configItems: var_configItems,
-    );
+    var var_repositories = sse_decode_list_admin_repo_view(deserializer);
+    return AdminRepositoriesView(repositories: var_repositories);
   }
 
   @protected
@@ -980,11 +2666,67 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  ConfigurationDraft sse_decode_box_autoadd_configuration_draft(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_configuration_draft(deserializer));
+  }
+
+  @protected
+  ConfigurationView sse_decode_box_autoadd_configuration_view(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_configuration_view(deserializer));
+  }
+
+  @protected
   CoreConfigInput sse_decode_box_autoadd_core_config_input(
     SseDeserializer deserializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return (sse_decode_core_config_input(deserializer));
+  }
+
+  @protected
+  CreateRepositoryInput sse_decode_box_autoadd_create_repository_input(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_create_repository_input(deserializer));
+  }
+
+  @protected
+  ProjectConfigView sse_decode_box_autoadd_project_config_view(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_project_config_view(deserializer));
+  }
+
+  @protected
+  RepositoryRefInput sse_decode_box_autoadd_repository_ref_input(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_repository_ref_input(deserializer));
+  }
+
+  @protected
+  RepositoryRefView sse_decode_box_autoadd_repository_ref_view(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_repository_ref_view(deserializer));
+  }
+
+  @protected
+  RepositoryRole sse_decode_box_autoadd_repository_role(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_repository_role(deserializer));
   }
 
   @protected
@@ -1002,12 +2744,47 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  ConfigItemView sse_decode_config_item_view(SseDeserializer deserializer) {
+  ConfigurationDraft sse_decode_configuration_draft(
+    SseDeserializer deserializer,
+  ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_kind = sse_decode_String(deserializer);
-    var var_key = sse_decode_String(deserializer);
-    var var_present = sse_decode_bool(deserializer);
-    return ConfigItemView(kind: var_kind, key: var_key, present: var_present);
+    var var_vaultRepository = sse_decode_opt_box_autoadd_repository_ref_view(
+      deserializer,
+    );
+    var var_submodules = sse_decode_list_recognized_submodule_view(
+      deserializer,
+    );
+    var var_workflow = sse_decode_list_workflow_status_input(deserializer);
+    return ConfigurationDraft(
+      vaultRepository: var_vaultRepository,
+      submodules: var_submodules,
+      workflow: var_workflow,
+    );
+  }
+
+  @protected
+  ConfigurationView sse_decode_configuration_view(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_schemaVersion = sse_decode_u_32(deserializer);
+    var var_specsRepository = sse_decode_repository_ref_view(deserializer);
+    var var_vaultRepository = sse_decode_opt_box_autoadd_repository_ref_view(
+      deserializer,
+    );
+    var var_submodules = sse_decode_list_recognized_submodule_view(
+      deserializer,
+    );
+    var var_workflow = sse_decode_workflow_view(deserializer);
+    var var_updatedAt = sse_decode_String(deserializer);
+    return ConfigurationView(
+      schemaVersion: var_schemaVersion,
+      specsRepository: var_specsRepository,
+      vaultRepository: var_vaultRepository,
+      submodules: var_submodules,
+      workflow: var_workflow,
+      updatedAt: var_updatedAt,
+    );
   }
 
   @protected
@@ -1028,21 +2805,98 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  CreateRepositoryInput sse_decode_create_repository_input(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_role = sse_decode_repository_role(deserializer);
+    var var_owner = sse_decode_String(deserializer);
+    var var_name = sse_decode_String(deserializer);
+    var var_private = sse_decode_bool(deserializer);
+    return CreateRepositoryInput(
+      role: var_role,
+      owner: var_owner,
+      name: var_name,
+      private: var_private,
+    );
+  }
+
+  @protected
   int sse_decode_i_32(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return deserializer.buffer.getInt32();
   }
 
   @protected
-  List<ConfigItemView> sse_decode_list_config_item_view(
+  KnownProjectView sse_decode_known_project_view(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_id = sse_decode_String(deserializer);
+    var var_provider = sse_decode_String(deserializer);
+    var var_owner = sse_decode_String(deserializer);
+    var var_name = sse_decode_String(deserializer);
+    var var_localPath = sse_decode_opt_String(deserializer);
+    var var_isActive = sse_decode_bool(deserializer);
+    var var_lastOpenedAt = sse_decode_String(deserializer);
+    return KnownProjectView(
+      id: var_id,
+      provider: var_provider,
+      owner: var_owner,
+      name: var_name,
+      localPath: var_localPath,
+      isActive: var_isActive,
+      lastOpenedAt: var_lastOpenedAt,
+    );
+  }
+
+  @protected
+  KnownProjectsView sse_decode_known_projects_view(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_projects = sse_decode_list_known_project_view(deserializer);
+    var var_activeProjectId = sse_decode_opt_String(deserializer);
+    return KnownProjectsView(
+      projects: var_projects,
+      activeProjectId: var_activeProjectId,
+    );
+  }
+
+  @protected
+  List<String> sse_decode_list_String(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <String>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_String(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<AdminRepoView> sse_decode_list_admin_repo_view(
     SseDeserializer deserializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
     var len_ = sse_decode_i_32(deserializer);
-    var ans_ = <ConfigItemView>[];
+    var ans_ = <AdminRepoView>[];
     for (var idx_ = 0; idx_ < len_; ++idx_) {
-      ans_.add(sse_decode_config_item_view(deserializer));
+      ans_.add(sse_decode_admin_repo_view(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<KnownProjectView> sse_decode_list_known_project_view(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <KnownProjectView>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_known_project_view(deserializer));
     }
     return ans_;
   }
@@ -1095,6 +2949,84 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  List<RecognizedSubmoduleView> sse_decode_list_recognized_submodule_view(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <RecognizedSubmoduleView>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_recognized_submodule_view(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<WorkflowStatusInput> sse_decode_list_workflow_status_input(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <WorkflowStatusInput>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_workflow_status_input(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<WorkflowStatusView> sse_decode_list_workflow_status_view(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <WorkflowStatusView>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_workflow_status_view(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  LoadProjectConfigurationView sse_decode_load_project_configuration_view(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_config = sse_decode_opt_box_autoadd_project_config_view(
+      deserializer,
+    );
+    var var_compatibility = sse_decode_schema_compatibility(deserializer);
+    var var_currentSchemaVersion = sse_decode_u_32(deserializer);
+    return LoadProjectConfigurationView(
+      config: var_config,
+      compatibility: var_compatibility,
+      currentSchemaVersion: var_currentSchemaVersion,
+    );
+  }
+
+  @protected
+  LocalRepositoryView sse_decode_local_repository_view(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_isGitRepo = sse_decode_bool(deserializer);
+    var var_hasRemote = sse_decode_bool(deserializer);
+    var var_remoteOwner = sse_decode_opt_String(deserializer);
+    var var_remoteName = sse_decode_opt_String(deserializer);
+    var var_suggestedName = sse_decode_String(deserializer);
+    return LocalRepositoryView(
+      isGitRepo: var_isGitRepo,
+      hasRemote: var_hasRemote,
+      remoteOwner: var_remoteOwner,
+      remoteName: var_remoteName,
+      suggestedName: var_suggestedName,
+    );
+  }
+
+  @protected
   LoginChallengeView sse_decode_login_challenge_view(
     SseDeserializer deserializer,
   ) {
@@ -1121,6 +3053,71 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
     if (sse_decode_bool(deserializer)) {
       return (sse_decode_String(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
+  ConfigurationView? sse_decode_opt_box_autoadd_configuration_view(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_configuration_view(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
+  ProjectConfigView? sse_decode_opt_box_autoadd_project_config_view(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_project_config_view(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
+  RepositoryRefInput? sse_decode_opt_box_autoadd_repository_ref_input(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_repository_ref_input(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
+  RepositoryRefView? sse_decode_opt_box_autoadd_repository_ref_view(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_repository_ref_view(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
+  RepositoryRole? sse_decode_opt_box_autoadd_repository_role(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_repository_role(deserializer));
     } else {
       return null;
     }
@@ -1164,6 +3161,25 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       session: var_session,
       reason: var_reason,
       message: var_message,
+    );
+  }
+
+  @protected
+  ProjectConfigView sse_decode_project_config_view(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_localSyncWarning = sse_decode_opt_String(deserializer);
+    var var_project = sse_decode_known_project_view(deserializer);
+    var var_configuration = sse_decode_opt_box_autoadd_configuration_view(
+      deserializer,
+    );
+    var var_compatibility = sse_decode_schema_compatibility(deserializer);
+    return ProjectConfigView(
+      localSyncWarning: var_localSyncWarning,
+      project: var_project,
+      configuration: var_configuration,
+      compatibility: var_compatibility,
     );
   }
 
@@ -1227,12 +3243,78 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var var_id = sse_decode_String(deserializer);
     var var_displayName = sse_decode_String(deserializer);
-    var var_status = sse_decode_String(deserializer);
-    return ProviderView(
-      id: var_id,
-      displayName: var_displayName,
-      status: var_status,
+    return ProviderView(id: var_id, displayName: var_displayName);
+  }
+
+  @protected
+  RecognizedSubmoduleView sse_decode_recognized_submodule_view(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_name = sse_decode_String(deserializer);
+    var var_path = sse_decode_String(deserializer);
+    var var_url = sse_decode_opt_String(deserializer);
+    return RecognizedSubmoduleView(
+      name: var_name,
+      path: var_path,
+      url: var_url,
     );
+  }
+
+  @protected
+  RepositoryRefInput sse_decode_repository_ref_input(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_owner = sse_decode_String(deserializer);
+    var var_name = sse_decode_String(deserializer);
+    return RepositoryRefInput(owner: var_owner, name: var_name);
+  }
+
+  @protected
+  RepositoryRefView sse_decode_repository_ref_view(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_provider = sse_decode_String(deserializer);
+    var var_owner = sse_decode_String(deserializer);
+    var var_name = sse_decode_String(deserializer);
+    var var_private = sse_decode_bool(deserializer);
+    var var_origin = sse_decode_String(deserializer);
+    return RepositoryRefView(
+      provider: var_provider,
+      owner: var_owner,
+      name: var_name,
+      private: var_private,
+      origin: var_origin,
+    );
+  }
+
+  @protected
+  RepositoryRole sse_decode_repository_role(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return RepositoryRole.values[inner];
+  }
+
+  @protected
+  RescanSubmodulesView sse_decode_rescan_submodules_view(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_submodules = sse_decode_list_recognized_submodule_view(
+      deserializer,
+    );
+    return RescanSubmodulesView(submodules: var_submodules);
+  }
+
+  @protected
+  SchemaCompatibility sse_decode_schema_compatibility(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return SchemaCompatibility.values[inner];
   }
 
   @protected
@@ -1293,12 +3375,89 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  BigInt sse_decode_usize(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return deserializer.buffer.getBigUint64();
+  }
+
+  @protected
+  WorkflowStatusInput sse_decode_workflow_status_input(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_name = sse_decode_String(deserializer);
+    var var_colorHex = sse_decode_opt_String(deserializer);
+    return WorkflowStatusInput(name: var_name, colorHex: var_colorHex);
+  }
+
+  @protected
+  WorkflowStatusView sse_decode_workflow_status_view(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_name = sse_decode_String(deserializer);
+    var var_order = sse_decode_u_32(deserializer);
+    var var_colorHex = sse_decode_opt_String(deserializer);
+    return WorkflowStatusView(
+      name: var_name,
+      order: var_order,
+      colorHex: var_colorHex,
+    );
+  }
+
+  @protected
+  WorkflowView sse_decode_workflow_view(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_statuses = sse_decode_list_workflow_status_view(deserializer);
+    return WorkflowView(statuses: var_statuses);
+  }
+
+  @protected
   void sse_encode_AnyhowException(
     AnyhowException self,
     SseSerializer serializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_String(self.message, serializer);
+  }
+
+  @protected
+  void
+  sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCloneJob(
+    CloneJob self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_usize(
+      (self as CloneJobImpl).frbInternalSseEncode(move: true),
+      serializer,
+    );
+  }
+
+  @protected
+  void
+  sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCloneJob(
+    CloneJob self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_usize(
+      (self as CloneJobImpl).frbInternalSseEncode(move: false),
+      serializer,
+    );
+  }
+
+  @protected
+  void
+  sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCloneJob(
+    CloneJob self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_usize(
+      (self as CloneJobImpl).frbInternalSseEncode(move: null),
+      serializer,
+    );
   }
 
   @protected
@@ -1325,13 +3484,22 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  void sse_encode_add_project_preview_view(
-    AddProjectPreviewView self,
+  void sse_encode_admin_repo_view(
+    AdminRepoView self,
     SseSerializer serializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_project_view(self.project, serializer);
-    sse_encode_list_config_item_view(self.configItems, serializer);
+    sse_encode_repository_ref_view(self.repository, serializer);
+    sse_encode_opt_box_autoadd_repository_role(self.linkedAs, serializer);
+  }
+
+  @protected
+  void sse_encode_admin_repositories_view(
+    AdminRepositoriesView self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_list_admin_repo_view(self.repositories, serializer);
   }
 
   @protected
@@ -1341,12 +3509,75 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_box_autoadd_configuration_draft(
+    ConfigurationDraft self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_configuration_draft(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_configuration_view(
+    ConfigurationView self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_configuration_view(self, serializer);
+  }
+
+  @protected
   void sse_encode_box_autoadd_core_config_input(
     CoreConfigInput self,
     SseSerializer serializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_core_config_input(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_create_repository_input(
+    CreateRepositoryInput self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_create_repository_input(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_project_config_view(
+    ProjectConfigView self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_project_config_view(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_repository_ref_input(
+    RepositoryRefInput self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_repository_ref_input(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_repository_ref_view(
+    RepositoryRefView self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_repository_ref_view(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_repository_role(
+    RepositoryRole self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_repository_role(self, serializer);
   }
 
   @protected
@@ -1365,14 +3596,34 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  void sse_encode_config_item_view(
-    ConfigItemView self,
+  void sse_encode_configuration_draft(
+    ConfigurationDraft self,
     SseSerializer serializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_String(self.kind, serializer);
-    sse_encode_String(self.key, serializer);
-    sse_encode_bool(self.present, serializer);
+    sse_encode_opt_box_autoadd_repository_ref_view(
+      self.vaultRepository,
+      serializer,
+    );
+    sse_encode_list_recognized_submodule_view(self.submodules, serializer);
+    sse_encode_list_workflow_status_input(self.workflow, serializer);
+  }
+
+  @protected
+  void sse_encode_configuration_view(
+    ConfigurationView self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_u_32(self.schemaVersion, serializer);
+    sse_encode_repository_ref_view(self.specsRepository, serializer);
+    sse_encode_opt_box_autoadd_repository_ref_view(
+      self.vaultRepository,
+      serializer,
+    );
+    sse_encode_list_recognized_submodule_view(self.submodules, serializer);
+    sse_encode_workflow_view(self.workflow, serializer);
+    sse_encode_String(self.updatedAt, serializer);
   }
 
   @protected
@@ -1389,20 +3640,78 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_create_repository_input(
+    CreateRepositoryInput self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_repository_role(self.role, serializer);
+    sse_encode_String(self.owner, serializer);
+    sse_encode_String(self.name, serializer);
+    sse_encode_bool(self.private, serializer);
+  }
+
+  @protected
   void sse_encode_i_32(int self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     serializer.buffer.putInt32(self);
   }
 
   @protected
-  void sse_encode_list_config_item_view(
-    List<ConfigItemView> self,
+  void sse_encode_known_project_view(
+    KnownProjectView self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.id, serializer);
+    sse_encode_String(self.provider, serializer);
+    sse_encode_String(self.owner, serializer);
+    sse_encode_String(self.name, serializer);
+    sse_encode_opt_String(self.localPath, serializer);
+    sse_encode_bool(self.isActive, serializer);
+    sse_encode_String(self.lastOpenedAt, serializer);
+  }
+
+  @protected
+  void sse_encode_known_projects_view(
+    KnownProjectsView self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_list_known_project_view(self.projects, serializer);
+    sse_encode_opt_String(self.activeProjectId, serializer);
+  }
+
+  @protected
+  void sse_encode_list_String(List<String> self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_String(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_admin_repo_view(
+    List<AdminRepoView> self,
     SseSerializer serializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.length, serializer);
     for (final item in self) {
-      sse_encode_config_item_view(item, serializer);
+      sse_encode_admin_repo_view(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_known_project_view(
+    List<KnownProjectView> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_known_project_view(item, serializer);
     }
   }
 
@@ -1453,6 +3762,66 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_list_recognized_submodule_view(
+    List<RecognizedSubmoduleView> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_recognized_submodule_view(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_workflow_status_input(
+    List<WorkflowStatusInput> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_workflow_status_input(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_workflow_status_view(
+    List<WorkflowStatusView> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_workflow_status_view(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_load_project_configuration_view(
+    LoadProjectConfigurationView self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_opt_box_autoadd_project_config_view(self.config, serializer);
+    sse_encode_schema_compatibility(self.compatibility, serializer);
+    sse_encode_u_32(self.currentSchemaVersion, serializer);
+  }
+
+  @protected
+  void sse_encode_local_repository_view(
+    LocalRepositoryView self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_bool(self.isGitRepo, serializer);
+    sse_encode_bool(self.hasRemote, serializer);
+    sse_encode_opt_String(self.remoteOwner, serializer);
+    sse_encode_opt_String(self.remoteName, serializer);
+    sse_encode_String(self.suggestedName, serializer);
+  }
+
+  @protected
   void sse_encode_login_challenge_view(
     LoginChallengeView self,
     SseSerializer serializer,
@@ -1473,6 +3842,71 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_bool(self != null, serializer);
     if (self != null) {
       sse_encode_String(self, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_opt_box_autoadd_configuration_view(
+    ConfigurationView? self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_configuration_view(self, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_opt_box_autoadd_project_config_view(
+    ProjectConfigView? self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_project_config_view(self, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_opt_box_autoadd_repository_ref_input(
+    RepositoryRefInput? self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_repository_ref_input(self, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_opt_box_autoadd_repository_ref_view(
+    RepositoryRefView? self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_repository_ref_view(self, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_opt_box_autoadd_repository_role(
+    RepositoryRole? self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_repository_role(self, serializer);
     }
   }
 
@@ -1510,6 +3944,21 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_opt_box_autoadd_session_view(self.session, serializer);
     sse_encode_opt_String(self.reason, serializer);
     sse_encode_opt_String(self.message, serializer);
+  }
+
+  @protected
+  void sse_encode_project_config_view(
+    ProjectConfigView self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_opt_String(self.localSyncWarning, serializer);
+    sse_encode_known_project_view(self.project, serializer);
+    sse_encode_opt_box_autoadd_configuration_view(
+      self.configuration,
+      serializer,
+    );
+    sse_encode_schema_compatibility(self.compatibility, serializer);
   }
 
   @protected
@@ -1557,7 +4006,67 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_String(self.id, serializer);
     sse_encode_String(self.displayName, serializer);
-    sse_encode_String(self.status, serializer);
+  }
+
+  @protected
+  void sse_encode_recognized_submodule_view(
+    RecognizedSubmoduleView self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.name, serializer);
+    sse_encode_String(self.path, serializer);
+    sse_encode_opt_String(self.url, serializer);
+  }
+
+  @protected
+  void sse_encode_repository_ref_input(
+    RepositoryRefInput self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.owner, serializer);
+    sse_encode_String(self.name, serializer);
+  }
+
+  @protected
+  void sse_encode_repository_ref_view(
+    RepositoryRefView self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.provider, serializer);
+    sse_encode_String(self.owner, serializer);
+    sse_encode_String(self.name, serializer);
+    sse_encode_bool(self.private, serializer);
+    sse_encode_String(self.origin, serializer);
+  }
+
+  @protected
+  void sse_encode_repository_role(
+    RepositoryRole self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
+  }
+
+  @protected
+  void sse_encode_rescan_submodules_view(
+    RescanSubmodulesView self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_list_recognized_submodule_view(self.submodules, serializer);
+  }
+
+  @protected
+  void sse_encode_schema_compatibility(
+    SchemaCompatibility self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
   }
 
   @protected
@@ -1605,4 +4114,84 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_opt_String(self.verifiedEmail, serializer);
     sse_encode_String(self.providerId, serializer);
   }
+
+  @protected
+  void sse_encode_usize(BigInt self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    serializer.buffer.putBigUint64(self);
+  }
+
+  @protected
+  void sse_encode_workflow_status_input(
+    WorkflowStatusInput self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.name, serializer);
+    sse_encode_opt_String(self.colorHex, serializer);
+  }
+
+  @protected
+  void sse_encode_workflow_status_view(
+    WorkflowStatusView self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.name, serializer);
+    sse_encode_u_32(self.order, serializer);
+    sse_encode_opt_String(self.colorHex, serializer);
+  }
+
+  @protected
+  void sse_encode_workflow_view(WorkflowView self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_list_workflow_status_view(self.statuses, serializer);
+  }
+}
+
+@sealed
+class CloneJobImpl extends RustOpaque implements CloneJob {
+  // Not to be used by end users
+  CloneJobImpl.frbInternalDcoDecode(List<dynamic> wire)
+    : super.frbInternalDcoDecode(wire, _kStaticData);
+
+  // Not to be used by end users
+  CloneJobImpl.frbInternalSseDecode(BigInt ptr, int externalSizeOnNative)
+    : super.frbInternalSseDecode(ptr, externalSizeOnNative, _kStaticData);
+
+  static final _kStaticData = RustArcStaticData(
+    rustArcIncrementStrongCount:
+        RustLib.instance.api.rust_arc_increment_strong_count_CloneJob,
+    rustArcDecrementStrongCount:
+        RustLib.instance.api.rust_arc_decrement_strong_count_CloneJob,
+    rustArcDecrementStrongCountPtr:
+        RustLib.instance.api.rust_arc_decrement_strong_count_CloneJobPtr,
+  );
+
+  void cancel() =>
+      RustLib.instance.api.crateApiProjectConfigCloneJobCancel(that: this);
+
+  int progress() =>
+      RustLib.instance.api.crateApiProjectConfigCloneJobProgress(that: this);
+
+  Future<String> run({
+    required String parent,
+    required String folder,
+    required RepositoryRefInput specs,
+    required bool submodules,
+    required bool reuseExisting,
+  }) => RustLib.instance.api.crateApiProjectConfigCloneJobRun(
+    that: this,
+    parent: parent,
+    folder: folder,
+    specs: specs,
+    submodules: submodules,
+    reuseExisting: reuseExisting,
+  );
+
+  void skipSubmodule() => RustLib.instance.api
+      .crateApiProjectConfigCloneJobSkipSubmodule(that: this);
+
+  String? submoduleFailure() => RustLib.instance.api
+      .crateApiProjectConfigCloneJobSubmoduleFailure(that: this);
 }

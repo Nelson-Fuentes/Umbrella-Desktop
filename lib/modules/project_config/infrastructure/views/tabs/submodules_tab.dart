@@ -1,0 +1,109 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../../../../../app/theme/typography.dart';
+import '../../../domain/entities/project_configuration.dart';
+import '../dialogs/replace_repository_dialog.dart';
+import '../widgets/submodule_list_item.dart';
+import '../widgets/config_pill.dart';
+import '../widgets/project_config_card.dart';
+
+class SubmodulesTab extends StatelessWidget {
+  const SubmodulesTab({
+    super.key,
+    required this.submodules,
+    this.specs,
+    this.vault,
+    this.onRescan,
+    this.onUseAsVault,
+  });
+
+  final List<RecognizedSubmodule> submodules;
+  final RepositoryAddress? specs;
+  final RepositoryAddress? vault;
+  final VoidCallback? onRescan;
+  final Future<bool> Function(RepositoryAddress)? onUseAsVault;
+
+  @override
+  Widget build(BuildContext context) {
+    final codeModules = <RecognizedSubmodule>[];
+    final vaultModules = <RecognizedSubmodule>[];
+    final umbrella = specs;
+    for (final module in submodules) {
+      final isVault =
+          umbrella != null &&
+          module.githubRepository(umbrella)?.matches(vault) == true;
+      (isVault ? vaultModules : codeModules).add(module);
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 14,
+      children: [
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 12,
+          children: [
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              spacing: 10,
+              children: [
+                Text(
+                  'Submódulos reconocidos',
+                  style: BrandTypography.sectionTitle,
+                ),
+                ConfigPill('${codeModules.length}'),
+              ],
+            ),
+            OutlinedButton(
+              onPressed: onRescan,
+              child: const Text('Volver a reconocer submódulos'),
+            ),
+          ],
+        ),
+        if (codeModules.isEmpty)
+          const ProjectConfigCard(
+            child: Padding(
+              padding: EdgeInsets.all(20),
+              child: Text('No hay submódulos detectados.'),
+            ),
+          ),
+        for (final module in codeModules) _moduleRow(context, module),
+        Text(
+          'Solo el primer nivel declarado en .gitmodules. El Vault no se lista como submódulo de código.',
+          style: BrandTypography.caption,
+        ),
+        for (final module in vaultModules)
+          SubmoduleListItem(submodule: module, isVault: true),
+      ],
+    );
+  }
+
+  Widget _moduleRow(BuildContext context, RecognizedSubmodule module) {
+    final specs = this.specs;
+    final address = specs == null ? null : module.githubRepository(specs);
+    final isVault = address?.matches(vault) ?? false;
+    return SubmoduleListItem(
+      submodule: module,
+      isVault: isVault,
+      onUseAsVault:
+          address == null ||
+              address.matches(specs) ||
+              isVault ||
+              onUseAsVault == null
+          ? null
+          : () async {
+              if (vault case final current?) {
+                final confirmed = await showDialog<bool>(
+                  context: context,
+                  builder: (_) => ReplaceRepositoryDialog(
+                    current: current.fullName,
+                    replacement: address.fullName,
+                  ),
+                );
+                if (confirmed != true || !context.mounted) return;
+              }
+              await onUseAsVault!(address);
+            },
+    );
+  }
+}

@@ -5,7 +5,6 @@ import '../../../../app/theme/typography.dart';
 import '../../../../shared/widgets/brand_lockup.dart';
 import '../../application/services/login_controller.dart';
 import '../../domain/entities/identity_provider.dart';
-import '../../domain/enums/provider_status.dart';
 import 'widgets/device_code_panel.dart';
 import 'widgets/login_error_view.dart';
 import 'widgets/provider_button.dart';
@@ -180,60 +179,19 @@ class _LoginScreenState extends State<LoginScreen> {
                 semanticsLabel: 'Cargando proveedores',
               );
             }
-            final comingSoon = providers.where(
-              (item) => item.status == ProviderStatus.comingSoon,
-            );
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                for (final provider in providers.where(
-                  (item) => item.status == ProviderStatus.enabled,
-                ))
+                for (final provider in providers)
                   ProviderButton(
                     provider: provider,
-                    onPressed: controller.busy
-                        ? null
-                        : () => controller.start(provider.id),
+                    busy: controller.busy,
+                    onPressed: () => controller.start(provider.id),
                   ),
                 if (controller.busy)
                   const LinearProgressIndicator(
                     semanticsLabel: 'Preparando inicio de sesión',
                   ),
-                if (comingSoon.isNotEmpty) ...[
-                  const SizedBox(height: 28),
-                  Row(
-                    spacing: 10,
-                    children: [
-                      const Expanded(
-                        child: SizedBox(
-                          height: 1,
-                          child: ColoredBox(color: BrandColors.border),
-                        ),
-                      ),
-                      Text(
-                        'próximamente',
-                        style: BrandTypography.separator.copyWith(
-                          color: BrandColors.mutedText,
-                        ),
-                      ),
-                      const Expanded(
-                        child: SizedBox(
-                          height: 1,
-                          child: ColoredBox(color: BrandColors.border),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 28),
-                  Column(
-                    spacing: 10,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      for (final provider in comingSoon)
-                        ProviderButton(provider: provider),
-                    ],
-                  ),
-                ],
               ],
             );
           },

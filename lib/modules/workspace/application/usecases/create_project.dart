@@ -6,6 +6,13 @@ class CreateProject {
 
   final ProjectRepository _repository;
 
-  Future<Project> call(String title, String owner) =>
-      _repository.createProject(title, owner);
+  Future<Project> call(
+    String title,
+    String owner, {
+    String? umbrellaProjectId,
+  }) => _repository.createProject(
+    title,
+    owner,
+    umbrellaProjectId: umbrellaProjectId,
+  );
 }

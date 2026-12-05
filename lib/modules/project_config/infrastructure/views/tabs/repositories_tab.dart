@@ -1,0 +1,448 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../../../application/services/project_config_controller.dart';
+import '../../../domain/entities/project_configuration.dart';
+import '../dialogs/local_repository_dialog.dart';
+import '../dialogs/project_config_dialog.dart';
+import '../dialogs/publish_local_repo_dialog.dart';
+import '../dialogs/replace_repository_dialog.dart';
+import '../dialogs/select_or_create_repo_dialog.dart';
+import '../widgets/repository_link_card.dart';
+
+class RepositoriesTab extends StatelessWidget {
+  const RepositoriesTab({
+    super.key,
+    required this.controller,
+    required this.owner,
+    this.addingProject = false,
+    this.setupRole = RepositoryRole.specs,
+    this.onSetupSelection,
+    this.setupSpecs,
+    this.allowKnownSpecs = false,
+  });
+
+  final ProjectConfigController controller;
+  final String owner;
+  final bool addingProject;
+  final RepositoryRole setupRole;
+  final Future<void> Function(RepositoryAddress, String?)? onSetupSelection;
+  final RepositoryRef? setupSpecs;
+  final bool allowKnownSpecs;
+
+  @override
+  Widget build(BuildContext context) {
+    final config = controller.configuration;
+    final currentSpecs = controller.activeProject?.fullName;
+    final vault = config?.vaultRepository;
+    final canWrite = controller.canWrite;
+    if (addingProject) return _setupChoices(context, canWrite);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 16,
+      children: [
+        RepositoryLinkCard(
+          title: 'Repositorio de especificaciones',
+          repository: config?.specsRepository,
+          knownName: currentSpecs,
+          actions: [
+            OutlinedButton(
+              onPressed: canWrite
+                  ? () => _select(context, RepositoryRole.specs, currentSpecs)
+                  : null,
+              child: Text(
+                currentSpecs == null ? 'Vincular repositorio' : 'Reemplazar',
+              ),
+            ),
+            OutlinedButton(
+              onPressed: canWrite
+                  ? () => _local(context, RepositoryRole.specs, currentSpecs)
+                  : null,
+              child: const Text('Vincular carpeta local'),
+            ),
+          ],
+        ),
+        RepositoryLinkCard(
+          title: 'Repositorio de Vault',
+          optional: true,
+          repository: vault,
+          actions: [
+            OutlinedButton(
+              onPressed: canWrite && config != null
+                  ? () =>
+                        _select(context, RepositoryRole.vault, vault?.fullName)
+                  : null,
+              child: Text(vault == null ? 'Vincular Vault' : 'Reemplazar'),
+            ),
+            OutlinedButton(
+              onPressed: canWrite && config != null
+                  ? () => _local(context, RepositoryRole.vault, vault?.fullName)
+                  : null,
+              child: const Text('Vincular carpeta local de Vault'),
+            ),
+            if (vault != null)
+              OutlinedButton(
+                onPressed: canWrite
+                    ? () async {
+                        final activeId = controller.activeProjectId;
+                        if (await _confirm(context, vault.fullName, null) &&
+                            context.mounted &&
+                            controller.activeProjectId == activeId) {
+                          await controller.replace(RepositoryRole.vault, null);
+                        }
+                      }
+                    : null,
+                child: const Text('Desvincular'),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _setupChoices(BuildContext context, bool enabled) =>
+      _SetupRepositories(
+        key: ValueKey(setupRole),
+        load: _setupRepositories,
+        enabled: enabled,
+        select: (repository) async => onSetupSelection?.call(repository, null),
+        create: () => _create(context, setupRole, null),
+        useFolder: () => _local(context, setupRole, null),
+      );
+
+  Future<List<AdminRepository>> _setupRepositories() async {
+    final entries = await controller.adminRepositories();
+    if (setupRole == RepositoryRole.vault) {
+      return [
+        for (final entry in entries)
+          (
+            repository: entry.repository,
+            linkedAs: entry.repository.matches(setupSpecs)
+                ? RepositoryRole.specs
+                : null,
+          ),
+      ];
+    }
+    if (allowKnownSpecs) {
+      return [
+        for (final entry in entries)
+          (repository: entry.repository, linkedAs: null),
+      ];
+    }
+    final known = controller.projects
+        .map((project) => project.fullName.toLowerCase())
+        .toSet();
+    return [
+      for (final entry in entries)
+        (
+          repository: entry.repository,
+          linkedAs: known.contains(entry.repository.fullName.toLowerCase())
+              ? RepositoryRole.specs
+              : entry.linkedAs,
+        ),
+    ];
+  }
+
+  Future<bool> _create(
+    BuildContext context,
+    RepositoryRole role,
+    String? current,
+  ) async {
+    final activeId = controller.activeProjectId;
+    RepositoryRef? staged;
+    final saved = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => RepositoryDraftDialog(
+        title: 'Crear repositorio en GitHub',
+        confirmLabel: addingProject ? 'Crear repositorio' : 'Crear y vincular',
+        loadOwners: controller.destinationOwners,
+        description: addingProject
+            ? 'El repositorio se crea ahora y se vincula al guardar la configuración.'
+            : 'Se crea en GitHub y queda vinculado de inmediato.',
+        submit: (dialogContext, draft) async {
+          if (!await _confirm(
+                dialogContext,
+                current,
+                draft.address.fullName,
+                role: role,
+              ) ||
+              controller.activeProjectId != activeId ||
+              !dialogContext.mounted) {
+            return null;
+          }
+          if (addingProject) {
+            staged = await controller.createForSetup(role, draft);
+            return staged != null ? '' : controller.error;
+          }
+          return await controller.create(role, draft) ? '' : controller.error;
+        },
+      ),
+    );
+    if (context.mounted && saved == true && staged != null) {
+      await onSetupSelection?.call(staged!, null);
+    }
+    return saved == true;
+  }
+
+  Future<bool> _confirm(
+    BuildContext context,
+    String? current,
+    String? next, {
+    RepositoryRole role = RepositoryRole.vault,
+  }) async {
+    if (current == null || current.toLowerCase() == next?.toLowerCase()) {
+      return true;
+    }
+    return await showDialog<bool>(
+          context: context,
+          builder: (_) => ReplaceRepositoryDialog(
+            current: current,
+            replacement: next,
+            role: role,
+          ),
+        ) ??
+        false;
+  }
+
+  Future<void> _select(
+    BuildContext context,
+    RepositoryRole role,
+    String? current,
+  ) async {
+    final activeId = controller.activeProjectId;
+    final selection = await showDialog<RepositorySelection>(
+      context: context,
+      builder: (_) => SelectOrCreateRepoDialog(
+        loadRepositories: controller.adminRepositories,
+        role: role,
+        allowCreate: true,
+        excluded: [
+          if (role == RepositoryRole.specs)
+            ...controller.projects.map(
+              (project) => project.fullName.toLowerCase(),
+            ),
+        ],
+      ),
+    );
+    if (!context.mounted ||
+        selection == null ||
+        controller.activeProjectId != activeId) {
+      return;
+    }
+
+    switch (selection) {
+      case ExistingRepositorySelection(:final repository):
+        if (!await _confirm(
+              context,
+              current,
+              repository.fullName,
+              role: role,
+            ) ||
+            !context.mounted) {
+          return;
+        }
+        if (controller.activeProjectId != activeId) return;
+        current == null
+            ? await controller.link(role, repository)
+            : await controller.replace(role, repository);
+      case CreateRepositorySelection():
+        await _create(context, role, current);
+    }
+  }
+
+  Future<void> _local(
+    BuildContext context,
+    RepositoryRole role,
+    String? current,
+  ) async {
+    final activeId = controller.activeProjectId;
+    final selection =
+        await showDialog<({String path, LocalRepository repository})>(
+          context: context,
+          builder: (_) =>
+              LocalRepositoryDialog(inspect: controller.inspectLocalRepository),
+        );
+    if (!context.mounted || selection == null) return;
+    final (path: path, repository: repository) = selection;
+    final remote = repository.remote;
+    if (remote != null) {
+      if (!await _confirm(context, current, remote.fullName, role: role) ||
+          !context.mounted) {
+        return;
+      }
+      if (controller.activeProjectId != activeId) return;
+      if (addingProject) {
+        await onSetupSelection?.call(remote, path);
+      } else {
+        await controller.linkLocal(role, path);
+      }
+    } else {
+      final draft = await showDialog<RepositoryDraft>(
+        context: context,
+        builder: (_) => PublishLocalRepoDialog(
+          loadOwners: controller.destinationOwners,
+          suggestedName: repository.suggestedName,
+          path: path,
+          linkImmediately: !addingProject,
+        ),
+      );
+      if (!context.mounted || draft == null) return;
+      if (!await _confirm(
+            context,
+            current,
+            draft.address.fullName,
+            role: role,
+          ) ||
+          !context.mounted) {
+        return;
+      }
+      if (controller.activeProjectId != activeId) return;
+      RepositoryRef? staged;
+      Future<bool> publish() async {
+        if (!addingProject) return controller.publish(role, path, draft);
+        staged = await controller.publishForSetup(role, path, draft);
+        return staged != null;
+      }
+
+      var published = await publish();
+      while (!published &&
+          context.mounted &&
+          controller.activeProjectId == activeId) {
+        if (!context.mounted) break;
+        final retry = await showDialog<bool>(
+          context: context,
+          builder: (_) => ProjectConfigDialog(
+            title: const Text('No se pudo publicar la carpeta'),
+            content: SizedBox(
+              width: 440,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                spacing: 12,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (controller.error case final error?) Text(error),
+                  const Text(
+                    'La carpeta no quedó vinculada. Puedes reintentar la publicación o elegir otra opción.',
+                  ),
+                ],
+              ),
+            ),
+            actions: [
+              OutlinedButton(
+                onPressed: () => Navigator.pop(context, false),
+                child: const Text('Elegir otra opción'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(context, true),
+                child: const Text('Reintentar'),
+              ),
+            ],
+          ),
+        );
+        if (retry != true ||
+            !context.mounted ||
+            controller.activeProjectId != activeId) {
+          break;
+        }
+        published = await publish();
+      }
+      if (context.mounted && published && staged != null) {
+        await onSetupSelection?.call(staged!, path);
+      }
+    }
+  }
+}
+
+class _SetupRepositories extends StatefulWidget {
+  const _SetupRepositories({
+    super.key,
+    required this.load,
+    required this.enabled,
+    required this.select,
+    required this.create,
+    required this.useFolder,
+  });
+  final Future<List<AdminRepository>> Function() load;
+  final bool enabled;
+  final ValueChanged<RepositoryRef> select;
+  final VoidCallback create;
+  final VoidCallback useFolder;
+
+  @override
+  State<_SetupRepositories> createState() => _SetupRepositoriesState();
+}
+
+class _SetupRepositoriesState extends State<_SetupRepositories> {
+  late var _repos = widget.load();
+  int _visible = 10;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    spacing: 12,
+    children: [
+      Wrap(
+        spacing: 12,
+        runSpacing: 8,
+        children: [
+          OutlinedButton.icon(
+            onPressed: widget.enabled ? widget.create : null,
+            icon: const Icon(Icons.add),
+            label: const Text('Crear repositorio nuevo'),
+          ),
+          OutlinedButton.icon(
+            onPressed: widget.enabled ? widget.useFolder : null,
+            icon: const Icon(Icons.folder_outlined),
+            label: const Text('Usar una carpeta local'),
+          ),
+        ],
+      ),
+      FutureBuilder(
+        future: _repos,
+        builder: (context, snapshot) {
+          if (snapshot.hasError) {
+            return Column(
+              children: [
+                Text(snapshot.error.toString()),
+                TextButton(
+                  onPressed: () => setState(() => _repos = widget.load()),
+                  child: const Text('Reintentar'),
+                ),
+              ],
+            );
+          }
+          if (!snapshot.hasData) return const LinearProgressIndicator();
+          final entries = snapshot.requireData;
+          if (entries.isEmpty) {
+            return const Text('No hay repositorios disponibles.');
+          }
+          return Column(
+            spacing: 10,
+            children: [
+              for (final entry in entries.take(_visible))
+                RepositoryLinkCard(
+                  repository: entry.repository,
+                  actions: [
+                    if (entry.linkedAs != null)
+                      const Text('Ya vinculado')
+                    else
+                      OutlinedButton(
+                        onPressed: widget.enabled
+                            ? () => widget.select(entry.repository)
+                            : null,
+                        child: const Text('Usar este'),
+                      ),
+                  ],
+                ),
+              if (entries.length > _visible)
+                OutlinedButton(
+                  onPressed: () => setState(() => _visible += 10),
+                  child: const Text('Cargar más repositorios'),
+                ),
+            ],
+          );
+        },
+      ),
+    ],
+  );
+}

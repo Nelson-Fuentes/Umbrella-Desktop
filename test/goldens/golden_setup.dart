@@ -11,6 +11,9 @@ Future<void> loadBrandFonts() async {
           ..addFont(rootBundle.load('assets/fonts/$family-Variable.ttf')))
         .load();
   }
+  await (FontLoader('MaterialIcons')
+        ..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf')))
+      .load();
 }
 
 const goldenWindowKey = ValueKey('golden-window');

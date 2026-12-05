@@ -110,16 +110,11 @@ class PollOutcomeView {
 class ProviderView {
   final String id;
   final String displayName;
-  final String status;
 
-  const ProviderView({
-    required this.id,
-    required this.displayName,
-    required this.status,
-  });
+  const ProviderView({required this.id, required this.displayName});
 
   @override
-  int get hashCode => id.hashCode ^ displayName.hashCode ^ status.hashCode;
+  int get hashCode => id.hashCode ^ displayName.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -127,8 +122,7 @@ class ProviderView {
       other is ProviderView &&
           runtimeType == other.runtimeType &&
           id == other.id &&
-          displayName == other.displayName &&
-          status == other.status;
+          displayName == other.displayName;
 }
 
 class SessionEventView {

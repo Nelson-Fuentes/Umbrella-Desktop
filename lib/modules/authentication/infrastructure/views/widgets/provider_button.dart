@@ -5,13 +5,18 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../../app/theme/tokens.dart';
 import '../../../../../app/theme/typography.dart';
 import '../../../domain/entities/identity_provider.dart';
-import '../../../domain/enums/provider_status.dart';
 
 class ProviderButton extends StatefulWidget {
-  const ProviderButton({super.key, required this.provider, this.onPressed});
+  const ProviderButton({
+    super.key,
+    required this.provider,
+    required this.onPressed,
+    required this.busy,
+  });
 
   final IdentityProvider provider;
-  final VoidCallback? onPressed;
+  final VoidCallback onPressed;
+  final bool busy;
 
   @override
   State<ProviderButton> createState() => _ProviderButtonState();
@@ -23,15 +28,12 @@ class _ProviderButtonState extends State<ProviderButton> {
   @override
   Widget build(BuildContext context) {
     final provider = widget.provider;
-    final comingSoon = provider.status == ProviderStatus.comingSoon;
     const padding = EdgeInsets.symmetric(horizontal: 16, vertical: 12);
     const shape = RoundedRectangleBorder(
       borderRadius: BorderRadius.all(Radius.circular(10)),
     );
     final label = Text(
-      provider.id == 'password'
-          ? 'Continuar con correo y contraseña'
-          : 'Continuar con ${provider.displayName}',
+      'Continuar con ${provider.displayName}',
       textAlign: TextAlign.center,
     );
     const chrome = ButtonStyle(
@@ -45,38 +47,9 @@ class _ProviderButtonState extends State<ProviderButton> {
       surfaceTintColor: WidgetStatePropertyAll(Colors.transparent),
       splashFactory: NoSplash.splashFactory,
     );
-    if (comingSoon) {
-      return OutlinedButton(
-        onPressed: null,
-        style: chrome.merge(
-          OutlinedButton.styleFrom(
-            disabledBackgroundColor: BrandColors.cream,
-            disabledForegroundColor: BrandColors.disabledText,
-            side: const BorderSide(color: BrandColors.border),
-            padding: padding.add(const EdgeInsets.all(1)),
-            disabledMouseCursor: SystemMouseCursors.forbidden,
-            overlayColor: Colors.transparent,
-          ),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const DecoratedBox(
-              decoration: BoxDecoration(
-                color: BrandColors.border,
-                shape: BoxShape.circle,
-              ),
-              child: SizedBox.square(dimension: 18),
-            ),
-            const SizedBox(width: 10),
-            Flexible(child: label),
-          ],
-        ),
-      );
-    }
     return Listener(
       onPointerDown: (event) {
-        if (widget.onPressed != null && event.buttons == kPrimaryButton) {
+        if (!widget.busy && event.buttons == kPrimaryButton) {
           setState(() => _pressed = true);
         }
       },
@@ -85,7 +58,7 @@ class _ProviderButtonState extends State<ProviderButton> {
       child: Transform.scale(
         scale: _pressed ? 0.99 : 1,
         child: FilledButton(
-          onPressed: widget.onPressed,
+          onPressed: widget.busy ? null : widget.onPressed,
           style: chrome.copyWith(
             backgroundColor: WidgetStateProperty.resolveWith((states) {
               if (states.contains(WidgetState.disabled)) {
@@ -99,7 +72,8 @@ class _ProviderButtonState extends State<ProviderButton> {
             padding: const WidgetStatePropertyAll(padding),
             animationDuration: const Duration(milliseconds: 150),
             overlayColor: WidgetStateProperty.resolveWith(
-              (states) => states.contains(WidgetState.focused) &&
+              (states) =>
+                  states.contains(WidgetState.focused) &&
                       !states.contains(WidgetState.hovered) &&
                       !states.contains(WidgetState.pressed)
                   ? Colors.white12

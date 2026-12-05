@@ -1,0 +1,78 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../../../../../shared/widgets/error_message.dart';
+
+class RemoveKnownProjectDialog extends StatefulWidget {
+  const RemoveKnownProjectDialog({
+    super.key,
+    required this.projectName,
+    required this.onConfirm,
+  });
+
+  final String projectName;
+  final Future<bool> Function() onConfirm;
+
+  @override
+  State<RemoveKnownProjectDialog> createState() =>
+      _RemoveKnownProjectDialogState();
+}
+
+class _RemoveKnownProjectDialogState extends State<RemoveKnownProjectDialog> {
+  bool _removing = false;
+  bool _failed = false;
+
+  Future<void> _confirm() async {
+    if (_removing) return;
+    setState(() {
+      _removing = true;
+      _failed = false;
+    });
+    final removed = await widget.onConfirm();
+    if (!mounted) return;
+    if (removed) {
+      Navigator.of(context).pop(true);
+    } else {
+      setState(() {
+        _removing = false;
+        _failed = true;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => PopScope(
+    canPop: !_removing,
+    child: AlertDialog(
+      title: Text('¿Quitar ${widget.projectName} de Umbrella?'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 12,
+        children: [
+          const Text(
+            'Se quitarán el registro local de Umbrella y su asociación con '
+            'el GitHub Project. El repositorio de GitHub, el GitHub Project, '
+            'la carpeta clonada y .umbrella/config.json se conservarán.',
+          ),
+          if (_removing)
+            const LinearProgressIndicator(semanticsLabel: 'Quitando proyecto'),
+          if (_failed)
+            const ErrorMessage(
+              message: 'No pudimos quitar el proyecto. Vuelve a intentarlo.',
+              onRetry: null,
+            ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: _removing ? null : () => Navigator.of(context).pop(),
+          child: const Text('Cancelar'),
+        ),
+        FilledButton(
+          onPressed: _removing ? null : _confirm,
+          child: const Text('Quitar de Umbrella'),
+        ),
+      ],
+    ),
+  );
+}

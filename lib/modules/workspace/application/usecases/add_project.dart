@@ -6,9 +6,17 @@ class AddProject {
 
   final ProjectRepository _repository;
 
-  Future<AddProjectPreview> preview(String projectNodeId) =>
-      _repository.previewAddProject(projectNodeId);
+  Future<Project> preview(
+    String projectNodeId, {
+    String? umbrellaProjectId,
+  }) => _repository.previewAddProject(
+    projectNodeId,
+    umbrellaProjectId: umbrellaProjectId,
+  );
 
-  Future<Project> call(String projectNodeId) =>
-      _repository.addProject(projectNodeId);
+  Future<Project> call(String projectNodeId, {String? umbrellaProjectId}) =>
+      _repository.addProject(
+        projectNodeId,
+        umbrellaProjectId: umbrellaProjectId,
+      );
 }

@@ -7,18 +7,6 @@ enum WorkspaceGlyph {
   folder(
     '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/>',
   ),
-  grid(
-    '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/>',
-  ),
-  wrench(
-    '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.1-3.1a4 4 0 0 1-5.1 5.1L7 20l-3-3 8.7-8.7a4 4 0 0 1 5.1-5.1Z"/>',
-  ),
-  more(
-    '<circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/>',
-  ),
-  book(
-    '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z"/>',
-  ),
   info('<circle cx="12" cy="12" r="10"/><path d="M12 16v-4m0-4h.01"/>'),
   chevron('<path stroke-width="2.4" d="m6 9 6 6 6-6"/>'),
   barChart('<path d="M4 4v16h16M8 16v-4m4 4V8m4 8V5"/>'),

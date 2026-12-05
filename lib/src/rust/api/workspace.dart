@@ -6,92 +6,77 @@
 import '../frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `from`, `from`, `from`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `from`, `from`
 
-Future<ProjectView> getProject({required String projectId}) =>
-    RustLib.instance.api.crateApiWorkspaceGetProject(projectId: projectId);
+Future<String?> activeBoard({String? umbrellaProjectId}) => RustLib.instance.api
+    .crateApiWorkspaceActiveBoard(umbrellaProjectId: umbrellaProjectId);
+
+Future<void> setActiveBoard({
+  String? umbrellaProjectId,
+  required String projectNodeId,
+}) => RustLib.instance.api.crateApiWorkspaceSetActiveBoard(
+  umbrellaProjectId: umbrellaProjectId,
+  projectNodeId: projectNodeId,
+);
+
+Future<ProjectView> getProject({
+  String? umbrellaProjectId,
+  required String projectId,
+}) => RustLib.instance.api.crateApiWorkspaceGetProject(
+  umbrellaProjectId: umbrellaProjectId,
+  projectId: projectId,
+);
 
 Future<ProjectPageView> listProjects({
+  String? umbrellaProjectId,
   required String group,
   String? cursor,
   String? searchTerm,
 }) => RustLib.instance.api.crateApiWorkspaceListProjects(
+  umbrellaProjectId: umbrellaProjectId,
   group: group,
   cursor: cursor,
   searchTerm: searchTerm,
 );
 
-Future<List<ProjectGroupView>> listProjectGroups() =>
-    RustLib.instance.api.crateApiWorkspaceListProjectGroups();
+Future<List<ProjectGroupView>> listProjectGroups({String? umbrellaProjectId}) =>
+    RustLib.instance.api.crateApiWorkspaceListProjectGroups(
+      umbrellaProjectId: umbrellaProjectId,
+    );
 
-Future<AddProjectPreviewView> previewAddProject({
+Future<ProjectView> previewAddProject({
+  String? umbrellaProjectId,
   required String projectNodeId,
 }) => RustLib.instance.api.crateApiWorkspacePreviewAddProject(
+  umbrellaProjectId: umbrellaProjectId,
   projectNodeId: projectNodeId,
 );
 
-Future<ProjectView> addProject({required String projectNodeId}) => RustLib
-    .instance
-    .api
-    .crateApiWorkspaceAddProject(projectNodeId: projectNodeId);
+Future<ProjectView> addProject({
+  String? umbrellaProjectId,
+  required String projectNodeId,
+}) => RustLib.instance.api.crateApiWorkspaceAddProject(
+  umbrellaProjectId: umbrellaProjectId,
+  projectNodeId: projectNodeId,
+);
 
 Future<ProjectView> createProject({
+  String? umbrellaProjectId,
   required String title,
   required String owner,
 }) => RustLib.instance.api.crateApiWorkspaceCreateProject(
+  umbrellaProjectId: umbrellaProjectId,
   title: title,
   owner: owner,
 );
 
-Future<ProjectView> removeProject({required String projectNodeId}) => RustLib
-    .instance
-    .api
-    .crateApiWorkspaceRemoveProject(projectNodeId: projectNodeId);
-
-class AddProjectPreviewView {
-  final ProjectView project;
-  final List<ConfigItemView> configItems;
-
-  const AddProjectPreviewView({
-    required this.project,
-    required this.configItems,
-  });
-
-  @override
-  int get hashCode => project.hashCode ^ configItems.hashCode;
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is AddProjectPreviewView &&
-          runtimeType == other.runtimeType &&
-          project == other.project &&
-          configItems == other.configItems;
-}
-
-class ConfigItemView {
-  final String kind;
-  final String key;
-  final bool present;
-
-  const ConfigItemView({
-    required this.kind,
-    required this.key,
-    required this.present,
-  });
-
-  @override
-  int get hashCode => kind.hashCode ^ key.hashCode ^ present.hashCode;
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is ConfigItemView &&
-          runtimeType == other.runtimeType &&
-          kind == other.kind &&
-          key == other.key &&
-          present == other.present;
-}
+Future<ProjectView> removeProject({
+  String? umbrellaProjectId,
+  required String projectNodeId,
+}) => RustLib.instance.api.crateApiWorkspaceRemoveProject(
+  umbrellaProjectId: umbrellaProjectId,
+  projectNodeId: projectNodeId,
+);
 
 class ProjectGroupView {
   final String id;

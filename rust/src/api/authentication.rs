@@ -7,7 +7,6 @@ use crate::frb_generated::StreamSink;
 pub struct ProviderView {
     pub id: String,
     pub display_name: String,
-    pub status: String,
 }
 
 pub struct LoginChallengeView {
@@ -75,7 +74,6 @@ pub async fn list_providers() -> anyhow::Result<Vec<ProviderView>> {
         .map(|value| ProviderView {
             id: value.id,
             display_name: value.display_name,
-            status: value.status,
         })
         .collect())
 }

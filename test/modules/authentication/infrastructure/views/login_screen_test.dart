@@ -187,26 +187,9 @@ void main() {
         );
         await tester.pumpAndSettle();
         expect(find.text('Inicia sesión para continuar'), findsOneWidget);
-        expect(find.text('próximamente'), findsOneWidget);
-        for (final label in [
-          'Continuar con Google',
-          'Continuar con correo y contraseña',
-        ]) {
-          final provider = find.text(label);
-          expect(provider, findsOneWidget);
-          await tester.ensureVisible(provider);
-          await tester.pumpAndSettle();
-          expect(
-            tester.getSemantics(provider),
-            isSemantics(
-              label: label,
-              isButton: true,
-              hasEnabledState: true,
-              isEnabled: false,
-              hasTapAction: false,
-            ),
-          );
-        }
+        expect(find.text('próximamente'), findsNothing);
+        expect(find.text('Continuar con Google'), findsNothing);
+        expect(find.text('Continuar con correo y contraseña'), findsNothing);
 
         final github = find.text('Continuar con GitHub');
         await tester.ensureVisible(github);

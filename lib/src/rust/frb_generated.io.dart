@@ -6,6 +6,7 @@
 import 'api.dart';
 import 'api/authentication.dart';
 import 'api/core.dart';
+import 'api/project_config.dart';
 import 'api/workspace.dart';
 import 'dart:async';
 import 'dart:convert';
@@ -21,8 +22,30 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     required super.portManager,
   });
 
+  CrossPlatformFinalizerArg
+  get rust_arc_decrement_strong_count_CloneJobPtr => wire
+      ._rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCloneJobPtr;
+
   @protected
   AnyhowException dco_decode_AnyhowException(dynamic raw);
+
+  @protected
+  CloneJob
+  dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCloneJob(
+    dynamic raw,
+  );
+
+  @protected
+  CloneJob
+  dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCloneJob(
+    dynamic raw,
+  );
+
+  @protected
+  CloneJob
+  dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCloneJob(
+    dynamic raw,
+  );
 
   @protected
   RustStreamSink<SessionEventView> dco_decode_StreamSink_session_event_view_Sse(
@@ -33,13 +56,39 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   String dco_decode_String(dynamic raw);
 
   @protected
-  AddProjectPreviewView dco_decode_add_project_preview_view(dynamic raw);
+  AdminRepoView dco_decode_admin_repo_view(dynamic raw);
+
+  @protected
+  AdminRepositoriesView dco_decode_admin_repositories_view(dynamic raw);
 
   @protected
   bool dco_decode_bool(dynamic raw);
 
   @protected
+  ConfigurationDraft dco_decode_box_autoadd_configuration_draft(dynamic raw);
+
+  @protected
+  ConfigurationView dco_decode_box_autoadd_configuration_view(dynamic raw);
+
+  @protected
   CoreConfigInput dco_decode_box_autoadd_core_config_input(dynamic raw);
+
+  @protected
+  CreateRepositoryInput dco_decode_box_autoadd_create_repository_input(
+    dynamic raw,
+  );
+
+  @protected
+  ProjectConfigView dco_decode_box_autoadd_project_config_view(dynamic raw);
+
+  @protected
+  RepositoryRefInput dco_decode_box_autoadd_repository_ref_input(dynamic raw);
+
+  @protected
+  RepositoryRefView dco_decode_box_autoadd_repository_ref_view(dynamic raw);
+
+  @protected
+  RepositoryRole dco_decode_box_autoadd_repository_role(dynamic raw);
 
   @protected
   SessionView dco_decode_box_autoadd_session_view(dynamic raw);
@@ -48,16 +97,34 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   int dco_decode_box_autoadd_u_32(dynamic raw);
 
   @protected
-  ConfigItemView dco_decode_config_item_view(dynamic raw);
+  ConfigurationDraft dco_decode_configuration_draft(dynamic raw);
+
+  @protected
+  ConfigurationView dco_decode_configuration_view(dynamic raw);
 
   @protected
   CoreConfigInput dco_decode_core_config_input(dynamic raw);
 
   @protected
+  CreateRepositoryInput dco_decode_create_repository_input(dynamic raw);
+
+  @protected
   int dco_decode_i_32(dynamic raw);
 
   @protected
-  List<ConfigItemView> dco_decode_list_config_item_view(dynamic raw);
+  KnownProjectView dco_decode_known_project_view(dynamic raw);
+
+  @protected
+  KnownProjectsView dco_decode_known_projects_view(dynamic raw);
+
+  @protected
+  List<String> dco_decode_list_String(dynamic raw);
+
+  @protected
+  List<AdminRepoView> dco_decode_list_admin_repo_view(dynamic raw);
+
+  @protected
+  List<KnownProjectView> dco_decode_list_known_project_view(dynamic raw);
 
   @protected
   Uint8List dco_decode_list_prim_u_8_strict(dynamic raw);
@@ -72,10 +139,50 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<ProviderView> dco_decode_list_provider_view(dynamic raw);
 
   @protected
+  List<RecognizedSubmoduleView> dco_decode_list_recognized_submodule_view(
+    dynamic raw,
+  );
+
+  @protected
+  List<WorkflowStatusInput> dco_decode_list_workflow_status_input(dynamic raw);
+
+  @protected
+  List<WorkflowStatusView> dco_decode_list_workflow_status_view(dynamic raw);
+
+  @protected
+  LoadProjectConfigurationView dco_decode_load_project_configuration_view(
+    dynamic raw,
+  );
+
+  @protected
+  LocalRepositoryView dco_decode_local_repository_view(dynamic raw);
+
+  @protected
   LoginChallengeView dco_decode_login_challenge_view(dynamic raw);
 
   @protected
   String? dco_decode_opt_String(dynamic raw);
+
+  @protected
+  ConfigurationView? dco_decode_opt_box_autoadd_configuration_view(dynamic raw);
+
+  @protected
+  ProjectConfigView? dco_decode_opt_box_autoadd_project_config_view(
+    dynamic raw,
+  );
+
+  @protected
+  RepositoryRefInput? dco_decode_opt_box_autoadd_repository_ref_input(
+    dynamic raw,
+  );
+
+  @protected
+  RepositoryRefView? dco_decode_opt_box_autoadd_repository_ref_view(
+    dynamic raw,
+  );
+
+  @protected
+  RepositoryRole? dco_decode_opt_box_autoadd_repository_role(dynamic raw);
 
   @protected
   SessionView? dco_decode_opt_box_autoadd_session_view(dynamic raw);
@@ -85,6 +192,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   PollOutcomeView dco_decode_poll_outcome_view(dynamic raw);
+
+  @protected
+  ProjectConfigView dco_decode_project_config_view(dynamic raw);
 
   @protected
   ProjectGroupView dco_decode_project_group_view(dynamic raw);
@@ -97,6 +207,24 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ProviderView dco_decode_provider_view(dynamic raw);
+
+  @protected
+  RecognizedSubmoduleView dco_decode_recognized_submodule_view(dynamic raw);
+
+  @protected
+  RepositoryRefInput dco_decode_repository_ref_input(dynamic raw);
+
+  @protected
+  RepositoryRefView dco_decode_repository_ref_view(dynamic raw);
+
+  @protected
+  RepositoryRole dco_decode_repository_role(dynamic raw);
+
+  @protected
+  RescanSubmodulesView dco_decode_rescan_submodules_view(dynamic raw);
+
+  @protected
+  SchemaCompatibility dco_decode_schema_compatibility(dynamic raw);
 
   @protected
   SessionEventView dco_decode_session_event_view(dynamic raw);
@@ -117,7 +245,37 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   UserView dco_decode_user_view(dynamic raw);
 
   @protected
+  BigInt dco_decode_usize(dynamic raw);
+
+  @protected
+  WorkflowStatusInput dco_decode_workflow_status_input(dynamic raw);
+
+  @protected
+  WorkflowStatusView dco_decode_workflow_status_view(dynamic raw);
+
+  @protected
+  WorkflowView dco_decode_workflow_view(dynamic raw);
+
+  @protected
   AnyhowException sse_decode_AnyhowException(SseDeserializer deserializer);
+
+  @protected
+  CloneJob
+  sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCloneJob(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  CloneJob
+  sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCloneJob(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  CloneJob
+  sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCloneJob(
+    SseDeserializer deserializer,
+  );
 
   @protected
   RustStreamSink<SessionEventView> sse_decode_StreamSink_session_event_view_Sse(
@@ -128,7 +286,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   String sse_decode_String(SseDeserializer deserializer);
 
   @protected
-  AddProjectPreviewView sse_decode_add_project_preview_view(
+  AdminRepoView sse_decode_admin_repo_view(SseDeserializer deserializer);
+
+  @protected
+  AdminRepositoriesView sse_decode_admin_repositories_view(
     SseDeserializer deserializer,
   );
 
@@ -136,7 +297,42 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   bool sse_decode_bool(SseDeserializer deserializer);
 
   @protected
+  ConfigurationDraft sse_decode_box_autoadd_configuration_draft(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  ConfigurationView sse_decode_box_autoadd_configuration_view(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   CoreConfigInput sse_decode_box_autoadd_core_config_input(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  CreateRepositoryInput sse_decode_box_autoadd_create_repository_input(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  ProjectConfigView sse_decode_box_autoadd_project_config_view(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  RepositoryRefInput sse_decode_box_autoadd_repository_ref_input(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  RepositoryRefView sse_decode_box_autoadd_repository_ref_view(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  RepositoryRole sse_decode_box_autoadd_repository_role(
     SseDeserializer deserializer,
   );
 
@@ -147,16 +343,42 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   int sse_decode_box_autoadd_u_32(SseDeserializer deserializer);
 
   @protected
-  ConfigItemView sse_decode_config_item_view(SseDeserializer deserializer);
+  ConfigurationDraft sse_decode_configuration_draft(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  ConfigurationView sse_decode_configuration_view(SseDeserializer deserializer);
 
   @protected
   CoreConfigInput sse_decode_core_config_input(SseDeserializer deserializer);
 
   @protected
+  CreateRepositoryInput sse_decode_create_repository_input(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   int sse_decode_i_32(SseDeserializer deserializer);
 
   @protected
-  List<ConfigItemView> sse_decode_list_config_item_view(
+  KnownProjectView sse_decode_known_project_view(SseDeserializer deserializer);
+
+  @protected
+  KnownProjectsView sse_decode_known_projects_view(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<String> sse_decode_list_String(SseDeserializer deserializer);
+
+  @protected
+  List<AdminRepoView> sse_decode_list_admin_repo_view(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<KnownProjectView> sse_decode_list_known_project_view(
     SseDeserializer deserializer,
   );
 
@@ -177,12 +399,62 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  List<RecognizedSubmoduleView> sse_decode_list_recognized_submodule_view(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<WorkflowStatusInput> sse_decode_list_workflow_status_input(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<WorkflowStatusView> sse_decode_list_workflow_status_view(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  LoadProjectConfigurationView sse_decode_load_project_configuration_view(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  LocalRepositoryView sse_decode_local_repository_view(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   LoginChallengeView sse_decode_login_challenge_view(
     SseDeserializer deserializer,
   );
 
   @protected
   String? sse_decode_opt_String(SseDeserializer deserializer);
+
+  @protected
+  ConfigurationView? sse_decode_opt_box_autoadd_configuration_view(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  ProjectConfigView? sse_decode_opt_box_autoadd_project_config_view(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  RepositoryRefInput? sse_decode_opt_box_autoadd_repository_ref_input(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  RepositoryRefView? sse_decode_opt_box_autoadd_repository_ref_view(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  RepositoryRole? sse_decode_opt_box_autoadd_repository_role(
+    SseDeserializer deserializer,
+  );
 
   @protected
   SessionView? sse_decode_opt_box_autoadd_session_view(
@@ -196,6 +468,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   PollOutcomeView sse_decode_poll_outcome_view(SseDeserializer deserializer);
 
   @protected
+  ProjectConfigView sse_decode_project_config_view(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   ProjectGroupView sse_decode_project_group_view(SseDeserializer deserializer);
 
   @protected
@@ -206,6 +483,34 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ProviderView sse_decode_provider_view(SseDeserializer deserializer);
+
+  @protected
+  RecognizedSubmoduleView sse_decode_recognized_submodule_view(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  RepositoryRefInput sse_decode_repository_ref_input(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  RepositoryRefView sse_decode_repository_ref_view(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  RepositoryRole sse_decode_repository_role(SseDeserializer deserializer);
+
+  @protected
+  RescanSubmodulesView sse_decode_rescan_submodules_view(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  SchemaCompatibility sse_decode_schema_compatibility(
+    SseDeserializer deserializer,
+  );
 
   @protected
   SessionEventView sse_decode_session_event_view(SseDeserializer deserializer);
@@ -226,8 +531,45 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   UserView sse_decode_user_view(SseDeserializer deserializer);
 
   @protected
+  BigInt sse_decode_usize(SseDeserializer deserializer);
+
+  @protected
+  WorkflowStatusInput sse_decode_workflow_status_input(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  WorkflowStatusView sse_decode_workflow_status_view(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  WorkflowView sse_decode_workflow_view(SseDeserializer deserializer);
+
+  @protected
   void sse_encode_AnyhowException(
     AnyhowException self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void
+  sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCloneJob(
+    CloneJob self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void
+  sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCloneJob(
+    CloneJob self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void
+  sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCloneJob(
+    CloneJob self,
     SseSerializer serializer,
   );
 
@@ -241,8 +583,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_String(String self, SseSerializer serializer);
 
   @protected
-  void sse_encode_add_project_preview_view(
-    AddProjectPreviewView self,
+  void sse_encode_admin_repo_view(AdminRepoView self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_admin_repositories_view(
+    AdminRepositoriesView self,
     SseSerializer serializer,
   );
 
@@ -250,8 +595,50 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_bool(bool self, SseSerializer serializer);
 
   @protected
+  void sse_encode_box_autoadd_configuration_draft(
+    ConfigurationDraft self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_configuration_view(
+    ConfigurationView self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_box_autoadd_core_config_input(
     CoreConfigInput self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_create_repository_input(
+    CreateRepositoryInput self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_project_config_view(
+    ProjectConfigView self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_repository_ref_input(
+    RepositoryRefInput self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_repository_ref_view(
+    RepositoryRefView self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_repository_role(
+    RepositoryRole self,
     SseSerializer serializer,
   );
 
@@ -265,8 +652,14 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_box_autoadd_u_32(int self, SseSerializer serializer);
 
   @protected
-  void sse_encode_config_item_view(
-    ConfigItemView self,
+  void sse_encode_configuration_draft(
+    ConfigurationDraft self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_configuration_view(
+    ConfigurationView self,
     SseSerializer serializer,
   );
 
@@ -277,11 +670,38 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_create_repository_input(
+    CreateRepositoryInput self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_i_32(int self, SseSerializer serializer);
 
   @protected
-  void sse_encode_list_config_item_view(
-    List<ConfigItemView> self,
+  void sse_encode_known_project_view(
+    KnownProjectView self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_known_projects_view(
+    KnownProjectsView self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_String(List<String> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_admin_repo_view(
+    List<AdminRepoView> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_known_project_view(
+    List<KnownProjectView> self,
     SseSerializer serializer,
   );
 
@@ -310,6 +730,36 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_recognized_submodule_view(
+    List<RecognizedSubmoduleView> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_workflow_status_input(
+    List<WorkflowStatusInput> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_workflow_status_view(
+    List<WorkflowStatusView> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_load_project_configuration_view(
+    LoadProjectConfigurationView self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_local_repository_view(
+    LocalRepositoryView self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_login_challenge_view(
     LoginChallengeView self,
     SseSerializer serializer,
@@ -317,6 +767,36 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_opt_String(String? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_box_autoadd_configuration_view(
+    ConfigurationView? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_project_config_view(
+    ProjectConfigView? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_repository_ref_input(
+    RepositoryRefInput? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_repository_ref_view(
+    RepositoryRefView? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_repository_role(
+    RepositoryRole? self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_opt_box_autoadd_session_view(
@@ -330,6 +810,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_poll_outcome_view(
     PollOutcomeView self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_project_config_view(
+    ProjectConfigView self,
     SseSerializer serializer,
   );
 
@@ -352,6 +838,42 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_provider_view(ProviderView self, SseSerializer serializer);
 
   @protected
+  void sse_encode_recognized_submodule_view(
+    RecognizedSubmoduleView self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_repository_ref_input(
+    RepositoryRefInput self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_repository_ref_view(
+    RepositoryRefView self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_repository_role(
+    RepositoryRole self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_rescan_submodules_view(
+    RescanSubmodulesView self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_schema_compatibility(
+    SchemaCompatibility self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_session_event_view(
     SessionEventView self,
     SseSerializer serializer,
@@ -371,6 +893,24 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_user_view(UserView self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_usize(BigInt self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_workflow_status_input(
+    WorkflowStatusInput self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_workflow_status_view(
+    WorkflowStatusView self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_workflow_view(WorkflowView self, SseSerializer serializer);
 }
 
 // Section: wire_class
@@ -386,4 +926,38 @@ class RustLibWire implements BaseWire {
   /// The symbols are looked up in [dynamicLibrary].
   RustLibWire(ffi.DynamicLibrary dynamicLibrary)
     : _lookup = dynamicLibrary.lookup;
+
+  void
+  rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCloneJob(
+    ffi.Pointer<ffi.Void> ptr,
+  ) {
+    return _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCloneJob(
+      ptr,
+    );
+  }
+
+  late final _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCloneJobPtr =
+      _lookup<ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>>(
+        'frbgen_umbrella_desktop_rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCloneJob',
+      );
+  late final _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCloneJob =
+      _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCloneJobPtr
+          .asFunction<void Function(ffi.Pointer<ffi.Void>)>();
+
+  void
+  rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCloneJob(
+    ffi.Pointer<ffi.Void> ptr,
+  ) {
+    return _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCloneJob(
+      ptr,
+    );
+  }
+
+  late final _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCloneJobPtr =
+      _lookup<ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>>(
+        'frbgen_umbrella_desktop_rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCloneJob',
+      );
+  late final _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCloneJob =
+      _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCloneJobPtr
+          .asFunction<void Function(ffi.Pointer<ffi.Void>)>();
 }

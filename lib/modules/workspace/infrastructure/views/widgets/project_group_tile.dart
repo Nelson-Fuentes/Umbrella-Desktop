@@ -10,13 +10,9 @@ class ProjectGroupTile extends StatefulWidget {
   const ProjectGroupTile({
     super.key,
     required this.group,
-    required this.selectedId,
-    required this.onProject,
   });
 
   final ProjectGroup group;
-  final String? selectedId;
-  final ValueChanged<String> onProject;
 
   @override
   State<ProjectGroupTile> createState() => _ProjectGroupTileState();
@@ -66,6 +62,7 @@ class _ProjectGroupTileState extends State<ProjectGroupTile> {
           title
         else
           Semantics(
+            container: true,
             button: true,
             label: widget.group.name,
             expanded: expanded,
@@ -79,8 +76,6 @@ class _ProjectGroupTileState extends State<ProjectGroupTile> {
             ProjectTile(
               key: ValueKey(project.id),
               project: project,
-              selected: project.id == widget.selectedId,
-              onSelect: () => widget.onProject(project.id),
             ),
       ],
     );

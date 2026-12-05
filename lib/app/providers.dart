@@ -7,6 +7,8 @@ import '../modules/authentication/domain/repositories/auth_repository.dart';
 import '../modules/authentication/infrastructure/adapters/system_url_launcher.dart';
 import '../modules/authentication/infrastructure/datasources/core_auth_datasource.dart';
 import '../modules/authentication/infrastructure/repositories/core_auth_repository.dart';
+import '../modules/project_config/domain/repositories/project_config_repository.dart';
+import '../modules/project_config/infrastructure/repositories/core_project_config_repository.dart';
 import '../modules/workspace/domain/repositories/project_repository.dart';
 import '../modules/workspace/infrastructure/datasources/core_workspace_datasource.dart';
 import '../modules/workspace/infrastructure/repositories/core_project_repository.dart';
@@ -24,6 +26,10 @@ final projectRepositoryProvider = Provider<ProjectRepository>(
   (ref) => const CoreProjectRepository(CoreWorkspaceDatasource()),
 );
 
+final projectConfigRepositoryProvider = Provider<ProjectConfigRepository>(
+  (ref) => const CoreProjectConfigRepository(),
+);
+
 final routerProvider = Provider((ref) {
   final repository = ref.watch(authRepositoryProvider);
   final auth = AuthController(repository);
@@ -36,6 +42,7 @@ final routerProvider = Provider((ref) {
     auth,
     login,
     ref.watch(projectRepositoryProvider),
+    projectConfig: ref.watch(projectConfigRepositoryProvider),
   );
   ref.onDispose(router.dispose);
   ref.onDispose(login.dispose);
