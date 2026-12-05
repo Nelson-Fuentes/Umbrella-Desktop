@@ -424,10 +424,6 @@ class _ProjectSetupState extends State<_ProjectSetup> {
         ),
       };
       final statuses = _draft?.workflow ?? const <WorkflowStatus>[];
-      final modules = _draft?.submodules.where((module) =>
-        module.githubRepository(_draft!.specsRepository)
-            ?.matches(_draft!.vaultRepository) != true,
-      ) ?? const <RecognizedSubmodule>[];
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: 12,
@@ -521,16 +517,15 @@ class _ProjectSetupState extends State<_ProjectSetup> {
                   setupSpecs: _draft?.specsRepository,
                   allowKnownSpecs: widget.githubProjectNodeId != null,
                 ),
+                3 when _submodulesReady => SubmodulesTab(
+                  submodules: _draft!.submodules,
+                  specs: _draft!.specsRepository,
+                  vault: _draft!.vaultRepository,
+                  onRescan: controller.busy ? null : _reviewSubmodules,
+                ),
                 3 => Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  spacing: 10,
                   children: [
-                    if (_submodulesReady && modules.isEmpty)
-                      const Text('No hay submódulos detectados.'),
-                    if (_submodulesReady)
-                      for (final module in modules)
-                        Text('${module.name} · ${module.path}'),
-                    if (!_submodulesReady && !controller.busy)
+                    if (!controller.busy)
                       OutlinedButton(
                         onPressed: _reviewSubmodules,
                         child: const Text('Reintentar reconocimiento'),
@@ -573,7 +568,7 @@ class _ProjectSetupState extends State<_ProjectSetup> {
               'Los vínculos y el workflow se aplicarán al guardar la configuración.',
               style: BrandTypography.caption,
             ),
-          if (step != 1) const Divider(height: 1),
+          if (step != 1) const Divider(height: 1, color: BrandColors.border),
           if (step != 1)
           Wrap(
             alignment: WrapAlignment.spaceBetween,
@@ -600,6 +595,16 @@ class _ProjectSetupState extends State<_ProjectSetup> {
                         ? 'Continuar sin Vault'
                         : 'Conservar Vault',
                   ),
+                ),
+              if (step == 3)
+                OutlinedButton(
+                  onPressed: controller.busy
+                      ? null
+                      : () => setState(() {
+                          _submodulesReady = false;
+                          _step = 2;
+                        }),
+                  child: const Text('Atrás'),
                 ),
               if (step == 3)
                 FilledButton(
