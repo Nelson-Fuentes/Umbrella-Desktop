@@ -1,9 +1,6 @@
-import '../enums/provider_status.dart';
-
 class IdentityProvider {
-  const IdentityProvider(this.id, this.displayName, this.status);
+  const IdentityProvider(this.id, this.displayName);
 
   final String id;
   final String displayName;
-  final ProviderStatus status;
 }

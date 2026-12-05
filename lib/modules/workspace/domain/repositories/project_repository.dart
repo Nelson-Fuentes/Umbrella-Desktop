@@ -1,33 +1,29 @@
-import '../entities/config_item.dart';
 import '../entities/project.dart';
 import '../entities/project_group.dart';
 import '../enums/project_status.dart';
 
-typedef ProjectPage = ({
-  List<Project> items,
-  String? nextCursor,
-  bool hasMore,
-});
-
-typedef AddProjectPreview = ({
-  Project project,
-  List<ConfigItem> configItems,
-});
+typedef ProjectPage = ({List<Project> items, String? nextCursor, bool hasMore});
 
 abstract interface class ProjectRepository {
-  Future<List<ProjectGroup>> listProjectGroups();
-  Future<Project> getProject(String id);
+  Future<List<ProjectGroup>> listProjectGroups({String? umbrellaProjectId});
 
   Future<ProjectPage> listProjects(
     ProjectStatus group, {
+    String? umbrellaProjectId,
     String? cursor,
     String? searchTerm,
   });
 
-  Future<AddProjectPreview> previewAddProject(String projectNodeId);
-  Future<Project> addProject(String projectNodeId);
-  Future<Project> createProject(String title, String owner);
-  Future<Project> removeProject(String projectNodeId);
+  Future<Project> previewAddProject(
+    String projectNodeId, {
+    String? umbrellaProjectId,
+  });
+  Future<Project> addProject(String projectNodeId, {String? umbrellaProjectId});
+  Future<Project> createProject(
+    String title,
+    String owner, {
+    String? umbrellaProjectId,
+  });
 }
 
 enum ProjectFailureKind implements Exception {

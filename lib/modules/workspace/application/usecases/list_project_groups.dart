@@ -6,5 +6,6 @@ class ListProjectGroups {
 
   final ProjectRepository _repository;
 
-  Future<List<ProjectGroup>> call() => _repository.listProjectGroups();
+  Future<List<ProjectGroup>> call({String? umbrellaProjectId}) =>
+      _repository.listProjectGroups(umbrellaProjectId: umbrellaProjectId);
 }

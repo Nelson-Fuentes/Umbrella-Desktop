@@ -210,7 +210,7 @@ class _CreateProjectDialogState extends State<CreateProjectDialog> {
                         Expanded(
                           child: Text(
                             'El proyecto se crea directamente en GitHub y '
-                            'queda agregado a Umbrella de inmediato.',
+                            'se agrega a Umbrella al guardar la configuración.',
                             style: BrandTypography.workspaceLabel(
                               13,
                               color: BrandColors.mutedText,

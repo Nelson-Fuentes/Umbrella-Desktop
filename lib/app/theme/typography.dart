@@ -31,7 +31,6 @@ abstract final class BrandTypography {
     height: 1.5,
   );
   static final caption = body.copyWith(fontSize: 12);
-  static final separator = caption.copyWith(height: kTextHeightNone);
   static const providerButton = TextStyle(
     inherit: false,
     textBaseline: TextBaseline.alphabetic,
@@ -45,6 +44,11 @@ abstract final class BrandTypography {
   static final chip = providerButton.copyWith(fontSize: 11, letterSpacing: 1.5);
   static final workspaceTitle = loginTitle.copyWith(
     fontSize: 30,
+    color: BrandColors.text,
+  );
+
+  static final sectionTitle = loginTitle.copyWith(
+    fontSize: 20,
     color: BrandColors.text,
   );
 

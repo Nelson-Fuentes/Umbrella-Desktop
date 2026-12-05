@@ -52,14 +52,32 @@ final class ProjectGroupListing {
 }
 
 class WorkspaceController extends ChangeNotifier {
-  WorkspaceController(ProjectRepository repository)
-    : _list = ListProjectGroups(repository),
-      _listProjects = ListProjects(repository),
-      projectController = ProjectController(repository);
+  WorkspaceController(this._repository)
+    : _list = ListProjectGroups(_repository),
+      _listProjects = ListProjects(_repository),
+      _projectController = ProjectController(_repository);
 
   final ListProjectGroups _list;
   final ListProjects _listProjects;
-  final ProjectController projectController;
+  final ProjectRepository _repository;
+  ProjectController _projectController;
+  ProjectController get projectController => _projectController;
+
+  String? get umbrellaProjectId => projectController.umbrellaProjectId;
+
+  Future<void> setActiveUmbrellaProject(String? id) async {
+    if (_disposed || umbrellaProjectId == id) return;
+    final hadListings = _listings.isNotEmpty;
+    final search = _projectSearchTerm;
+    _projectController = ProjectController(_repository, umbrellaProjectId: id);
+    _searchDebounce?.cancel();
+    _listings.clear();
+    _unfilteredListings.clear();
+
+    final loading = load();
+    if (hadListings) searchProjects(search);
+    await loading;
+  }
 
   WorkspaceState _state = const WorkspaceLoading();
   WorkspaceState get state => _state;
@@ -81,9 +99,18 @@ class WorkspaceController extends ChangeNotifier {
     _setState(const WorkspaceLoading());
     WorkspaceState result;
     try {
-      final groups = (await _list())
-          .where((group) => group.projects.isNotEmpty)
-          .toList();
+      final groups = [
+        for (final group in await _list(umbrellaProjectId: umbrellaProjectId))
+          ProjectGroup(
+            group.id,
+            group.name,
+            [
+              for (final project in group.projects)
+                if (project.status == ProjectStatus.pendienteDeAgregar) project,
+            ],
+            ungrouped: group.ungrouped,
+          ),
+      ].where((group) => group.projects.isNotEmpty).toList();
       result = groups.isEmpty ? const WorkspaceEmpty() : WorkspaceData(groups);
     } on ProjectFailureKind catch (error) {
       result = WorkspaceError(
@@ -107,16 +134,10 @@ class WorkspaceController extends ChangeNotifier {
     if (project.status == ProjectStatus.agregado) _projectChanged(project);
   }
 
-  void projectRemoved(Project project) {
-    if (project.status == ProjectStatus.pendienteDeAgregar) {
-      _projectChanged(project);
-    }
-  }
-
   void _projectChanged(Project project) {
     if (_disposed) return;
 
-    for (final group in ProjectStatus.values) {
+    for (final group in const [ProjectStatus.pendienteDeAgregar]) {
       if (_unfilteredListings[group] case final cached?) {
         _unfilteredListings[group] = _listingAfterChange(
           cached,
@@ -129,7 +150,7 @@ class WorkspaceController extends ChangeNotifier {
 
     final term = _projectSearchTerm;
     final requests = <ProjectStatus, ProjectGroupListing>{};
-    for (final group in ProjectStatus.values) {
+    for (final group in const [ProjectStatus.pendienteDeAgregar]) {
       final listing = _listingAfterChange(
         projectListing(group),
         group,
@@ -176,7 +197,7 @@ class WorkspaceController extends ChangeNotifier {
     _projectSearchTerm = term;
     final requests = <ProjectStatus, ProjectGroupListing>{};
 
-    for (final group in ProjectStatus.values) {
+    for (final group in const [ProjectStatus.pendienteDeAgregar]) {
       final cached = _unfilteredListings[group];
       if (term.isEmpty && cached != null) {
         _listings[group] = cached;
@@ -217,6 +238,14 @@ class WorkspaceController extends ChangeNotifier {
     notifyListeners();
   }
 
+  void refreshProjects() {
+    if (_disposed) return;
+    _listings.clear();
+    _unfilteredListings.clear();
+    searchProjects(_projectSearchTerm);
+    unawaited(load());
+  }
+
   Future<void> loadMoreProjects(ProjectStatus group) async {
     final listing = _listings[group];
     if (_disposed ||
@@ -248,12 +277,15 @@ class WorkspaceController extends ChangeNotifier {
     try {
       final page = await _listProjects(
         group,
+        umbrellaProjectId: umbrellaProjectId,
         cursor: request.nextCursor,
         searchTerm: term.isEmpty ? null : term,
       );
       if (page.hasMore &&
           (page.nextCursor == null || page.nextCursor == request.nextCursor)) {
-        throw StateError('La página no incluye un cursor de continuación válido');
+        throw StateError(
+          'La página no incluye un cursor de continuación válido',
+        );
       }
 
       final byId = <String, Project>{

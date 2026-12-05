@@ -7,7 +7,6 @@ import '../../domain/entities/project.dart';
 import '../../domain/enums/project_status.dart';
 import '../../domain/repositories/project_repository.dart';
 import '../project_error_diagnostic.dart';
-import 'widgets/config_checklist_item.dart';
 import 'widgets/workspace_icon.dart';
 
 class AddProjectDialog extends StatefulWidget {
@@ -27,7 +26,7 @@ class AddProjectDialog extends StatefulWidget {
 }
 
 class _AddProjectDialogState extends State<AddProjectDialog> {
-  AddProjectPreview? _preview;
+  Project? _preview;
   String? _error;
   String? _errorDetail;
   bool _loading = true;
@@ -101,21 +100,23 @@ class _AddProjectDialogState extends State<AddProjectDialog> {
 
   String _errorMessage(Object error) => switch (error) {
     ProjectFailureKind.sinPermisos =>
-      'No tienes permisos suficientes para configurar este proyecto en GitHub.',
+      'Necesitas permisos de administración en GitHub para agregar este proyecto.',
     ProjectFailureKind.errorConexion =>
       'Se perdió la conexión con GitHub. Vuelve a intentarlo.',
-    ProjectFailureKind.notFound => 'El proyecto ya no está disponible en GitHub.',
+    ProjectFailureKind.notFound =>
+      'El proyecto ya no está disponible en GitHub.',
     ProjectFailureKind.unauthenticated => 'Tu sesión ha expirado.',
-    _ => _preview == null
-        ? 'No pudimos cargar la configuración del proyecto.'
-        : 'No pudimos agregar el proyecto. Vuelve a intentarlo.',
+    _ =>
+      _preview == null
+          ? 'No pudimos verificar el proyecto.'
+          : 'No pudimos agregar el proyecto. Vuelve a intentarlo.',
   };
 
   @override
   Widget build(BuildContext context) {
     final preview = _preview;
-    final alreadyAdded = preview?.project.status == ProjectStatus.agregado;
-    final project = preview?.project ?? widget.project;
+    final alreadyAdded = preview?.status == ProjectStatus.agregado;
+    final project = preview ?? widget.project;
     final radius = BorderRadius.circular(14);
     final buttonShape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(10),
@@ -150,8 +151,7 @@ class _AddProjectDialogState extends State<AddProjectDialog> {
               Text(
                 alreadyAdded
                     ? 'Este proyecto ya está agregado a Umbrella.'
-                    : 'Revisa la configuración de Umbrella antes de agregar '
-                          'este proyecto de GitHub.',
+                    : 'Confirma que quieres registrar este proyecto de GitHub en Umbrella.',
                 style: BrandTypography.body.copyWith(
                   color: BrandColors.mutedText,
                 ),
@@ -161,57 +161,9 @@ class _AddProjectDialogState extends State<AddProjectDialog> {
                 const Center(
                   child: CircularProgressIndicator(
                     color: BrandColors.primary,
-                    semanticsLabel: 'Cargando la configuración del proyecto',
+                    semanticsLabel: 'Verificando el proyecto',
                   ),
                 ),
-              if (preview != null && !alreadyAdded) ...[
-                Semantics(
-                  header: true,
-                  child: Text(
-                    'Configuración de Umbrella',
-                    style: BrandTypography.workspaceLabel(14, weight: 600),
-                  ),
-                ),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  spacing: 6,
-                  children: [
-                    for (final item in preview.configItems)
-                      ConfigChecklistItem(item: item),
-                  ],
-                ),
-                DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: BrandColors.workspaceSurface,
-                    border: Border.all(color: BrandColors.border),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.all(12),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      spacing: 8,
-                      children: [
-                        const WorkspaceIcon(
-                          WorkspaceGlyph.info,
-                          size: 16,
-                          color: BrandColors.primary,
-                        ),
-                        Expanded(
-                          child: Text(
-                            'Solo se aplicará la configuración faltante. '
-                            'Se conservará la configuración existente.',
-                            style: BrandTypography.workspaceLabel(
-                              13,
-                              color: BrandColors.mutedText,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
               if (_error case final error?)
                 Semantics(
                   liveRegion: true,
@@ -257,8 +209,8 @@ class _AddProjectDialogState extends State<AddProjectDialog> {
             onPressed: _loading || _submitting
                 ? null
                 : preview == null
-                    ? _loadPreview
-                    : _confirm,
+                ? _loadPreview
+                : _confirm,
             style: ButtonStyle(
               shape: WidgetStatePropertyAll(buttonShape),
               textStyle: WidgetStatePropertyAll(
@@ -282,10 +234,10 @@ class _AddProjectDialogState extends State<AddProjectDialog> {
                 _submitting
                     ? 'Agregando…'
                     : _error != null && preview == null
-                        ? 'Reintentar'
-                        : alreadyAdded
-                            ? 'Actualizar listado'
-                            : 'Agregar a Umbrella',
+                    ? 'Reintentar'
+                    : alreadyAdded
+                    ? 'Actualizar listado'
+                    : 'Agregar a Umbrella',
               ),
             ),
           ),

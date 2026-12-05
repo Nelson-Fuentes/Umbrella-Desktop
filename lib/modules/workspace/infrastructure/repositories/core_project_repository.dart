@@ -15,50 +15,73 @@ class CoreProjectRepository implements ProjectRepository {
   final CoreWorkspaceDatasource _core;
 
   @override
-  Future<List<ProjectGroup>> listProjectGroups() => _query(
-    () async => List.unmodifiable(
-      (await _core.listProjectGroups()).map(ProjectMapper.group),
-    ),
-  );
-
-  @override
-  Future<Project> getProject(String id) =>
-      _query(() async => ProjectMapper.project(await _core.getProject(id)));
+  Future<List<ProjectGroup>> listProjectGroups({String? umbrellaProjectId}) =>
+      _query(
+        () async => List.unmodifiable(
+          (await _core.listProjectGroups(
+            umbrellaProjectId: umbrellaProjectId,
+          )).map(ProjectMapper.group),
+        ),
+      );
 
   @override
   Future<ProjectPage> listProjects(
     ProjectStatus group, {
+    String? umbrellaProjectId,
     String? cursor,
     String? searchTerm,
   }) => _query(
     () async => ProjectMapper.page(
-      await _core.listProjects(group, cursor: cursor, searchTerm: searchTerm),
+      await _core.listProjects(
+        group,
+        umbrellaProjectId: umbrellaProjectId,
+        cursor: cursor,
+        searchTerm: searchTerm,
+      ),
     ),
   );
 
   @override
-  Future<AddProjectPreview> previewAddProject(String projectNodeId) => _query(
-    () async => ProjectMapper.addPreview(
-      await _core.previewAddProject(projectNodeId),
+  Future<Project> previewAddProject(
+    String projectNodeId, {
+    String? umbrellaProjectId,
+  }) => _query(
+    () async => ProjectMapper.project(
+      await _core.previewAddProject(
+        projectNodeId,
+        umbrellaProjectId: umbrellaProjectId,
+      ),
     ),
     includeDiagnostic: true,
   );
 
   @override
-  Future<Project> addProject(String projectNodeId) => _query(
-    () async => ProjectMapper.project(await _core.addProject(projectNodeId)),
+  Future<Project> addProject(
+    String projectNodeId, {
+    String? umbrellaProjectId,
+  }) => _query(
+    () async => ProjectMapper.project(
+      await _core.addProject(
+        projectNodeId,
+        umbrellaProjectId: umbrellaProjectId,
+      ),
+    ),
     includeDiagnostic: true,
   );
 
   @override
-  Future<Project> createProject(String title, String owner) => _query(
-    () async => ProjectMapper.project(await _core.createProject(title, owner)),
-    includeDiagnostic: true,
-  );
-
-  @override
-  Future<Project> removeProject(String projectNodeId) => _query(
-    () async => ProjectMapper.project(await _core.removeProject(projectNodeId)),
+  Future<Project> createProject(
+    String title,
+    String owner, {
+    String? umbrellaProjectId,
+  }) => _query(
+    () async => ProjectMapper.project(
+      await _core.createProject(
+        title,
+        owner,
+        umbrellaProjectId: umbrellaProjectId,
+      ),
+    ),
     includeDiagnostic: true,
   );
 

@@ -1,6 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:umbrella_desktop/modules/authentication/domain/enums/login_failure.dart';
-import 'package:umbrella_desktop/modules/authentication/domain/enums/provider_status.dart';
 import 'package:umbrella_desktop/modules/authentication/domain/repositories/auth_repository.dart';
 import 'package:umbrella_desktop/modules/authentication/infrastructure/mappers/auth_mapper.dart';
 import 'package:umbrella_desktop/src/rust/api/authentication.dart' as wire;
@@ -18,16 +17,11 @@ const session = wire.SessionView(
 
 void main() {
   test('maps providers, challenge timings, and nullable profile fields', () {
-    for (final (status, expected) in [
-      ('enabled', ProviderStatus.enabled),
-      ('coming_soon', ProviderStatus.comingSoon),
-    ]) {
-      final provider = AuthMapper.provider(
-        wire.ProviderView(id: 'github', displayName: 'GitHub', status: status),
-      );
-      expect(provider.id, 'github');
-      expect(provider.status, expected);
-    }
+    final provider = AuthMapper.provider(
+      const wire.ProviderView(id: 'github', displayName: 'GitHub'),
+    );
+    expect(provider.id, 'github');
+    expect(provider.displayName, 'GitHub');
     final challenge = AuthMapper.challenge(const wire.LoginChallengeView(
       attemptId: 'attempt',
       kind: 'device_code',

@@ -8,9 +8,8 @@ import '../../application/services/workspace_controller.dart';
 import '../../domain/entities/project.dart';
 import '../../domain/entities/project_group.dart';
 import '../../domain/enums/project_status.dart';
-import 'add_project_dialog.dart';
+import '../../domain/repositories/project_repository.dart';
 import 'create_project_dialog.dart';
-import 'remove_project_dialog.dart';
 import 'widgets/empty_state.dart';
 import 'widgets/load_more_button.dart';
 import 'widgets/project_card.dart';
@@ -26,6 +25,8 @@ class ProjectsWorkspaceScreen extends StatefulWidget {
     required this.onProjects,
     required this.currentUserLogin,
     this.initialSearch = '',
+    required this.onConfigureProject,
+    this.addedProjectsBuilder,
   });
 
   final String currentUserLogin;
@@ -34,15 +35,21 @@ class ProjectsWorkspaceScreen extends StatefulWidget {
   final Widget footer;
   final VoidCallback onProjects;
   final String initialSearch;
+  final ValueChanged<Project> onConfigureProject;
+  final Widget Function(String search, {required bool compact})?
+      addedProjectsBuilder;
 
   @override
-  State<ProjectsWorkspaceScreen> createState() => _ProjectsWorkspaceScreenState();
+  State<ProjectsWorkspaceScreen> createState() =>
+      _ProjectsWorkspaceScreenState();
 }
 
 class _ProjectsWorkspaceScreenState extends State<ProjectsWorkspaceScreen> {
   late final _search = TextEditingController(text: widget.initialSearch);
   final _searchFocus = FocusNode();
   final _pendingHeading = GlobalKey();
+  bool _checkingProject = false;
+  String? _projectError;
 
   @override
   void initState() {
@@ -67,18 +74,6 @@ class _ProjectsWorkspaceScreenState extends State<ProjectsWorkspaceScreen> {
     });
   }
 
-  void _searchForProject(String id, List<ProjectGroup> groups) {
-    for (final group in groups) {
-      for (final project in group.projects) {
-        if (project.id == id) {
-          _search.text = project.title;
-          widget.controller.searchProjects(project.title);
-          return;
-        }
-      }
-    }
-  }
-
   void _scrollToPending() {
     final target = _pendingHeading.currentContext;
     if (target == null) return;
@@ -92,54 +87,57 @@ class _ProjectsWorkspaceScreenState extends State<ProjectsWorkspaceScreen> {
   }
 
   Future<void> _showAddProject(Project project) async {
+    if (_checkingProject) return;
     final controller = widget.controller;
-    final added = await showDialog<Project>(
-      context: context,
-      useRootNavigator: false,
-      barrierDismissible: false,
-      builder: (_) => AddProjectDialog(
-        project: project,
-        controller: controller.projectController,
+    final projectController = controller.projectController;
+    setState(() {
+      _checkingProject = true;
+      _projectError = null;
+    });
+    try {
+      final verified = await projectController.previewAddProject(
+        project.nodeId,
         onUnauthenticated: controller.sessionUnavailable,
-      ),
-    );
-
-    if (!mounted || !identical(widget.controller, controller)) return;
-    if (added != null) controller.projectAdded(added);
-  }
-
-  Future<void> _showRemoveProject(Project project) async {
-    final controller = widget.controller;
-    final removed = await showDialog<Project>(
-      context: context,
-      useRootNavigator: false,
-      barrierDismissible: false,
-      builder: (_) => RemoveProjectDialog(
-        project: project,
-        controller: controller.projectController,
-        onUnauthenticated: controller.sessionUnavailable,
-      ),
-    );
-
-    if (!mounted || !identical(widget.controller, controller)) return;
-    if (removed != null) controller.projectRemoved(removed);
+      );
+      if (mounted && identical(widget.controller.projectController, projectController)) {
+        widget.onConfigureProject(verified);
+      }
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => _projectError = switch (error) {
+        ProjectFailureKind.sinPermisos =>
+          'Necesitas permisos de administración en GitHub para agregar este proyecto.',
+        ProjectFailureKind.unauthenticated => 'Tu sesión ha expirado.',
+        ProjectFailureKind.notFound => 'El proyecto ya no está disponible en GitHub.',
+        _ => 'No pudimos verificar el proyecto. Vuelve a intentarlo.',
+      });
+    } finally {
+      if (mounted) setState(() => _checkingProject = false);
+    }
   }
 
   Future<void> _showCreateProject() async {
     final controller = widget.controller;
+    final projectController = controller.projectController;
     final created = await showDialog<Project>(
       context: context,
       useRootNavigator: false,
       barrierDismissible: false,
       builder: (_) => CreateProjectDialog(
         defaultOwner: widget.currentUserLogin,
-        controller: controller.projectController,
+        controller: projectController,
         onUnauthenticated: controller.sessionUnavailable,
       ),
     );
 
-    if (!mounted || !identical(widget.controller, controller)) return;
-    if (created != null) controller.projectAdded(created);
+    if (!mounted ||
+        !identical(widget.controller.projectController, projectController)) {
+      return;
+    }
+    if (created != null) {
+      controller.refreshProjects();
+      await _showAddProject(created);
+    }
   }
 
   @override
@@ -157,34 +155,32 @@ class _ProjectsWorkspaceScreenState extends State<ProjectsWorkspaceScreen> {
       final groups = state is WorkspaceData
           ? state.groups
           : const <ProjectGroup>[];
-      final added = widget.controller.projectListing(ProjectStatus.agregado);
       final pending = widget.controller.projectListing(
         ProjectStatus.pendienteDeAgregar,
       );
       final searching = widget.controller.projectSearchTerm.isNotEmpty;
-      final bothEmpty = !searching &&
-          [added, pending].every(
-            (group) =>
-                !group.isLoading &&
-                group.error == null &&
-                !group.hasMore &&
-                group.items.isEmpty,
-          );
+      final pendingEmpty = !searching &&
+          !pending.isLoading &&
+          pending.error == null &&
+          !pending.hasMore &&
+          pending.items.isEmpty;
 
       return WorkspaceShell(
         sidebar: Sidebar(
           groups: groups,
           loading: state is WorkspaceLoading,
-          selectedId: null,
+          addedProjects: widget.addedProjectsBuilder?.call(
+            widget.controller.projectSearchTerm,
+            compact: true,
+          ),
           footer: widget.footer,
-          onSearch: _searchFocus.requestFocus,
           onProjects: widget.onProjects,
-          onProject: (id) => _searchForProject(id, groups),
-          onCreateProject: _showCreateProject,
           error: state is WorkspaceError
               ? ErrorMessage(
                   message: state.message,
-                  onRetry: state.unauthenticated ? null : widget.controller.load,
+                  onRetry: state.unauthenticated
+                      ? null
+                      : widget.controller.load,
                 )
               : null,
         ),
@@ -199,17 +195,15 @@ class _ProjectsWorkspaceScreenState extends State<ProjectsWorkspaceScreen> {
                 spacing: 44,
                 children: [
                   _buildHeader(),
-                  _ProjectSection(
-                    title: 'Agregados',
-                    emptyMessage: 'Aún no tienes proyectos agregados',
-                    loadMoreLabel: 'Cargar más agregados',
-                    listing: added,
-                    added: true,
-                    searching: searching,
-                    onRemove: _showRemoveProject,
-                    onLoadMore: () => widget.controller.loadMoreProjects(
-                      ProjectStatus.agregado,
+                  if (_checkingProject)
+                    const LinearProgressIndicator(
+                      semanticsLabel: 'Verificando permisos en GitHub',
                     ),
+                  if (_projectError case final error?)
+                    ErrorMessage(message: error, onRetry: null),
+                  ?widget.addedProjectsBuilder?.call(
+                    widget.controller.projectSearchTerm,
+                    compact: false,
                   ),
                   _ProjectSection(
                     headingKey: _pendingHeading,
@@ -222,7 +216,7 @@ class _ProjectsWorkspaceScreenState extends State<ProjectsWorkspaceScreen> {
                     onLoadMore: () => widget.controller.loadMoreProjects(
                       ProjectStatus.pendienteDeAgregar,
                     ),
-                    footer: bothEmpty
+                    footer: pendingEmpty
                         ? const EmptyState(
                             message: 'Crea un proyecto en GitHub para empezar.',
                           )
@@ -257,10 +251,7 @@ class _ProjectsWorkspaceScreenState extends State<ProjectsWorkspaceScreen> {
       ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 480),
         child: Text(
-          'Tus GitHub Projects, agrupados por si ya trabajan con la '
-          'metodología Umbrella o siguen pendientes de agregar. Si tienes '
-          'muchos, se cargan por partes: usa el buscador para ubicar uno '
-          'sin recorrer toda la lista.',
+          'Busca tus proyectos Umbrella y los proyectos de GitHub pendientes de agregar.',
           textAlign: TextAlign.center,
           style: BrandTypography.body.copyWith(color: BrandColors.mutedText),
         ),
@@ -283,7 +274,6 @@ class _ProjectsWorkspaceScreenState extends State<ProjectsWorkspaceScreen> {
             label: 'Ver pendientes de agregar',
             onPressed: _scrollToPending,
           ),
-          const _ShortcutChip(label: 'Ver documentación'),
         ],
       ),
     ],
@@ -342,70 +332,65 @@ class _ShortcutChip extends StatelessWidget {
   const _ShortcutChip({
     required this.label,
     this.glyph,
-    this.onPressed,
+    required this.onPressed,
   });
 
   final String label;
   final WorkspaceGlyph? glyph;
-  final VoidCallback? onPressed;
+  final VoidCallback onPressed;
 
   static bool _highlighted(Set<WidgetState> states) =>
       states.contains(WidgetState.hovered) ||
       states.contains(WidgetState.focused);
 
   @override
-  Widget build(BuildContext context) {
-    final button = OutlinedButton(
-      onPressed: onPressed,
-      style: ButtonStyle(
-        minimumSize: const WidgetStatePropertyAll(Size.zero),
-        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-        backgroundColor: const WidgetStatePropertyAll(Colors.white),
-        overlayColor: const WidgetStatePropertyAll(Colors.transparent),
-        foregroundColor: WidgetStateProperty.resolveWith(
-          (states) =>
-              _highlighted(states) ? BrandColors.primary : BrandColors.text,
-        ),
-        side: WidgetStateProperty.resolveWith(
-          (states) => BorderSide(
-            color: _highlighted(states)
-                ? BrandColors.primaryHover
-                : BrandColors.border,
-          ),
-        ),
-        shape: const WidgetStatePropertyAll(
-          RoundedRectangleBorder(
-            borderRadius: BorderRadius.all(Radius.circular(10)),
-          ),
-        ),
-        padding: const WidgetStatePropertyAll(
-          EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-        ),
-        textStyle: WidgetStatePropertyAll(
-          BrandTypography.workspaceLabel(13.5, weight: 500),
+  Widget build(BuildContext context) => OutlinedButton(
+    onPressed: onPressed,
+    style: ButtonStyle(
+      minimumSize: const WidgetStatePropertyAll(Size.zero),
+      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      backgroundColor: const WidgetStatePropertyAll(Colors.white),
+      overlayColor: const WidgetStatePropertyAll(Colors.transparent),
+      foregroundColor: WidgetStateProperty.resolveWith(
+        (states) =>
+            _highlighted(states) ? BrandColors.primary : BrandColors.text,
+      ),
+      side: WidgetStateProperty.resolveWith(
+        (states) => BorderSide(
+          color: _highlighted(states)
+              ? BrandColors.primaryHover
+              : BrandColors.border,
         ),
       ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        spacing: 8,
-        children: [
-          if (glyph case final icon?)
-            Builder(
-              builder: (context) => WorkspaceIcon(
-                icon,
-                size: 15,
-                color: DefaultTextStyle.of(context).style.color ??
-                    BrandColors.text,
-              ),
+      shape: const WidgetStatePropertyAll(
+        RoundedRectangleBorder(
+          borderRadius: BorderRadius.all(Radius.circular(10)),
+        ),
+      ),
+      padding: const WidgetStatePropertyAll(
+        EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      ),
+      textStyle: WidgetStatePropertyAll(
+        BrandTypography.workspaceLabel(13.5, weight: 500),
+      ),
+    ),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      spacing: 8,
+      children: [
+        if (glyph case final icon?)
+          Builder(
+            builder: (context) => WorkspaceIcon(
+              icon,
+              size: 15,
+              color:
+                  DefaultTextStyle.of(context).style.color ?? BrandColors.text,
             ),
-          Flexible(child: Text(label)),
-        ],
-      ),
-    );
-    return onPressed == null
-        ? Tooltip(message: 'Próximamente', child: button)
-        : button;
-  }
+          ),
+        Flexible(child: Text(label)),
+      ],
+    ),
+  );
 }
 
 class _ProjectSection extends StatelessWidget {
@@ -415,11 +400,9 @@ class _ProjectSection extends StatelessWidget {
     required this.emptyMessage,
     required this.loadMoreLabel,
     required this.listing,
-    this.added = false,
     required this.searching,
     required this.onLoadMore,
-    this.onAdd,
-    this.onRemove,
+    required this.onAdd,
     this.footer,
   });
 
@@ -428,18 +411,15 @@ class _ProjectSection extends StatelessWidget {
   final String emptyMessage;
   final String loadMoreLabel;
   final ProjectGroupListing listing;
-  final bool added;
   final bool searching;
   final VoidCallback onLoadMore;
-  final ValueChanged<Project>? onAdd;
-  final ValueChanged<Project>? onRemove;
+  final ValueChanged<Project> onAdd;
   final Widget? footer;
 
   @override
   Widget build(BuildContext context) {
-    final countColor = added ? BrandColors.primary : BrandColors.mutedText;
-    final addProject = onAdd;
-    final removeProject = onRemove;
+    const countColor = BrandColors.mutedText;
+    final projects = listing.items;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -462,7 +442,7 @@ class _ProjectSection extends StatelessWidget {
               ),
               DecoratedBox(
                 decoration: BoxDecoration(
-                  color: countColor.withValues(alpha: added ? .12 : .14),
+                  color: countColor.withValues(alpha: .14),
                   borderRadius: BorderRadius.circular(999),
                 ),
                 child: Padding(
@@ -471,7 +451,7 @@ class _ProjectSection extends StatelessWidget {
                     vertical: 3,
                   ),
                   child: Text(
-                    '${listing.items.length}',
+                    '${projects.length}',
                     style: BrandTypography.workspaceLabel(
                       12,
                       weight: 600,
@@ -483,18 +463,11 @@ class _ProjectSection extends StatelessWidget {
             ],
           ),
         ),
-        for (final project in listing.items)
+        for (final project in projects)
           ProjectCard(
             key: ValueKey(project.nodeId),
             project: project,
-            onAdd: addProject != null &&
-                    project.status == ProjectStatus.pendienteDeAgregar
-                ? () => addProject(project)
-                : null,
-            onRemove: removeProject != null &&
-                    project.status == ProjectStatus.agregado
-                ? () => removeProject(project)
-                : null,
+            onAdd: () => onAdd(project),
           ),
         if (listing.isLoading && !listing.hasMore)
           Center(
@@ -513,15 +486,17 @@ class _ProjectSection extends StatelessWidget {
         else if (listing.error case final error?)
           ErrorMessage(
             message: error.message,
-            onRetry: listing.hasMore || error.unauthenticated ? null : onLoadMore,
+            onRetry: listing.hasMore || error.unauthenticated
+                ? null
+                : onLoadMore,
           )
-        else if (!listing.isLoading && listing.items.isEmpty)
+        else if (!listing.isLoading && projects.isEmpty)
           EmptyState(
             message: listing.hasMore
                 ? 'No hay proyectos para mostrar en las páginas cargadas'
                 : searching
-                    ? 'Sin resultados para esta búsqueda'
-                    : emptyMessage,
+                ? 'Sin resultados para esta búsqueda'
+                : emptyMessage,
           ),
         if (listing.hasMore)
           Center(

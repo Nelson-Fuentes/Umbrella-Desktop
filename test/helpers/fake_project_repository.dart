@@ -8,34 +8,25 @@ class FakeProjectRepository implements ProjectRepository {
     this.load, {
     this.onPreviewAddProject,
     this.onAddProject,
-    this.onRemoveProject,
+    this.onCreateProject,
   });
 
   final Future<List<ProjectGroup>> Function() load;
-  final Future<AddProjectPreview> Function(String)? onPreviewAddProject;
+  final Future<Project> Function(String)? onPreviewAddProject;
   final Future<Project> Function(String)? onAddProject;
-  final Future<Project> Function(String)? onRemoveProject;
+  final Future<Project> Function(String title, String owner)? onCreateProject;
   int listCalls = 0;
 
   @override
-  Future<List<ProjectGroup>> listProjectGroups() {
+  Future<List<ProjectGroup>> listProjectGroups({String? umbrellaProjectId}) {
     listCalls++;
     return load();
   }
 
   @override
-  Future<Project> getProject(String id) async {
-    for (final group in await load()) {
-      for (final project in group.projects) {
-        if (project.id == id) return project;
-      }
-    }
-    throw ProjectFailureKind.notFound;
-  }
-
-  @override
   Future<ProjectPage> listProjects(
     ProjectStatus group, {
+    String? umbrellaProjectId,
     String? cursor,
     String? searchTerm,
   }) async {
@@ -51,21 +42,27 @@ class FakeProjectRepository implements ProjectRepository {
   }
 
   @override
-  Future<AddProjectPreview> previewAddProject(String projectNodeId) async =>
+  Future<Project> previewAddProject(
+    String projectNodeId, {
+    String? umbrellaProjectId,
+  }) async =>
       onPreviewAddProject?.call(projectNodeId) ??
       (throw UnimplementedError('Configure onPreviewAddProject for this test'));
 
   @override
-  Future<Project> addProject(String projectNodeId) async =>
+  Future<Project> addProject(
+    String projectNodeId, {
+    String? umbrellaProjectId,
+  }) async =>
       onAddProject?.call(projectNodeId) ??
       (throw UnimplementedError('Configure onAddProject for this test'));
 
   @override
-  Future<Project> createProject(String title, String owner) =>
-      throw UnimplementedError('createProject is not exercised by this fake yet');
-
-  @override
-  Future<Project> removeProject(String projectNodeId) async =>
-      onRemoveProject?.call(projectNodeId) ??
-      (throw UnimplementedError('Configure onRemoveProject for this test'));
+  Future<Project> createProject(
+    String title,
+    String owner, {
+    String? umbrellaProjectId,
+  }) async =>
+      onCreateProject?.call(title, owner) ??
+      (throw UnimplementedError('Configure onCreateProject for this test'));
 }

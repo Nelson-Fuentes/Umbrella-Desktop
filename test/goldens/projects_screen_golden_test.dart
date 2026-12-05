@@ -11,6 +11,7 @@ import 'package:umbrella_desktop/modules/workspace/domain/enums/availability.dar
 import 'package:umbrella_desktop/modules/workspace/domain/enums/project_status.dart';
 
 import '../helpers/fake_auth_repository.dart';
+import '../helpers/fake_project_config_repository.dart';
 import '../helpers/fake_project_repository.dart';
 import 'golden_setup.dart';
 
@@ -76,6 +77,9 @@ void main() {
       addTearDown(auth.events.close);
       await pumpGoldenApp(tester, [
         authRepositoryProvider.overrideWithValue(auth),
+        projectConfigRepositoryProvider.overrideWithValue(
+          FakeProjectConfigRepository(),
+        ),
         projectRepositoryProvider.overrideWithValue(
           FakeProjectRepository(() async => empty ? [] : _mockGroups()),
         ),

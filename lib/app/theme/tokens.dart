@@ -8,6 +8,8 @@ abstract final class BrandColors {
   static const border = Color(0xFFC9CCD6);
   static const mutedText = Color(0xFF6B6E7A);
   static const disabledText = Color(0xFFB9B3A0);
+  static const workspaceCardBackground = Colors.white;
+  static const workspaceCardBorder = border;
   static const workspaceSurface = Color(0xFFFBFAF6);
   static const workspaceDivider = Color(0xFFE4E1D6);
   static const workspaceHover = Color(0xFFF1EEE4);

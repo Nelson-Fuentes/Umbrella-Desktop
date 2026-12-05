@@ -4,18 +4,12 @@ import '../../domain/entities/auth_user.dart';
 import '../../domain/entities/identity_provider.dart';
 import '../../domain/entities/login_challenge.dart';
 import '../../domain/enums/login_failure.dart';
-import '../../domain/enums/provider_status.dart';
 import '../../domain/repositories/auth_repository.dart';
 
 abstract final class AuthMapper {
   static IdentityProvider provider(wire.ProviderView view) => IdentityProvider(
     view.id,
     view.displayName,
-    switch (view.status) {
-      'enabled' => ProviderStatus.enabled,
-      'coming_soon' => ProviderStatus.comingSoon,
-      _ => throw FormatException('Estado de proveedor desconocido', view.status),
-    },
   );
 
   static LoginChallenge challenge(wire.LoginChallengeView view) =>

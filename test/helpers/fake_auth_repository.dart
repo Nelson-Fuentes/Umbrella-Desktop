@@ -4,7 +4,6 @@ import 'dart:collection';
 import 'package:umbrella_desktop/modules/authentication/domain/entities/auth_session.dart';
 import 'package:umbrella_desktop/modules/authentication/domain/entities/identity_provider.dart';
 import 'package:umbrella_desktop/modules/authentication/domain/entities/login_challenge.dart';
-import 'package:umbrella_desktop/modules/authentication/domain/enums/provider_status.dart';
 import 'package:umbrella_desktop/modules/authentication/domain/repositories/auth_repository.dart';
 
 class FakeAuthRepository implements AuthRepository {
@@ -25,14 +24,8 @@ class FakeAuthRepository implements AuthRepository {
   Future<List<IdentityProvider>> listProviders() async {
     if (providersFail) throw Exception('providers unavailable');
     return const [
-    IdentityProvider('github', 'GitHub', ProviderStatus.enabled),
-    IdentityProvider('google', 'Google', ProviderStatus.comingSoon),
-    IdentityProvider(
-      'password',
-      'Correo y contraseña',
-      ProviderStatus.comingSoon,
-    ),
-    ];
+    IdentityProvider('github', 'GitHub'),
+  ];
   }
 
   @override

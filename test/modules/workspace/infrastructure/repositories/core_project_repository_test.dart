@@ -5,6 +5,7 @@ import 'package:umbrella_desktop/modules/workspace/application/services/workspac
 import 'package:umbrella_desktop/modules/workspace/domain/repositories/project_repository.dart';
 import 'package:umbrella_desktop/modules/workspace/infrastructure/datasources/core_workspace_datasource.dart';
 import 'package:umbrella_desktop/modules/workspace/infrastructure/repositories/core_project_repository.dart';
+import 'package:umbrella_desktop/modules/workspace/infrastructure/project_error_diagnostic.dart';
 import 'package:umbrella_desktop/src/rust/api/workspace.dart' as wire;
 
 class _WorkspaceDatasource extends CoreWorkspaceDatasource {
@@ -12,7 +13,10 @@ class _WorkspaceDatasource extends CoreWorkspaceDatasource {
   String status = 'new_status';
 
   @override
-  Future<wire.ProjectView> getProject(String id) async {
+  Future<wire.ProjectView> previewAddProject(
+    String id, {
+    String? umbrellaProjectId,
+  }) async {
     if (errorCode case final code?) throw AnyhowException(code);
     return wire.ProjectView(
       id: id,
@@ -31,76 +35,56 @@ class _WorkspaceDatasource extends CoreWorkspaceDatasource {
   }
 
   @override
-  Future<wire.ProjectView> removeProject(String projectNodeId) =>
-      getProject(projectNodeId);
-
-  @override
-  Future<List<wire.ProjectGroupView>> listProjectGroups() async => [
+  Future<List<wire.ProjectGroupView>> listProjectGroups({
+    String? umbrellaProjectId,
+  }) async => [
     wire.ProjectGroupView(
       id: 'ungrouped',
       name: 'Sin grupo',
-      projects: [await getProject('project')],
+      projects: [await previewAddProject('project')],
     ),
   ];
 }
 
 void main() {
-  test('remove maps the returned project and handles an expired session', () async {
-    final datasource = _WorkspaceDatasource()..status = 'pendiente_de_agregar';
-    final repository = CoreProjectRepository(datasource);
-    final controller = ProjectController(repository);
-    var redirects = 0;
-
-    final removed = await controller.removeProject(
-      'PVT_test',
-      onUnauthenticated: () => redirects++,
-    );
-    expect(removed.nodeId, 'PVT_test');
-    expect(removed.status.name, 'pendienteDeAgregar');
-    expect(removed.addedAt, isNull);
-    expect(redirects, 0);
-
-    datasource.errorCode = 'unauthenticated';
-    await expectLater(
-      controller.removeProject(
-        'PVT_test',
-        onUnauthenticated: () => redirects++,
-      ),
-      throwsA(ProjectFailureKind.unauthenticated),
-    );
-    expect(redirects, 1);
-  });
-
   test('unknown status produces a retryable workspace error', () async {
     final datasource = _WorkspaceDatasource();
     final repository = CoreProjectRepository(datasource);
     final workspace = WorkspaceController(repository);
     addTearDown(workspace.dispose);
-    await expectLater(repository.getProject('project'), throwsFormatException);
     await workspace.load();
     expect(workspace.state, isA<WorkspaceError>());
-    datasource.status = 'agregado';
+    datasource.status = 'pendiente_de_agregar';
     await workspace.load();
     expect((workspace.state as WorkspaceData).groups.single.ungrouped, isTrue);
   });
 
-  test('maps Core failures and signals unauthenticated in both controllers', () async {
-    final datasource = _WorkspaceDatasource()..errorCode = 'unauthenticated';
-    final repository = CoreProjectRepository(datasource);
-    final workspace = WorkspaceController(repository);
-    final project = ProjectController(repository);
-    addTearDown(workspace.dispose);
-    await workspace.load();
-    expect((workspace.state as WorkspaceError).unauthenticated, isTrue);
-    var redirects = 0;
-    await expectLater(
-      project.load('project', onUnauthenticated: () => redirects++),
-      throwsA(ProjectFailureKind.unauthenticated),
-    );
-    expect(redirects, 1);
-    datasource.errorCode = 'not_found';
-    await expectLater(repository.getProject('project'), throwsA(ProjectFailureKind.notFound));
-    datasource.errorCode = 'unexpected private diagnostic';
-    await expectLater(repository.getProject('project'), throwsA(ProjectFailureKind.unavailable));
-  });
+  test(
+    'maps Core failures and signals unauthenticated in both controllers',
+    () async {
+      final datasource = _WorkspaceDatasource()..errorCode = 'unauthenticated';
+      final repository = CoreProjectRepository(datasource);
+      final workspace = WorkspaceController(repository);
+      final project = ProjectController(repository);
+      addTearDown(workspace.dispose);
+      await workspace.load();
+      expect((workspace.state as WorkspaceError).unauthenticated, isTrue);
+      var redirects = 0;
+      await expectLater(
+        project.previewAddProject('project', onUnauthenticated: () => redirects++),
+        throwsA(ProjectFailureKind.unauthenticated),
+      );
+      expect(redirects, 1);
+      datasource.errorCode = 'not_found';
+      await expectLater(
+        repository.previewAddProject('project'),
+        throwsA(ProjectFailureKind.notFound),
+      );
+      datasource.errorCode = 'unexpected private diagnostic';
+      await expectLater(
+        repository.previewAddProject('project'),
+        throwsA(isA<ProjectErrorDiagnostic>()),
+      );
+    },
+  );
 }
