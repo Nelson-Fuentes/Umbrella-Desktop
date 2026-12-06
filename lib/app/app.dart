@@ -10,6 +10,7 @@ class UmbrellaApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) => MaterialApp.router(
     title: 'Umbrella Projects',
+    debugShowCheckedModeBanner: false,
     theme: appTheme,
     routerConfig: ref.watch(routerProvider),
   );

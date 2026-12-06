@@ -30,14 +30,14 @@ class _ProviderButtonState extends State<ProviderButton> {
     final provider = widget.provider;
     const padding = EdgeInsets.symmetric(horizontal: 16, vertical: 12);
     const shape = RoundedRectangleBorder(
-      borderRadius: BorderRadius.all(Radius.circular(10)),
+      borderRadius: WorkspaceLayout.actionRadius,
     );
     final label = Text(
       'Continuar con ${provider.displayName}',
       textAlign: TextAlign.center,
     );
     const chrome = ButtonStyle(
-      minimumSize: WidgetStatePropertyAll(Size.zero),
+      minimumSize: WidgetStatePropertyAll(Size(0, WorkspaceLayout.loginProviderHeight)),
       visualDensity: VisualDensity.standard,
       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
       shape: WidgetStatePropertyAll(shape),

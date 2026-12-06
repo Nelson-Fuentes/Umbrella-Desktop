@@ -7,9 +7,11 @@
 // ignore_for_file: argument_type_not_assignable
 
 import 'api.dart';
+import 'api/agent_chat.dart';
 import 'api/authentication.dart';
 import 'api/core.dart';
 import 'api/project_config.dart';
+import 'api/terminal.dart';
 import 'api/workspace.dart';
 import 'dart:async';
 import 'dart:convert';
@@ -50,9 +52,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  RustStreamSink<ChatEventView> dco_decode_StreamSink_chat_event_view_Sse(
+    dynamic raw,
+  );
+
+  @protected
   RustStreamSink<SessionEventView> dco_decode_StreamSink_session_event_view_Sse(
     dynamic raw,
   );
+
+  @protected
+  RustStreamSink<TerminalEventView>
+  dco_decode_StreamSink_terminal_event_view_Sse(dynamic raw);
 
   @protected
   String dco_decode_String(dynamic raw);
@@ -99,6 +110,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   int dco_decode_box_autoadd_u_32(dynamic raw);
 
   @protected
+  ChatEventView dco_decode_chat_event_view(dynamic raw);
+
+  @protected
+  ChatRoomView dco_decode_chat_room_view(dynamic raw);
+
+  @protected
   ConfigurationDraft dco_decode_configuration_draft(dynamic raw);
 
   @protected
@@ -127,6 +144,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<KnownProjectView> dco_decode_list_known_project_view(dynamic raw);
+
+  @protected
+  List<int> dco_decode_list_prim_u_8_loose(dynamic raw);
 
   @protected
   Uint8List dco_decode_list_prim_u_8_strict(dynamic raw);
@@ -235,6 +255,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   SessionView dco_decode_session_view(dynamic raw);
 
   @protected
+  TerminalEventView dco_decode_terminal_event_view(dynamic raw);
+
+  @protected
+  int dco_decode_u_16(dynamic raw);
+
+  @protected
   int dco_decode_u_32(dynamic raw);
 
   @protected
@@ -280,9 +306,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  RustStreamSink<ChatEventView> sse_decode_StreamSink_chat_event_view_Sse(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   RustStreamSink<SessionEventView> sse_decode_StreamSink_session_event_view_Sse(
     SseDeserializer deserializer,
   );
+
+  @protected
+  RustStreamSink<TerminalEventView>
+  sse_decode_StreamSink_terminal_event_view_Sse(SseDeserializer deserializer);
 
   @protected
   String sse_decode_String(SseDeserializer deserializer);
@@ -345,6 +380,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   int sse_decode_box_autoadd_u_32(SseDeserializer deserializer);
 
   @protected
+  ChatEventView sse_decode_chat_event_view(SseDeserializer deserializer);
+
+  @protected
+  ChatRoomView sse_decode_chat_room_view(SseDeserializer deserializer);
+
+  @protected
   ConfigurationDraft sse_decode_configuration_draft(
     SseDeserializer deserializer,
   );
@@ -383,6 +424,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<KnownProjectView> sse_decode_list_known_project_view(
     SseDeserializer deserializer,
   );
+
+  @protected
+  List<int> sse_decode_list_prim_u_8_loose(SseDeserializer deserializer);
 
   @protected
   Uint8List sse_decode_list_prim_u_8_strict(SseDeserializer deserializer);
@@ -521,6 +565,14 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   SessionView sse_decode_session_view(SseDeserializer deserializer);
 
   @protected
+  TerminalEventView sse_decode_terminal_event_view(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  int sse_decode_u_16(SseDeserializer deserializer);
+
+  @protected
   int sse_decode_u_32(SseDeserializer deserializer);
 
   @protected
@@ -576,8 +628,20 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_StreamSink_chat_event_view_Sse(
+    RustStreamSink<ChatEventView> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_StreamSink_session_event_view_Sse(
     RustStreamSink<SessionEventView> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_StreamSink_terminal_event_view_Sse(
+    RustStreamSink<TerminalEventView> self,
     SseSerializer serializer,
   );
 
@@ -654,6 +718,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_box_autoadd_u_32(int self, SseSerializer serializer);
 
   @protected
+  void sse_encode_chat_event_view(ChatEventView self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_chat_room_view(ChatRoomView self, SseSerializer serializer);
+
+  @protected
   void sse_encode_configuration_draft(
     ConfigurationDraft self,
     SseSerializer serializer,
@@ -706,6 +776,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     List<KnownProjectView> self,
     SseSerializer serializer,
   );
+
+  @protected
+  void sse_encode_list_prim_u_8_loose(List<int> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_prim_u_8_strict(
@@ -883,6 +956,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_session_view(SessionView self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_terminal_event_view(
+    TerminalEventView self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_u_16(int self, SseSerializer serializer);
 
   @protected
   void sse_encode_u_32(int self, SseSerializer serializer);

@@ -2,6 +2,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:umbrella_desktop/app/theme/tokens.dart';
 import 'package:umbrella_desktop/modules/authentication/application/ports/url_launcher_port.dart';
 import 'package:umbrella_desktop/modules/authentication/application/services/login_controller.dart';
 import 'package:umbrella_desktop/modules/authentication/domain/entities/login_challenge.dart';
@@ -111,22 +112,22 @@ void main() {
     await tester.pumpAndSettle();
 
     final lockup = find.byType(BrandLockup);
-    expect(tester.getSize(card).width, 420);
-    expect(tester.getTopLeft(card).dy - tester.getBottomLeft(lockup).dy, 40);
+    expect(tester.getSize(card).width, WorkspaceLayout.loginWidth);
+    expect(tester.getTopLeft(card).dy - tester.getBottomLeft(lockup).dy, WorkspaceLayout.loginLockupGap);
     final subtitle = find.text(
       'Accede con tu proveedor de identidad para entrar a tu workspace de proyectos.',
     );
     final github = find.widgetWithText(FilledButton, 'Continuar con GitHub');
     expect(
       tester.getTopLeft(github).dy - tester.getBottomLeft(subtitle).dy,
-      28,
+      WorkspaceLayout.loginContentGap,
     );
     final [umbrella, githubIcon] = tester
         .widgetList<SvgPicture>(find.byType(SvgPicture))
         .toList();
     expect(Size(umbrella.width!, umbrella.height!), const Size(40, 43));
     expect(Size(githubIcon.width!, githubIcon.height!), const Size(20, 20));
-    expect(tester.getSize(find.byType(ProviderButton).first).width, 346);
+    expect(tester.getSize(find.byType(ProviderButton).first).width, 356);
     expect(
       tester.widget<FilledButton>(github).style!.padding!.resolve({}),
       const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
@@ -187,10 +188,12 @@ void main() {
         );
         await tester.pumpAndSettle();
         expect(find.text('Inicia sesión para continuar'), findsOneWidget);
-        expect(find.text('próximamente'), findsNothing);
-        expect(find.text('Continuar con Google'), findsNothing);
-        expect(find.text('Continuar con correo y contraseña'), findsNothing);
-
+        expect(find.text('próximamente'), findsOneWidget);
+        for (final label in ['Google', 'correo y contraseña']) {
+          expect(tester.widget<OutlinedButton>(
+            find.widgetWithText(OutlinedButton, 'Continuar con $label'),
+          ).onPressed, isNull);
+        }
         final github = find.text('Continuar con GitHub');
         await tester.ensureVisible(github);
         await tester.pumpAndSettle();

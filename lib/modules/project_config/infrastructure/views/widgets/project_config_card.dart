@@ -16,7 +16,7 @@ class ProjectConfigCard extends StatelessWidget {
     clipBehavior: Clip.antiAlias,
     shape: const RoundedRectangleBorder(
       side: BorderSide(color: BrandColors.workspaceCardBorder),
-      borderRadius: BorderRadius.all(Radius.circular(14)),
+      borderRadius: WorkspaceLayout.paneRadius,
     ),
     child: child,
   );

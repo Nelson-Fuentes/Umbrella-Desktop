@@ -4,9 +4,11 @@
 // ignore_for_file: unused_import, unused_element, unnecessary_import, duplicate_ignore, invalid_use_of_internal_member, annotate_overrides, non_constant_identifier_names, curly_braces_in_flow_control_structures, prefer_const_literals_to_create_immutables, unused_field
 
 import 'api.dart';
+import 'api/agent_chat.dart';
 import 'api/authentication.dart';
 import 'api/core.dart';
 import 'api/project_config.dart';
+import 'api/terminal.dart';
 import 'api/workspace.dart';
 import 'dart:async';
 import 'dart:convert';
@@ -68,7 +70,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.13.0';
 
   @override
-  int get rustContentHash => -258855560;
+  int get rustContentHash => 1934164458;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -114,6 +116,13 @@ abstract class RustLibApi extends BaseApi {
 
   Future<void> crateApiAuthenticationCancelLogin({required String attemptId});
 
+  Future<void> crateApiTerminalCloseTerminal({
+    required String projectId,
+    required String id,
+  });
+
+  Future<String> crateApiAgentChatCompactChatSession({required String id});
+
   Future<ProjectConfigView> crateApiProjectConfigConfirmSetup({
     required RepositoryRefView specs,
     String? localPath,
@@ -133,6 +142,8 @@ abstract class RustLibApi extends BaseApi {
     required CreateRepositoryInput input,
   });
 
+  Future<String> crateApiAgentChatCreateChatSession();
+
   CloneJob crateApiProjectConfigCreateCloneJob();
 
   Future<ProjectView> crateApiWorkspaceCreateProject({
@@ -146,6 +157,8 @@ abstract class RustLibApi extends BaseApi {
   });
 
   Future<SessionView?> crateApiAuthenticationCurrentSession();
+
+  Future<void> crateApiAgentChatDeleteChatSession({required String id});
 
   Future<WorkflowView> crateApiProjectConfigGetDefaultUmbrellaWorkflow();
 
@@ -187,6 +200,12 @@ abstract class RustLibApi extends BaseApi {
     String? search,
   });
 
+  Future<String> crateApiAgentChatListChatAgents();
+
+  Future<String> crateApiAgentChatListChatSessions({required String search});
+
+  Future<String> crateApiAgentChatListChatSkills({required String agent});
+
   Future<List<String>> crateApiProjectConfigListDestinationOwners();
 
   Future<KnownProjectsView> crateApiProjectConfigListKnownProjects();
@@ -209,9 +228,26 @@ abstract class RustLibApi extends BaseApi {
 
   Future<void> crateApiAuthenticationLogout();
 
+  Future<String> crateApiAgentChatOpenChatSession({required String id});
+
+  Stream<TerminalEventView> crateApiTerminalOpenTerminal({
+    required int cols,
+    required int rows,
+  });
+
+  Future<void> crateApiTerminalPasteTerminalCommand({
+    required String projectId,
+    required String id,
+    required String text,
+    required bool bracketed,
+    required bool confirmedMultiline,
+  });
+
   Future<PollOutcomeView> crateApiAuthenticationPollLogin({
     required String attemptId,
   });
+
+  Future<ChatRoomView> crateApiAgentChatPrepareChatRoom();
 
   Future<ProjectView> crateApiWorkspacePreviewAddProject({
     String? umbrellaProjectId,
@@ -235,6 +271,10 @@ abstract class RustLibApi extends BaseApi {
     required String localPath,
   });
 
+  Future<String?> crateApiAgentChatReadChatBranch({required String projectId});
+
+  Future<String> crateApiAgentChatRefreshChatUsage();
+
   Future<void> crateApiProjectConfigRemoveKnownProject({
     required String projectId,
   });
@@ -242,6 +282,11 @@ abstract class RustLibApi extends BaseApi {
   Future<ProjectView> crateApiWorkspaceRemoveProject({
     String? umbrellaProjectId,
     required String projectNodeId,
+  });
+
+  Future<void> crateApiAgentChatRenameChatSession({
+    required String id,
+    required String title,
   });
 
   Future<ProjectConfigView> crateApiProjectConfigReplaceLinkedRepository({
@@ -252,6 +297,13 @@ abstract class RustLibApi extends BaseApi {
 
   Future<RescanSubmodulesView> crateApiProjectConfigRescanSubmodules({
     required String projectId,
+  });
+
+  Future<void> crateApiTerminalResizeTerminal({
+    required String projectId,
+    required String id,
+    required int cols,
+    required int rows,
   });
 
   Future<SessionView?> crateApiAuthenticationRestoreSession();
@@ -266,6 +318,17 @@ abstract class RustLibApi extends BaseApi {
     required List<WorkflowStatusInput> statuses,
   });
 
+  Stream<ChatEventView> crateApiAgentChatSendChatMessage({
+    required String sessionId,
+    required String projectId,
+    required String text,
+    required String agent,
+    String? model,
+    String? effort,
+    required List<String> attachments,
+    required bool confirmPartialContext,
+  });
+
   Stream<SessionEventView> crateApiAuthenticationSessionEvents();
 
   Future<void> crateApiWorkspaceSetActiveBoard({
@@ -273,8 +336,21 @@ abstract class RustLibApi extends BaseApi {
     required String projectNodeId,
   });
 
+  Future<void> crateApiAgentChatSetChatAgentEnabled({
+    required String agent,
+    required bool enabled,
+  });
+
+  Future<void> crateApiAgentChatStopChatResponse({required String sessionId});
+
   Future<ProjectConfigView> crateApiProjectConfigSwitchActiveProject({
     required String projectId,
+  });
+
+  Future<void> crateApiTerminalWriteTerminal({
+    required String projectId,
+    required String id,
+    required List<int> bytes,
   });
 
   RustArcIncrementStrongCountFnType
@@ -611,6 +687,69 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(debugName: "cancel_login", argNames: ["attemptId"]);
 
   @override
+  Future<void> crateApiTerminalCloseTerminal({
+    required String projectId,
+    required String id,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(projectId, serializer);
+          sse_encode_String(id, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 11,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiTerminalCloseTerminalConstMeta,
+        argValues: [projectId, id],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiTerminalCloseTerminalConstMeta =>
+      const TaskConstMeta(
+        debugName: "close_terminal",
+        argNames: ["projectId", "id"],
+      );
+
+  @override
+  Future<String> crateApiAgentChatCompactChatSession({required String id}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(id, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 12,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_String,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiAgentChatCompactChatSessionConstMeta,
+        argValues: [id],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiAgentChatCompactChatSessionConstMeta =>
+      const TaskConstMeta(debugName: "compact_chat_session", argNames: ["id"]);
+
+  @override
   Future<ProjectConfigView> crateApiProjectConfigConfirmSetup({
     required RepositoryRefView specs,
     String? localPath,
@@ -628,7 +767,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 11,
+            funcId: 13,
             port: port_,
           );
         },
@@ -669,7 +808,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 12,
+            funcId: 14,
             port: port_,
           );
         },
@@ -709,7 +848,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 13,
+            funcId: 15,
             port: port_,
           );
         },
@@ -731,12 +870,39 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
+  Future<String> crateApiAgentChatCreateChatSession() {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 16,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_String,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiAgentChatCreateChatSessionConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiAgentChatCreateChatSessionConstMeta =>
+      const TaskConstMeta(debugName: "create_chat_session", argNames: []);
+
+  @override
   CloneJob crateApiProjectConfigCreateCloneJob() {
     return handler.executeSync(
       SyncTask(
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 14)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 17)!;
         },
         codec: SseCodec(
           decodeSuccessData:
@@ -769,7 +935,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 15,
+            funcId: 18,
             port: port_,
           );
         },
@@ -802,7 +968,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 16,
+            funcId: 19,
             port: port_,
           );
         },
@@ -832,7 +998,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 17,
+            funcId: 20,
             port: port_,
           );
         },
@@ -851,6 +1017,34 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(debugName: "current_session", argNames: []);
 
   @override
+  Future<void> crateApiAgentChatDeleteChatSession({required String id}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(id, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 21,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiAgentChatDeleteChatSessionConstMeta,
+        argValues: [id],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiAgentChatDeleteChatSessionConstMeta =>
+      const TaskConstMeta(debugName: "delete_chat_session", argNames: ["id"]);
+
+  @override
   Future<WorkflowView> crateApiProjectConfigGetDefaultUmbrellaWorkflow() {
     return handler.executeNormal(
       NormalTask(
@@ -859,7 +1053,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 18,
+            funcId: 22,
             port: port_,
           );
         },
@@ -894,7 +1088,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 19,
+            funcId: 23,
             port: port_,
           );
         },
@@ -925,7 +1119,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 20,
+            funcId: 24,
             port: port_,
           );
         },
@@ -959,7 +1153,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 21,
+            funcId: 25,
             port: port_,
           );
         },
@@ -992,7 +1186,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 22,
+            funcId: 26,
             port: port_,
           );
         },
@@ -1022,7 +1216,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 23,
+            funcId: 27,
             port: port_,
           );
         },
@@ -1054,7 +1248,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 24,
+            funcId: 28,
             port: port_,
           );
         },
@@ -1089,7 +1283,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 25,
+            funcId: 29,
             port: port_,
           );
         },
@@ -1124,7 +1318,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 26,
+            funcId: 30,
             port: port_,
           );
         },
@@ -1157,7 +1351,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 27,
+            funcId: 31,
             port: port_,
           );
         },
@@ -1179,6 +1373,92 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
+  Future<String> crateApiAgentChatListChatAgents() {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 32,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_String,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiAgentChatListChatAgentsConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiAgentChatListChatAgentsConstMeta =>
+      const TaskConstMeta(debugName: "list_chat_agents", argNames: []);
+
+  @override
+  Future<String> crateApiAgentChatListChatSessions({required String search}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(search, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 33,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_String,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiAgentChatListChatSessionsConstMeta,
+        argValues: [search],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiAgentChatListChatSessionsConstMeta =>
+      const TaskConstMeta(
+        debugName: "list_chat_sessions",
+        argNames: ["search"],
+      );
+
+  @override
+  Future<String> crateApiAgentChatListChatSkills({required String agent}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(agent, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 34,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_String,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiAgentChatListChatSkillsConstMeta,
+        argValues: [agent],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiAgentChatListChatSkillsConstMeta =>
+      const TaskConstMeta(debugName: "list_chat_skills", argNames: ["agent"]);
+
+  @override
   Future<List<String>> crateApiProjectConfigListDestinationOwners() {
     return handler.executeNormal(
       NormalTask(
@@ -1187,7 +1467,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 28,
+            funcId: 35,
             port: port_,
           );
         },
@@ -1214,7 +1494,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 29,
+            funcId: 36,
             port: port_,
           );
         },
@@ -1244,7 +1524,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 30,
+            funcId: 37,
             port: port_,
           );
         },
@@ -1283,7 +1563,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 31,
+            funcId: 38,
             port: port_,
           );
         },
@@ -1313,7 +1593,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 32,
+            funcId: 39,
             port: port_,
           );
         },
@@ -1342,7 +1622,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 33,
+            funcId: 40,
             port: port_,
           );
         },
@@ -1372,7 +1652,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 34,
+            funcId: 41,
             port: port_,
           );
         },
@@ -1391,6 +1671,121 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(debugName: "logout", argNames: []);
 
   @override
+  Future<String> crateApiAgentChatOpenChatSession({required String id}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(id, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 42,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_String,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiAgentChatOpenChatSessionConstMeta,
+        argValues: [id],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiAgentChatOpenChatSessionConstMeta =>
+      const TaskConstMeta(debugName: "open_chat_session", argNames: ["id"]);
+
+  @override
+  Stream<TerminalEventView> crateApiTerminalOpenTerminal({
+    required int cols,
+    required int rows,
+  }) {
+    final sink = RustStreamSink<TerminalEventView>();
+    unawaited(
+      handler.executeNormal(
+        NormalTask(
+          callFfi: (port_) {
+            final serializer = SseSerializer(generalizedFrbRustBinding);
+            sse_encode_u_16(cols, serializer);
+            sse_encode_u_16(rows, serializer);
+            sse_encode_StreamSink_terminal_event_view_Sse(sink, serializer);
+            pdeCallFfi(
+              generalizedFrbRustBinding,
+              serializer,
+              funcId: 43,
+              port: port_,
+            );
+          },
+          codec: SseCodec(
+            decodeSuccessData: sse_decode_unit,
+            decodeErrorData: sse_decode_AnyhowException,
+          ),
+          constMeta: kCrateApiTerminalOpenTerminalConstMeta,
+          argValues: [cols, rows, sink],
+          apiImpl: this,
+        ),
+      ),
+    );
+    return sink.stream;
+  }
+
+  TaskConstMeta get kCrateApiTerminalOpenTerminalConstMeta =>
+      const TaskConstMeta(
+        debugName: "open_terminal",
+        argNames: ["cols", "rows", "sink"],
+      );
+
+  @override
+  Future<void> crateApiTerminalPasteTerminalCommand({
+    required String projectId,
+    required String id,
+    required String text,
+    required bool bracketed,
+    required bool confirmedMultiline,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(projectId, serializer);
+          sse_encode_String(id, serializer);
+          sse_encode_String(text, serializer);
+          sse_encode_bool(bracketed, serializer);
+          sse_encode_bool(confirmedMultiline, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 44,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiTerminalPasteTerminalCommandConstMeta,
+        argValues: [projectId, id, text, bracketed, confirmedMultiline],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiTerminalPasteTerminalCommandConstMeta =>
+      const TaskConstMeta(
+        debugName: "paste_terminal_command",
+        argNames: [
+          "projectId",
+          "id",
+          "text",
+          "bracketed",
+          "confirmedMultiline",
+        ],
+      );
+
+  @override
   Future<PollOutcomeView> crateApiAuthenticationPollLogin({
     required String attemptId,
   }) {
@@ -1402,7 +1797,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 35,
+            funcId: 45,
             port: port_,
           );
         },
@@ -1421,6 +1816,33 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(debugName: "poll_login", argNames: ["attemptId"]);
 
   @override
+  Future<ChatRoomView> crateApiAgentChatPrepareChatRoom() {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 46,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_chat_room_view,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiAgentChatPrepareChatRoomConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiAgentChatPrepareChatRoomConstMeta =>
+      const TaskConstMeta(debugName: "prepare_chat_room", argNames: []);
+
+  @override
   Future<ProjectView> crateApiWorkspacePreviewAddProject({
     String? umbrellaProjectId,
     required String projectNodeId,
@@ -1434,7 +1856,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 36,
+            funcId: 47,
             port: port_,
           );
         },
@@ -1466,7 +1888,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 37,
+            funcId: 48,
             port: port_,
           );
         },
@@ -1499,7 +1921,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 38,
+            funcId: 49,
             port: port_,
           );
         },
@@ -1531,7 +1953,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 39,
+            funcId: 50,
             port: port_,
           );
         },
@@ -1567,7 +1989,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 40,
+            funcId: 51,
             port: port_,
           );
         },
@@ -1589,6 +2011,64 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
+  Future<String?> crateApiAgentChatReadChatBranch({required String projectId}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(projectId, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 52,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_opt_String,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiAgentChatReadChatBranchConstMeta,
+        argValues: [projectId],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiAgentChatReadChatBranchConstMeta =>
+      const TaskConstMeta(
+        debugName: "read_chat_branch",
+        argNames: ["projectId"],
+      );
+
+  @override
+  Future<String> crateApiAgentChatRefreshChatUsage() {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 53,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_String,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiAgentChatRefreshChatUsageConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiAgentChatRefreshChatUsageConstMeta =>
+      const TaskConstMeta(debugName: "refresh_chat_usage", argNames: []);
+
+  @override
   Future<void> crateApiProjectConfigRemoveKnownProject({
     required String projectId,
   }) {
@@ -1600,7 +2080,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 41,
+            funcId: 54,
             port: port_,
           );
         },
@@ -1635,7 +2115,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 42,
+            funcId: 55,
             port: port_,
           );
         },
@@ -1657,6 +2137,41 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
+  Future<void> crateApiAgentChatRenameChatSession({
+    required String id,
+    required String title,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(id, serializer);
+          sse_encode_String(title, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 56,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiAgentChatRenameChatSessionConstMeta,
+        argValues: [id, title],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiAgentChatRenameChatSessionConstMeta =>
+      const TaskConstMeta(
+        debugName: "rename_chat_session",
+        argNames: ["id", "title"],
+      );
+
+  @override
   Future<ProjectConfigView> crateApiProjectConfigReplaceLinkedRepository({
     required RepositoryRole role,
     RepositoryRefInput? newRepo,
@@ -1672,7 +2187,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 43,
+            funcId: 57,
             port: port_,
           );
         },
@@ -1705,7 +2220,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 44,
+            funcId: 58,
             port: port_,
           );
         },
@@ -1727,6 +2242,45 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
+  Future<void> crateApiTerminalResizeTerminal({
+    required String projectId,
+    required String id,
+    required int cols,
+    required int rows,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(projectId, serializer);
+          sse_encode_String(id, serializer);
+          sse_encode_u_16(cols, serializer);
+          sse_encode_u_16(rows, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 59,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiTerminalResizeTerminalConstMeta,
+        argValues: [projectId, id, cols, rows],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiTerminalResizeTerminalConstMeta =>
+      const TaskConstMeta(
+        debugName: "resize_terminal",
+        argNames: ["projectId", "id", "cols", "rows"],
+      );
+
+  @override
   Future<SessionView?> crateApiAuthenticationRestoreSession() {
     return handler.executeNormal(
       NormalTask(
@@ -1735,7 +2289,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 45,
+            funcId: 60,
             port: port_,
           );
         },
@@ -1767,7 +2321,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 46,
+            funcId: 61,
             port: port_,
           );
         },
@@ -1802,7 +2356,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 47,
+            funcId: 62,
             port: port_,
           );
         },
@@ -1824,6 +2378,78 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
+  Stream<ChatEventView> crateApiAgentChatSendChatMessage({
+    required String sessionId,
+    required String projectId,
+    required String text,
+    required String agent,
+    String? model,
+    String? effort,
+    required List<String> attachments,
+    required bool confirmPartialContext,
+  }) {
+    final sink = RustStreamSink<ChatEventView>();
+    unawaited(
+      handler.executeNormal(
+        NormalTask(
+          callFfi: (port_) {
+            final serializer = SseSerializer(generalizedFrbRustBinding);
+            sse_encode_String(sessionId, serializer);
+            sse_encode_String(projectId, serializer);
+            sse_encode_String(text, serializer);
+            sse_encode_String(agent, serializer);
+            sse_encode_opt_String(model, serializer);
+            sse_encode_opt_String(effort, serializer);
+            sse_encode_list_String(attachments, serializer);
+            sse_encode_bool(confirmPartialContext, serializer);
+            sse_encode_StreamSink_chat_event_view_Sse(sink, serializer);
+            pdeCallFfi(
+              generalizedFrbRustBinding,
+              serializer,
+              funcId: 63,
+              port: port_,
+            );
+          },
+          codec: SseCodec(
+            decodeSuccessData: sse_decode_unit,
+            decodeErrorData: sse_decode_AnyhowException,
+          ),
+          constMeta: kCrateApiAgentChatSendChatMessageConstMeta,
+          argValues: [
+            sessionId,
+            projectId,
+            text,
+            agent,
+            model,
+            effort,
+            attachments,
+            confirmPartialContext,
+            sink,
+          ],
+          apiImpl: this,
+        ),
+      ),
+    );
+    return sink.stream;
+  }
+
+  TaskConstMeta get kCrateApiAgentChatSendChatMessageConstMeta =>
+      const TaskConstMeta(
+        debugName: "send_chat_message",
+        argNames: [
+          "sessionId",
+          "projectId",
+          "text",
+          "agent",
+          "model",
+          "effort",
+          "attachments",
+          "confirmPartialContext",
+          "sink",
+        ],
+      );
+
+  @override
   Stream<SessionEventView> crateApiAuthenticationSessionEvents() {
     final sink = RustStreamSink<SessionEventView>();
     unawaited(
@@ -1835,7 +2461,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             pdeCallFfi(
               generalizedFrbRustBinding,
               serializer,
-              funcId: 48,
+              funcId: 64,
               port: port_,
             );
           },
@@ -1869,7 +2495,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 49,
+            funcId: 65,
             port: port_,
           );
         },
@@ -1891,6 +2517,72 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
+  Future<void> crateApiAgentChatSetChatAgentEnabled({
+    required String agent,
+    required bool enabled,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(agent, serializer);
+          sse_encode_bool(enabled, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 66,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiAgentChatSetChatAgentEnabledConstMeta,
+        argValues: [agent, enabled],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiAgentChatSetChatAgentEnabledConstMeta =>
+      const TaskConstMeta(
+        debugName: "set_chat_agent_enabled",
+        argNames: ["agent", "enabled"],
+      );
+
+  @override
+  Future<void> crateApiAgentChatStopChatResponse({required String sessionId}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(sessionId, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 67,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiAgentChatStopChatResponseConstMeta,
+        argValues: [sessionId],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiAgentChatStopChatResponseConstMeta =>
+      const TaskConstMeta(
+        debugName: "stop_chat_response",
+        argNames: ["sessionId"],
+      );
+
+  @override
   Future<ProjectConfigView> crateApiProjectConfigSwitchActiveProject({
     required String projectId,
   }) {
@@ -1902,7 +2594,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 50,
+            funcId: 68,
             port: port_,
           );
         },
@@ -1921,6 +2613,43 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(
         debugName: "switch_active_project",
         argNames: ["projectId"],
+      );
+
+  @override
+  Future<void> crateApiTerminalWriteTerminal({
+    required String projectId,
+    required String id,
+    required List<int> bytes,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(projectId, serializer);
+          sse_encode_String(id, serializer);
+          sse_encode_list_prim_u_8_loose(bytes, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 69,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiTerminalWriteTerminalConstMeta,
+        argValues: [projectId, id, bytes],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiTerminalWriteTerminalConstMeta =>
+      const TaskConstMeta(
+        debugName: "write_terminal",
+        argNames: ["projectId", "id", "bytes"],
       );
 
   RustArcIncrementStrongCountFnType
@@ -1965,9 +2694,24 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  RustStreamSink<ChatEventView> dco_decode_StreamSink_chat_event_view_Sse(
+    dynamic raw,
+  ) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    throw UnimplementedError();
+  }
+
+  @protected
   RustStreamSink<SessionEventView> dco_decode_StreamSink_session_event_view_Sse(
     dynamic raw,
   ) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    throw UnimplementedError();
+  }
+
+  @protected
+  RustStreamSink<TerminalEventView>
+  dco_decode_StreamSink_terminal_event_view_Sse(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     throw UnimplementedError();
   }
@@ -2067,6 +2811,37 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   int dco_decode_box_autoadd_u_32(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw as int;
+  }
+
+  @protected
+  ChatEventView dco_decode_chat_event_view(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 6)
+      throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
+    return ChatEventView(
+      sessionId: dco_decode_String(arr[0]),
+      kind: dco_decode_String(arr[1]),
+      text: dco_decode_opt_String(arr[2]),
+      status: dco_decode_opt_String(arr[3]),
+      authenticationRequired: dco_decode_bool(arr[4]),
+      unknownSession: dco_decode_bool(arr[5]),
+    );
+  }
+
+  @protected
+  ChatRoomView dco_decode_chat_room_view(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 5)
+      throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
+    return ChatRoomView(
+      sessionId: dco_decode_String(arr[0]),
+      projectId: dco_decode_opt_String(arr[1]),
+      projectName: dco_decode_opt_String(arr[2]),
+      repositoryPath: dco_decode_opt_String(arr[3]),
+      agentAvailable: dco_decode_bool(arr[4]),
+    );
   }
 
   @protected
@@ -2178,6 +2953,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   List<KnownProjectView> dco_decode_list_known_project_view(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return (raw as List<dynamic>).map(dco_decode_known_project_view).toList();
+  }
+
+  @protected
+  List<int> dco_decode_list_prim_u_8_loose(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw as List<int>;
   }
 
   @protected
@@ -2511,6 +3292,27 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  TerminalEventView dco_decode_terminal_event_view(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 5)
+      throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
+    return TerminalEventView(
+      id: dco_decode_String(arr[0]),
+      projectId: dco_decode_String(arr[1]),
+      title: dco_decode_String(arr[2]),
+      running: dco_decode_bool(arr[3]),
+      bytes: dco_decode_list_prim_u_8_strict(arr[4]),
+    );
+  }
+
+  @protected
+  int dco_decode_u_16(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw as int;
+  }
+
+  @protected
   int dco_decode_u_32(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw as int;
@@ -2628,9 +3430,24 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  RustStreamSink<ChatEventView> sse_decode_StreamSink_chat_event_view_Sse(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    throw UnimplementedError('Unreachable ()');
+  }
+
+  @protected
   RustStreamSink<SessionEventView> sse_decode_StreamSink_session_event_view_Sse(
     SseDeserializer deserializer,
   ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    throw UnimplementedError('Unreachable ()');
+  }
+
+  @protected
+  RustStreamSink<TerminalEventView>
+  sse_decode_StreamSink_terminal_event_view_Sse(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     throw UnimplementedError('Unreachable ()');
   }
@@ -2741,6 +3558,42 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   int sse_decode_box_autoadd_u_32(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return (sse_decode_u_32(deserializer));
+  }
+
+  @protected
+  ChatEventView sse_decode_chat_event_view(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_sessionId = sse_decode_String(deserializer);
+    var var_kind = sse_decode_String(deserializer);
+    var var_text = sse_decode_opt_String(deserializer);
+    var var_status = sse_decode_opt_String(deserializer);
+    var var_authenticationRequired = sse_decode_bool(deserializer);
+    var var_unknownSession = sse_decode_bool(deserializer);
+    return ChatEventView(
+      sessionId: var_sessionId,
+      kind: var_kind,
+      text: var_text,
+      status: var_status,
+      authenticationRequired: var_authenticationRequired,
+      unknownSession: var_unknownSession,
+    );
+  }
+
+  @protected
+  ChatRoomView sse_decode_chat_room_view(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_sessionId = sse_decode_String(deserializer);
+    var var_projectId = sse_decode_opt_String(deserializer);
+    var var_projectName = sse_decode_opt_String(deserializer);
+    var var_repositoryPath = sse_decode_opt_String(deserializer);
+    var var_agentAvailable = sse_decode_bool(deserializer);
+    return ChatRoomView(
+      sessionId: var_sessionId,
+      projectId: var_projectId,
+      projectName: var_projectName,
+      repositoryPath: var_repositoryPath,
+      agentAvailable: var_agentAvailable,
+    );
   }
 
   @protected
@@ -2899,6 +3752,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       ans_.add(sse_decode_known_project_view(deserializer));
     }
     return ans_;
+  }
+
+  @protected
+  List<int> sse_decode_list_prim_u_8_loose(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var len_ = sse_decode_i_32(deserializer);
+    return deserializer.buffer.getUint8List(len_);
   }
 
   @protected
@@ -3339,6 +4199,31 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  TerminalEventView sse_decode_terminal_event_view(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_id = sse_decode_String(deserializer);
+    var var_projectId = sse_decode_String(deserializer);
+    var var_title = sse_decode_String(deserializer);
+    var var_running = sse_decode_bool(deserializer);
+    var var_bytes = sse_decode_list_prim_u_8_strict(deserializer);
+    return TerminalEventView(
+      id: var_id,
+      projectId: var_projectId,
+      title: var_title,
+      running: var_running,
+      bytes: var_bytes,
+    );
+  }
+
+  @protected
+  int sse_decode_u_16(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return deserializer.buffer.getUint16();
+  }
+
+  @protected
   int sse_decode_u_32(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return deserializer.buffer.getUint32();
@@ -3461,6 +4346,23 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_StreamSink_chat_event_view_Sse(
+    RustStreamSink<ChatEventView> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(
+      self.setupAndSerialize(
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_chat_event_view,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+      ),
+      serializer,
+    );
+  }
+
+  @protected
   void sse_encode_StreamSink_session_event_view_Sse(
     RustStreamSink<SessionEventView> self,
     SseSerializer serializer,
@@ -3470,6 +4372,23 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       self.setupAndSerialize(
         codec: SseCodec(
           decodeSuccessData: sse_decode_session_event_view,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+      ),
+      serializer,
+    );
+  }
+
+  @protected
+  void sse_encode_StreamSink_terminal_event_view_Sse(
+    RustStreamSink<TerminalEventView> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(
+      self.setupAndSerialize(
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_terminal_event_view,
           decodeErrorData: sse_decode_AnyhowException,
         ),
       ),
@@ -3596,6 +4515,30 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_chat_event_view(
+    ChatEventView self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.sessionId, serializer);
+    sse_encode_String(self.kind, serializer);
+    sse_encode_opt_String(self.text, serializer);
+    sse_encode_opt_String(self.status, serializer);
+    sse_encode_bool(self.authenticationRequired, serializer);
+    sse_encode_bool(self.unknownSession, serializer);
+  }
+
+  @protected
+  void sse_encode_chat_room_view(ChatRoomView self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.sessionId, serializer);
+    sse_encode_opt_String(self.projectId, serializer);
+    sse_encode_opt_String(self.projectName, serializer);
+    sse_encode_opt_String(self.repositoryPath, serializer);
+    sse_encode_bool(self.agentAvailable, serializer);
+  }
+
+  @protected
   void sse_encode_configuration_draft(
     ConfigurationDraft self,
     SseSerializer serializer,
@@ -3713,6 +4656,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     for (final item in self) {
       sse_encode_known_project_view(item, serializer);
     }
+  }
+
+  @protected
+  void sse_encode_list_prim_u_8_loose(
+    List<int> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    serializer.buffer.putUint8List(
+      self is Uint8List ? self : Uint8List.fromList(self),
+    );
   }
 
   @protected
@@ -4085,6 +5040,25 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_String(self.sessionId, serializer);
     sse_encode_user_view(self.user, serializer);
     sse_encode_String(self.createdAt, serializer);
+  }
+
+  @protected
+  void sse_encode_terminal_event_view(
+    TerminalEventView self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.id, serializer);
+    sse_encode_String(self.projectId, serializer);
+    sse_encode_String(self.title, serializer);
+    sse_encode_bool(self.running, serializer);
+    sse_encode_list_prim_u_8_strict(self.bytes, serializer);
+  }
+
+  @protected
+  void sse_encode_u_16(int self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    serializer.buffer.putUint16(self);
   }
 
   @protected

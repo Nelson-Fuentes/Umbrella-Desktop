@@ -59,42 +59,18 @@ class _LoginScreenState extends State<LoginScreen> {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 const BrandLockup(),
-                const SizedBox(height: 40),
+                const SizedBox(height: WorkspaceLayout.loginLockupGap),
                 ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 420),
+                  constraints: const BoxConstraints(maxWidth: WorkspaceLayout.loginWidth),
                   child: Container(
                     width: double.infinity,
                     decoration: BoxDecoration(
                       color: Colors.white,
-                      borderRadius: BorderRadius.circular(16),
+                      borderRadius: WorkspaceLayout.modalRadius,
                       border: Border.all(color: BrandColors.border),
-                      boxShadow: const [
-                        BoxShadow(
-                          color: Color.from(
-                            alpha: 0.04,
-                            red: 26 / 255,
-                            green: 28 / 255,
-                            blue: 35 / 255,
-                          ),
-                          offset: Offset(0, 1),
-                          blurRadius: 2,
-                        ),
-                        BoxShadow(
-                          color: Color.from(
-                            alpha: 0.06,
-                            red: 26 / 255,
-                            green: 28 / 255,
-                            blue: 35 / 255,
-                          ),
-                          offset: Offset(0, 8),
-                          blurRadius: 24,
-                        ),
-                      ],
+                      boxShadow: [WorkspaceLayout.modalShadow],
                     ),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 36,
-                      vertical: 40,
-                    ),
+                    padding: WorkspaceLayout.loginPadding,
                     child: ListenableBuilder(
                       listenable: widget.controller,
                       builder: (context, _) => DefaultTextStyle(
@@ -157,7 +133,7 @@ class _LoginScreenState extends State<LoginScreen> {
             textAlign: TextAlign.center,
           ),
         ],
-        const SizedBox(height: 28),
+        const SizedBox(height: WorkspaceLayout.loginContentGap),
         FutureBuilder(
           future: _providers,
           builder: (context, snapshot) {
@@ -196,7 +172,30 @@ class _LoginScreenState extends State<LoginScreen> {
             );
           },
         ),
-        const SizedBox(height: 28),
+        const SizedBox(height: WorkspaceLayout.loginContentGap),
+        Row(
+          spacing: WorkspaceLayout.gap,
+          children: [
+            const Expanded(child: Divider(color: BrandColors.border)),
+            Text('próximamente', style: BrandTypography.caption.copyWith(color: BrandColors.mutedText)),
+            const Expanded(child: Divider(color: BrandColors.border)),
+          ],
+        ),
+        for (final label in ['Google', 'correo y contraseña']) ...[
+          const SizedBox(height: WorkspaceLayout.loginContentGap),
+          OutlinedButton(
+            style: OutlinedButton.styleFrom(
+              disabledForegroundColor: BrandColors.mutedText,
+              disabledBackgroundColor: BrandColors.cream,
+              shape: const RoundedRectangleBorder(borderRadius: WorkspaceLayout.actionRadius),
+              side: const BorderSide(color: BrandColors.border),
+              minimumSize: const Size(0, WorkspaceLayout.actionHeight),
+            ),
+            onPressed: null,
+            child: Text('Continuar con $label'),
+          ),
+        ],
+        const SizedBox(height: WorkspaceLayout.loginContentGap),
         Text(
           'El inicio de sesión es independiente del proveedor: hoy es GitHub, y a futuro se podrán sumar más sin cambiar tu acceso actual.',
           style: BrandTypography.caption.copyWith(color: BrandColors.mutedText),

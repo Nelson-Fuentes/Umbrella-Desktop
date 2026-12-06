@@ -16,7 +16,7 @@ class ProjectConfigDialog extends AlertDialog {
          backgroundColor: BrandColors.workspaceCardBackground,
          surfaceTintColor: Colors.transparent,
          shape: const RoundedRectangleBorder(
-           borderRadius: BorderRadius.all(Radius.circular(14)),
+           borderRadius: WorkspaceLayout.modalRadius,
            side: BorderSide(color: BrandColors.workspaceCardBorder),
          ),
        );

@@ -220,11 +220,47 @@ void main() {
 
       await tester.tap(entry('second', compact: false));
       await tester.pumpAndSettle();
+      expect(router.routerDelegate.currentConfiguration.uri.path, '/projects/overview');
+      expect(find.text('Abrir chat →'), findsOneWidget);
+      await tester.tap(find.widgetWithText(OutlinedButton, 'Configuración'));
+      await tester.pumpAndSettle();
       expect(find.byType(ProjectConfigScreen), findsOneWidget);
       expectSelection('second');
       expect(boards.scopes.last, 'second');
 
+      await tester.tap(find.text('Volver'));
+      await tester.pumpAndSettle();
+      expect(find.text('Abrir chat →'), findsOneWidget);
+      await tester.tap(find.text('Abrir chat →'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Volver'));
+      await tester.pumpAndSettle();
+      expect(find.text('Abrir chat →'), findsOneWidget);
+      router.go('/projects/chat');
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Volver'));
+      await tester.pumpAndSettle();
+      expect(find.text('Abrir chat →'), findsOneWidget);
+      await tester.tap(find.text('Abrir chat →'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Proyectos'));
+      await tester.pumpAndSettle();
+      expect(entry('first', compact: false), findsOneWidget);
+      await tester.tap(entry('first', compact: false));
+      await tester.pumpAndSettle();
+      expect(router.routerDelegate.currentConfiguration.uri.path, '/projects/overview');
+      expect(boards.scopes.last, 'first');
+      router.go('/projects/config');
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Volver'));
+      await tester.pumpAndSettle();
+      expect(find.text('Abrir chat →'), findsOneWidget);
+      router.go('/projects/config');
+      await tester.pumpAndSettle();
+
       await tester.tap(entry('first', compact: true));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(OutlinedButton, 'Configuración'));
       await tester.pumpAndSettle();
       expectSelection('first');
 
@@ -235,11 +271,13 @@ void main() {
       await tester.tap(configure);
       await tester.pumpAndSettle();
       expectSelection('second');
-      expect(router.routerDelegate.currentConfiguration.uri.path, '/projects/config');
+      expect(find.byType(ProjectConfigScreen), findsOneWidget);
 
       await tester.tap(find.byTooltip('Cambiar de proyecto'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('first').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(OutlinedButton, 'Configuración'));
       await tester.pumpAndSettle();
       expectSelection('first');
 

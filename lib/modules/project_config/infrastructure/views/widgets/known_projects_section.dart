@@ -14,6 +14,7 @@ class KnownProjectsSection extends StatelessWidget {
     required this.controller,
     required this.compact,
     required this.onSelect,
+    this.onConfigure,
     this.onRemoved,
     this.search = '',
   });
@@ -21,6 +22,7 @@ class KnownProjectsSection extends StatelessWidget {
   final ProjectConfigController controller;
   final bool compact;
   final ValueChanged<String> onSelect;
+  final ValueChanged<String>? onConfigure;
   final ValueChanged<bool>? onRemoved;
   final String search;
 
@@ -72,6 +74,7 @@ class KnownProjectsSection extends StatelessWidget {
                 active: controller.activeProjectId == project.id,
                 compact: compact,
                 onSelect: controller.busy ? null : () => onSelect(project.id),
+                onConfigure: controller.busy ? null : () => (onConfigure ?? onSelect)(project.id),
                 showRemove: onRemoved != null,
                 onRemove: controller.busy
                     ? null
@@ -115,6 +118,7 @@ class _KnownProjectTile extends StatelessWidget {
     required this.active,
     required this.compact,
     required this.onSelect,
+    required this.onConfigure,
     required this.showRemove,
     required this.onRemove,
   });
@@ -124,6 +128,7 @@ class _KnownProjectTile extends StatelessWidget {
   final bool active;
   final bool compact;
   final VoidCallback? onSelect;
+  final VoidCallback? onConfigure;
   final bool showRemove;
   final VoidCallback? onRemove;
 
@@ -168,7 +173,7 @@ class _KnownProjectTile extends StatelessWidget {
           children: [
             IconButton(
               tooltip: 'Configurar',
-              onPressed: onSelect,
+              onPressed: onConfigure,
               icon: const Icon(Icons.settings_outlined, size: 18),
             ),
             if (showRemove)
@@ -199,7 +204,7 @@ class _KnownProjectTile extends StatelessWidget {
       ProjectListCardAction(
         tooltip: 'Configurar',
         icon: Icons.settings_outlined,
-        onPressed: onSelect,
+        onPressed: onConfigure,
         filled: true,
       ),
     ],

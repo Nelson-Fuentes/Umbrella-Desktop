@@ -13,6 +13,8 @@ class ActiveProjectSidebarCard extends StatelessWidget {
     required this.onConfig,
     required this.configSelected,
     required this.onSelect,
+    this.onChat,
+    this.onOverview,
   });
 
   final ProjectConfigController controller;
@@ -20,6 +22,8 @@ class ActiveProjectSidebarCard extends StatelessWidget {
   final VoidCallback onConfig;
   final bool configSelected;
   final ValueChanged<String> onSelect;
+  final VoidCallback? onChat;
+  final VoidCallback? onOverview;
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
@@ -108,6 +112,13 @@ class ActiveProjectSidebarCard extends StatelessWidget {
               ),
             ),
           ),
+          if (onOverview != null && controller.activeProjectId != null)
+            ListTile(
+              dense: true,
+              leading: const Icon(Icons.dashboard_outlined, size: 18),
+              title: const Text('Vista general'),
+              onTap: onOverview,
+            ),
           Padding(
             padding: const EdgeInsets.only(left: 8),
             child: ListTile(
@@ -122,6 +133,16 @@ class ActiveProjectSidebarCard extends StatelessWidget {
               onTap: onConfig,
             ),
           ),
+          if (onChat != null && controller.activeProjectId != null)
+            Padding(
+              padding: const EdgeInsets.only(left: 8),
+              child: ListTile(
+                dense: true,
+                leading: const Icon(Icons.chat_bubble_outline, size: 18),
+                title: const Text('Abrir chat'),
+                onTap: onChat,
+              ),
+            ),
           TextButton.icon(
             onPressed: controller.busy || controller.readOnly ? null : onAdd,
             icon: const Icon(Icons.add, size: 18),

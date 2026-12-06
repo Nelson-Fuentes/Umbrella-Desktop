@@ -1,4 +1,3 @@
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../app/theme/tokens.dart';
@@ -185,14 +184,14 @@ class _ProjectsWorkspaceScreenState extends State<ProjectsWorkspaceScreen> {
               : null,
         ),
         child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
+          padding: WorkspaceLayout.mainPadding,
           child: Align(
             alignment: Alignment.topCenter,
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 980),
+              constraints: const BoxConstraints(maxWidth: WorkspaceLayout.maxWidth),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
-                spacing: 44,
+                spacing: WorkspaceLayout.sectionGap,
                 children: [
                   _buildHeader(),
                   if (_checkingProject)
@@ -231,39 +230,32 @@ class _ProjectsWorkspaceScreenState extends State<ProjectsWorkspaceScreen> {
     },
   );
 
-  Widget _buildHeader() => Column(
-    spacing: 14,
+  Widget _buildHeader() => DecoratedBox(
+    decoration: const BoxDecoration(
+      color: BrandColors.primary,
+      borderRadius: WorkspaceLayout.modalRadius,
+    ),
+    child: Padding(
+      padding: WorkspaceLayout.heroPadding,
+      child: Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    spacing: WorkspaceLayout.gap,
     children: [
-      SvgPicture.asset(
-        'assets/brand/isotipo.svg',
-        width: 44,
-        height: 48,
-        excludeFromSemantics: true,
-      ),
       Semantics(
         header: true,
         child: Text(
           'Proyectos',
-          textAlign: TextAlign.center,
-          style: BrandTypography.workspaceTitle.copyWith(fontSize: 28),
+          style: BrandTypography.workspaceTitle.copyWith(fontSize: 34, color: Colors.white),
         ),
       ),
-      ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 480),
-        child: Text(
-          'Busca tus proyectos Umbrella y los proyectos de GitHub pendientes de agregar.',
-          textAlign: TextAlign.center,
-          style: BrandTypography.body.copyWith(color: BrandColors.mutedText),
-        ),
+      Text(
+        'Tus proyectos Umbrella y los de GitHub pendientes de agregar.',
+        style: BrandTypography.body.copyWith(color: BrandColors.border),
       ),
-      ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 560),
-        child: _buildSearch(),
-      ),
+      _buildSearch(),
       Wrap(
-        alignment: WrapAlignment.center,
-        spacing: 10,
-        runSpacing: 10,
+        spacing: WorkspaceLayout.gap,
+        runSpacing: WorkspaceLayout.gap,
         children: [
           _ShortcutChip(
             label: 'Crear proyecto nuevo',
@@ -273,10 +265,13 @@ class _ProjectsWorkspaceScreenState extends State<ProjectsWorkspaceScreen> {
           _ShortcutChip(
             label: 'Ver pendientes de agregar',
             onPressed: _scrollToPending,
+            onHero: true,
           ),
         ],
       ),
     ],
+      ),
+    ),
   );
 
   Widget _buildSearch() => GestureDetector(
@@ -284,9 +279,8 @@ class _ProjectsWorkspaceScreenState extends State<ProjectsWorkspaceScreen> {
     onTap: _searchFocus.requestFocus,
     child: DecoratedBox(
       decoration: BoxDecoration(
-        color: BrandColors.workspaceSurface,
-        border: Border.all(color: BrandColors.border),
-        borderRadius: BorderRadius.circular(14),
+        color: Colors.white,
+        borderRadius: WorkspaceLayout.actionRadius,
       ),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
@@ -332,11 +326,13 @@ class _ShortcutChip extends StatelessWidget {
   const _ShortcutChip({
     required this.label,
     this.glyph,
+    this.onHero = false,
     required this.onPressed,
   });
 
   final String label;
   final WorkspaceGlyph? glyph;
+  final bool onHero;
   final VoidCallback onPressed;
 
   static bool _highlighted(Set<WidgetState> states) =>
@@ -347,13 +343,13 @@ class _ShortcutChip extends StatelessWidget {
   Widget build(BuildContext context) => OutlinedButton(
     onPressed: onPressed,
     style: ButtonStyle(
-      minimumSize: const WidgetStatePropertyAll(Size.zero),
+      minimumSize: const WidgetStatePropertyAll(Size(0, WorkspaceLayout.actionHeight)),
       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-      backgroundColor: const WidgetStatePropertyAll(Colors.white),
+      backgroundColor: WidgetStatePropertyAll(onHero ? Colors.transparent : BrandColors.cream),
       overlayColor: const WidgetStatePropertyAll(Colors.transparent),
       foregroundColor: WidgetStateProperty.resolveWith(
         (states) =>
-            _highlighted(states) ? BrandColors.primary : BrandColors.text,
+            onHero ? Colors.white : _highlighted(states) ? BrandColors.primary : BrandColors.text,
       ),
       side: WidgetStateProperty.resolveWith(
         (states) => BorderSide(
@@ -364,7 +360,7 @@ class _ShortcutChip extends StatelessWidget {
       ),
       shape: const WidgetStatePropertyAll(
         RoundedRectangleBorder(
-          borderRadius: BorderRadius.all(Radius.circular(10)),
+          borderRadius: WorkspaceLayout.actionRadius,
         ),
       ),
       padding: const WidgetStatePropertyAll(

@@ -1,0 +1,166 @@
+@Tags(['golden'])
+library;
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:umbrella_desktop/app/theme/app_theme.dart';
+import 'package:umbrella_desktop/modules/project_config/application/services/project_config_controller.dart';
+import 'package:umbrella_desktop/modules/project_config/domain/entities/known_project.dart';
+import 'package:umbrella_desktop/modules/project_config/domain/entities/project_configuration.dart';
+import 'package:umbrella_desktop/modules/project_config/domain/enums/schema_compatibility_status.dart';
+import 'package:umbrella_desktop/modules/project_config/infrastructure/views/project_config_screen.dart';
+import 'package:umbrella_desktop/modules/project_config/infrastructure/views/project_overview_screen.dart';
+import 'package:umbrella_desktop/modules/project_config/infrastructure/views/widgets/active_project_sidebar_card.dart';
+import 'package:umbrella_desktop/modules/workspace/infrastructure/views/widgets/sidebar.dart';
+import 'package:umbrella_desktop/modules/workspace/infrastructure/views/widgets/workspace_shell.dart';
+
+import '../helpers/fake_project_config_repository.dart';
+import 'golden_setup.dart';
+
+void main() {
+  setUpAll(loadBrandFonts);
+
+  testWidgets('vista general del proyecto en el tema claro', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(1440, 900);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final controller = ProjectConfigController(_ConfiguredProject());
+    await controller.load();
+    addTearDown(controller.dispose);
+    var opened = false;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: appTheme,
+        home: ProjectOverviewScreen(
+          key: goldenWindowKey,
+          controller: controller,
+          data: Future<OverviewData>.value((
+            agents: const <OverviewRow>[
+              (title: 'Claude Code', detail: 'Disponible', open: null),
+              (title: 'Codex', detail: 'Disponible', open: null),
+              (title: 'Antigravity', detail: 'No instalado', open: null),
+            ],
+            usage: const <OverviewLimit>[
+              (label: '5 horas', percent: 38.0),
+              (label: 'Semanal', percent: 81.0),
+            ],
+            sessions: <OverviewRow>[
+              (
+                title: 'Plan del chat de agentes',
+                detail: 'Codex',
+                open: () => opened = true,
+              ),
+            ],
+          )),
+          onProjects: () {},
+          onConfigure: () {},
+          onChat: () {},
+          onNewSession: () {},
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await expectLater(
+      find.byKey(goldenWindowKey),
+      matchesGoldenFile('project_overview_claro.png'),
+    );
+    await tester.tap(find.text('Plan del chat de agentes'));
+    expect(opened, isTrue);
+  });
+
+  testWidgets('configuración mantiene las pestañas en el tema claro', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(1440, 900);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final controller = ProjectConfigController(_ConfiguredProject());
+    await controller.load();
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(
+      RepaintBoundary(
+        key: goldenWindowKey,
+        child: MaterialApp(
+          debugShowCheckedModeBanner: false,
+          theme: appTheme,
+          home: SidebarProjectNavigation(
+            onHome: () {},
+            activeProject: ActiveProjectSidebarCard(
+              controller: controller,
+              onAdd: () {},
+              onConfig: () {},
+              configSelected: true,
+              onSelect: (_) {},
+              onChat: () {},
+              onOverview: () {},
+            ),
+            child: WorkspaceShell(
+              sidebar: Sidebar(
+                groups: const [],
+                loading: false,
+                footer: const SizedBox.shrink(),
+                onProjects: () {},
+              ),
+              child: ProjectConfigScreen(
+                controller: controller,
+                owner: 'umbrella-projects',
+                onProjectAdded: () {},
+                onCancelSetup: () {},
+              onBack: () {},
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await expectLater(
+      find.byKey(goldenWindowKey),
+      matchesGoldenFile('project_configuration_claro.png'),
+    );
+    await tester.tap(find.text('Submódulos'));
+    await tester.pumpAndSettle();
+    expect(find.text('Umbrella-Core'), findsOneWidget);
+  });
+}
+
+class _ConfiguredProject extends FakeProjectConfigRepository {
+  @override
+  Future<KnownProjects> listKnownProjects() async => (
+    projects: const [
+      KnownProject(
+        id: 'project',
+        owner: 'umbrella-projects',
+        name: 'Umbrella-Specification',
+      ),
+    ],
+    activeProjectId: 'project',
+  );
+
+  @override
+  Future<LoadedProjectConfiguration> loadProjectConfiguration(
+    String id,
+  ) async => (
+    configuration: const ProjectConfiguration(
+      schemaVersion: 2,
+      specsRepository: RepositoryRef(
+        'umbrella-projects',
+        'Umbrella-Specification',
+        isPrivate: true,
+      ),
+      vaultRepository: RepositoryRef(
+        'umbrella-projects',
+        'Umbrella-Vault',
+        isPrivate: true,
+      ),
+      submodules: [
+        (name: 'Umbrella-Core', path: 'Umbrella-Core', url: null),
+        (name: 'Umbrella-Desktop', path: 'Umbrella-Desktop', url: null),
+      ],
+    ),
+    compatibility: SchemaCompatibilityStatus.upToDate,
+    currentSchemaVersion: 2,
+  );
+}

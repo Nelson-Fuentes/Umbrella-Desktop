@@ -61,7 +61,7 @@ void main() {
   ) async {
     await showScreen(tester, _Repository());
     final heading = find.text('Configuración del proyecto');
-    expect(tester.getTopLeft(heading).dx, 50);
+    expect(tester.getTopLeft(heading).dx, WorkspaceLayout.mainPadding.left);
     expect(
       tester.widget<Text>(heading).style,
       BrandTypography.workspaceTitle.copyWith(fontSize: 28),
@@ -77,7 +77,7 @@ void main() {
       card.shape,
       const RoundedRectangleBorder(
         side: BorderSide(color: BrandColors.workspaceCardBorder),
-        borderRadius: BorderRadius.all(Radius.circular(14)),
+        borderRadius: WorkspaceLayout.paneRadius,
       ),
     );
     final context = tester.element(find.byType(OutlinedButton).first);
@@ -86,7 +86,7 @@ void main() {
     expect(
       shape,
       const RoundedRectangleBorder(
-        borderRadius: BorderRadius.all(Radius.circular(10)),
+        borderRadius: WorkspaceLayout.actionRadius,
       ),
     );
   });

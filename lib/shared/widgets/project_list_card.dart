@@ -23,7 +23,7 @@ class ProjectListCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final radius = BorderRadius.circular(14);
+    const radius = WorkspaceLayout.paneRadius;
     final summary = Row(
       spacing: 12,
       children: [
@@ -74,7 +74,7 @@ class ProjectListCard extends StatelessWidget {
       children: actions,
     );
     final content = Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
+      padding: WorkspaceLayout.listPadding,
       child: LayoutBuilder(
         builder: (_, constraints) {
           final actionsWidth =

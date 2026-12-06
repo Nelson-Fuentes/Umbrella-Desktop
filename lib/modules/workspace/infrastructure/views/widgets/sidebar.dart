@@ -51,11 +51,10 @@ class Sidebar extends StatelessWidget {
     final navigation = SidebarProjectNavigation.of(context);
     return DecoratedBox(
       decoration: const BoxDecoration(
-        color: BrandColors.workspaceSurface,
-        border: Border(right: _border),
+        color: Colors.white,
       ),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 14),
+        padding: ChatLayout.sidebarPadding,
         child: Material(
           type: MaterialType.transparency,
           child: Column(

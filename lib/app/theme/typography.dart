@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'tokens.dart';
 
 abstract final class BrandTypography {
+  static const monospace = 'Liberation Mono';
   // The bundled families are variable fonts. Select wght explicitly rather
   // than relying on weight matching against multiple copies of the same file.
   static const lockup = TextStyle(
@@ -63,4 +64,27 @@ abstract final class BrandTypography {
     height: kTextHeightNone,
     color: color,
   );
+}
+
+abstract final class ChatTypography {
+  static final transcript = BrandTypography.body.copyWith(height: 1.65);
+  static final input = BrandTypography.body;
+  static final caption = BrandTypography.workspaceLabel(12);
+  static final chip = BrandTypography.workspaceLabel(12, weight: 500);
+  static final navigation = BrandTypography.workspaceLabel(13);
+  static final emphasized = BrandTypography.workspaceLabel(13, weight: 600);
+  static final header = BrandTypography.workspaceLabel(13.5, weight: 600);
+  static final button = BrandTypography.workspaceLabel(13.5, weight: 600);
+  static final section = BrandTypography.workspaceLabel(
+    11,
+    weight: 600,
+  ).copyWith(letterSpacing: .5);
+  static final wordmark = BrandTypography.lockup.copyWith(fontSize: 16);
+  static final emptyTitle = BrandTypography.workspaceTitle;
+  static final noticeTitle = BrandTypography.loginTitle.copyWith(fontSize: 16);
+  static final dialogTitle = BrandTypography.loginTitle.copyWith(fontSize: 20);
+  static final percentage = BrandTypography.loginTitle.copyWith(fontSize: 22);
+  static final noticeBody = BrandTypography.body.copyWith(height: 1.55);
+  static final badge = BrandTypography.lockup.copyWith(fontSize: 11);
+  static final avatar = BrandTypography.workspaceLabel(12, weight: 700);
 }
