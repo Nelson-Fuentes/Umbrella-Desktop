@@ -10,7 +10,6 @@ class WorkspaceShell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: BrandColors.cream,
     body: Padding(
       padding: WorkspaceLayout.inset,
       child: LayoutBuilder(
@@ -23,27 +22,27 @@ class WorkspaceShell extends StatelessWidget {
                 220.0,
                 ChatLayout.sidebarWidth,
               ),
-              child: _pane(sidebar),
+              child: _pane(context, sidebar),
             ),
-            Expanded(child: _pane(child)),
+            Expanded(child: _pane(context, child)),
           ],
         ),
       ),
     ),
   );
 
-  Widget _pane(Widget content) => DecoratedBox(
+  Widget _pane(BuildContext context, Widget content) => DecoratedBox(
     decoration: BoxDecoration(
-      color: Colors.white,
+      color: context.brand.surface,
       borderRadius: WorkspaceLayout.paneRadius,
       boxShadow: [WorkspaceLayout.paneShadow],
     ),
     child: Material(
-      color: Colors.white,
+      color: context.brand.surface,
       clipBehavior: Clip.antiAlias,
-      shape: const RoundedRectangleBorder(
+      shape: RoundedRectangleBorder(
         borderRadius: WorkspaceLayout.paneRadius,
-        side: BorderSide(color: BrandColors.border),
+        side: BorderSide(color: context.brand.outline),
       ),
       child: content,
     ),

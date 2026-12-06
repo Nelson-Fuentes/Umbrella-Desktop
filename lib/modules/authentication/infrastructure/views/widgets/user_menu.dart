@@ -1,3 +1,4 @@
+import '../../../../../shared/widgets/icon_action.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -60,7 +61,7 @@ class _UserMenuState extends State<UserMenu> {
                 overflow: TextOverflow.ellipsis,
                 style: BrandTypography.providerButton.copyWith(
                   fontSize: 13,
-                  color: BrandColors.text,
+                  color: context.brand.onSurface,
                   height: 1.15,
                 ),
               ),
@@ -75,7 +76,7 @@ class _UserMenuState extends State<UserMenu> {
                           overflow: TextOverflow.ellipsis,
                           style: BrandTypography.body.copyWith(
                             fontSize: 11,
-                            color: BrandColors.mutedText,
+                            color: context.brand.onSurfaceVariant,
                             height: 1.15,
                           ),
                         );
@@ -84,19 +85,18 @@ class _UserMenuState extends State<UserMenu> {
             ],
           ),
         ),
-        IconButton(
-          tooltip: 'Cerrar sesión',
-          constraints: const BoxConstraints(minWidth: 26, minHeight: 26),
-          padding: EdgeInsets.zero,
-          icon: SvgPicture.string(
+        IconAction.custom(
+          label: 'Cerrar sesión',
+          compact: true,
+          glyph: SvgPicture.string(
             '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">'
             '<path d="m9 6 6 6-6 6" fill="none" stroke="#000" '
-            'stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>'
+            'stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>'
             '</svg>',
             width: 16,
             height: 16,
-            colorFilter: const ColorFilter.mode(
-              BrandColors.mutedText,
+            colorFilter: ColorFilter.mode(
+              context.brand.onSurfaceVariant,
               BlendMode.srcIn,
             ),
             excludeFromSemantics: true,

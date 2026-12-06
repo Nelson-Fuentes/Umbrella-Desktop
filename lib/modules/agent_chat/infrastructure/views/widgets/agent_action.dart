@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../../app/theme/tokens.dart';
 import '../../../../../app/theme/typography.dart';
+import '../../../../../shared/widgets/icon_action.dart';
 import '../../../application/chat_views.dart';
 
 class AgentActionRow extends StatelessWidget {
@@ -44,7 +45,7 @@ class AgentActionRow extends StatelessWidget {
                 Icon(
                   icon,
                   size: ChatLayout.iconSize,
-                  color: warning ? colors.accent : colors.button,
+                  color: warning ? colors.danger : colors.button,
                 ),
                 Expanded(
                   child: Text(
@@ -68,9 +69,14 @@ class AgentActionRow extends StatelessWidget {
                         color: colors.muted,
                       ),
                     )
-                  : TextButton(
+                  : IconAction(
+                      label: expanded ? 'Ocultar cambios' : 'Ver cambios',
+                      icon: expanded
+                          ? Icons.visibility_off_outlined
+                          : Icons.difference_outlined,
+                      compact: true,
+                      foreground: colors.ink,
                       onPressed: onToggleDiff,
-                      child: Text(expanded ? 'Ocultar cambios' : 'Ver cambios'),
                     ),
           ],
         ),
@@ -114,14 +120,11 @@ class AgentDiff extends StatelessWidget {
                     ),
                   ),
                 ),
-                IconButton(
-                  tooltip: 'Cerrar cambios',
+                IconAction(
+                  compact: true,
+                  label: 'Cerrar cambios',
                   onPressed: onClose,
-                  icon: Icon(
-                    Icons.close,
-                    color: colors.muted,
-                    size: ChatLayout.iconSize,
-                  ),
+                  icon: Icons.close,
                 ),
               ],
             ),

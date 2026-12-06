@@ -8,6 +8,7 @@ import 'package:xterm/xterm.dart';
 
 import '../../../../app/theme/tokens.dart';
 import '../../../../app/theme/typography.dart';
+import '../../../../shared/widgets/icon_action.dart';
 import '../../../../src/rust/api/terminal.dart' as native;
 
 class TerminalPacket {
@@ -273,13 +274,16 @@ class _TerminalPanelState extends State<TerminalPanel> {
                 ),
               ),
               actions: [
-                TextButton(
+                IconAction(
+                  label: 'Cancelar',
+                  icon: Icons.close,
                   onPressed: () => Navigator.pop(context, false),
-                  child: const Text('Cancelar'),
                 ),
-                FilledButton(
+                IconAction(
+                  label: 'Ejecutar',
+                  icon: Icons.play_arrow,
+                  filled: true,
                   onPressed: () => Navigator.pop(context, true),
-                  child: const Text('Ejecutar'),
                 ),
               ],
             ),
@@ -292,7 +296,10 @@ class _TerminalPanelState extends State<TerminalPanel> {
       // Clear any typed input on idle POSIX shells, then paste and run Enter (FR-043).
       Future<void> run() async {
         if (canClearLine) {
-          await widget.transport.write(packet, Uint8List.fromList([0x05, 0x15]));
+          await widget.transport.write(
+            packet,
+            Uint8List.fromList([0x05, 0x15]),
+          );
         }
         await widget.transport.paste(
           packet,
@@ -353,7 +360,7 @@ class _TerminalPanelState extends State<TerminalPanel> {
 
   @override
   Widget build(BuildContext context) => ColoredBox(
-    color: BrandColors.text,
+    color: context.brand.surface,
     child: Column(
       children: [
         Padding(
@@ -373,20 +380,17 @@ class _TerminalPanelState extends State<TerminalPanel> {
                             TextButton(
                               onPressed: () => setState(() => _active = tab),
                               style: TextButton.styleFrom(
-                                foregroundColor: BrandColors.cream,
+                                foregroundColor: context.brand.onSurface,
                                 backgroundColor: identical(tab, _active)
-                                    ? BrandColors.primary
+                                    ? context.brand.primaryContainer
                                     : null,
                               ),
                               child: Text(tab.title),
                             ),
-                            IconButton(
-                              tooltip: 'Cerrar ${tab.title}',
-                              icon: const Icon(
-                                Icons.close,
-                                color: BrandColors.disabledText,
-                                size: ChatLayout.iconSize,
-                              ),
+                            IconAction(
+                              compact: true,
+                              label: 'Cerrar ${tab.title}',
+                              icon: Icons.close,
                               onPressed: () => _close(tab),
                             ),
                           ],
@@ -395,22 +399,20 @@ class _TerminalPanelState extends State<TerminalPanel> {
                   ),
                 ),
               ),
-              IconButton(
-                tooltip: 'Nueva terminal',
+              IconAction(
+                compact: true,
+                label: 'Nueva terminal',
                 onPressed: _newTab,
-                icon: const Icon(Icons.add, color: BrandColors.cream),
+                icon: Icons.add,
               ),
             ],
           ),
         ),
-        const Divider(height: ChatLayout.lineWidth, color: BrandColors.primary),
+        Divider(height: ChatLayout.lineWidth, color: context.brand.outline),
         if (_error case final error?)
           Padding(
             padding: ChatLayout.navPadding,
-            child: Text(
-              error,
-              style: const TextStyle(color: BrandColors.cream),
-            ),
+            child: Text(error, style: TextStyle(color: context.brand.error)),
           ),
         Expanded(
           child: _tabs.isEmpty
@@ -423,7 +425,7 @@ class _TerminalPanelState extends State<TerminalPanel> {
                         tab.terminal,
                         key: ObjectKey(tab),
                         focusNode: tab.focus,
-                        theme: _terminalTheme,
+                        theme: _terminalTheme(context.brand),
                         textStyle: const TerminalStyle(
                           fontFamily: BrandTypography.monospace,
                         ),
@@ -436,12 +438,11 @@ class _TerminalPanelState extends State<TerminalPanel> {
           padding: ChatLayout.navPadding,
           child: Align(
             alignment: Alignment.centerLeft,
-            child: OutlinedButton(
+            child: IconAction(
+              label: 'Adjuntar salida',
+              icon: Icons.attach_file,
+              compact: true,
               onPressed: _active == null ? null : _attachOutput,
-              style: OutlinedButton.styleFrom(
-                foregroundColor: BrandColors.cream,
-              ),
-              child: const Text('Adjuntar salida'),
             ),
           ),
         ),
@@ -464,28 +465,44 @@ class _TerminalSink implements StringSink {
   void writeln([Object? value = '']) => write('$value\n');
 }
 
-const _terminalTheme = TerminalTheme(
-  cursor: BrandColors.accent,
-  selection: BrandColors.primary,
-  foreground: BrandColors.cream,
-  background: BrandColors.text,
-  black: BrandColors.text,
-  white: BrandColors.cream,
-  red: BrandColors.accent,
-  green: BrandColors.cream,
-  yellow: BrandColors.disabledText,
-  blue: BrandColors.primaryHover,
-  magenta: BrandColors.accent,
-  cyan: BrandColors.border,
-  brightBlack: BrandColors.mutedText,
-  brightRed: BrandColors.accent,
-  brightGreen: BrandColors.cream,
-  brightYellow: BrandColors.disabledText,
-  brightBlue: BrandColors.primaryHover,
-  brightMagenta: BrandColors.accent,
-  brightCyan: BrandColors.border,
-  brightWhite: Colors.white,
-  searchHitBackground: BrandColors.primary,
-  searchHitBackgroundCurrent: BrandColors.primaryHover,
-  searchHitForeground: Colors.white,
+TerminalTheme _terminalTheme(ColorScheme colors) => TerminalTheme(
+  cursor: colors.onSurface,
+  selection: colors.primaryContainer,
+  foreground: colors.onSurface,
+  background: colors.surface,
+  black: BrandColors.darkShell,
+  white: BrandColors.darkText,
+  red: colors.error,
+  green: colors.brightness == Brightness.dark
+      ? const Color(0xFF9ACA9B)
+      : const Color(0xFF275E38),
+  yellow: colors.brightness == Brightness.dark
+      ? const Color(0xFFF0D281)
+      : const Color(0xFF72540C),
+  blue: colors.secondary,
+  magenta: colors.brightness == Brightness.dark
+      ? const Color(0xFFE8B8EF)
+      : const Color(0xFF77407F),
+  cyan: colors.brightness == Brightness.dark
+      ? const Color(0xFFA4D9E2)
+      : const Color(0xFF276471),
+  brightBlack: colors.onSurfaceVariant,
+  brightRed: colors.error,
+  brightGreen: colors.brightness == Brightness.dark
+      ? const Color(0xFFB6E7B7)
+      : const Color(0xFF376D45),
+  brightYellow: colors.brightness == Brightness.dark
+      ? const Color(0xFFFFE19A)
+      : const Color(0xFF85640E),
+  brightBlue: colors.secondary,
+  brightMagenta: colors.brightness == Brightness.dark
+      ? const Color(0xFFF8C8FF)
+      : const Color(0xFF914B9A),
+  brightCyan: colors.brightness == Brightness.dark
+      ? const Color(0xFFC4F0F7)
+      : const Color(0xFF35747C),
+  brightWhite: BrandColors.paper,
+  searchHitBackground: colors.primary,
+  searchHitBackgroundCurrent: colors.secondary,
+  searchHitForeground: colors.onPrimary,
 );

@@ -19,9 +19,22 @@ import 'package:mermaid_flutter/mermaid_flutter.dart';
 
 import '../../../../../app/theme/tokens.dart';
 import '../../../../../app/theme/typography.dart';
+import '../../../../../shared/widgets/icon_action.dart';
+import 'chat_code.dart';
 
 class ChatDiagram extends StatefulWidget {
-  const ChatDiagram({super.key, required this.source, required this.colors});
+  const ChatDiagram({
+    super.key,
+    required this.source,
+    required this.colors,
+    this.label = 'Mermaid',
+    this.code,
+    this.fallback,
+  });
+
+  final String label;
+  final String? code;
+  final Widget? fallback;
 
   final String source;
   final ChatColors colors;
@@ -105,6 +118,7 @@ class _ChatDiagramState extends State<ChatDiagram> {
   @override
   Widget build(BuildContext context) {
     final canDraw = _scene != null || _repositoryGraph != null;
+    if (!canDraw && widget.fallback != null) return widget.fallback!;
     final colors = widget.colors;
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -122,25 +136,34 @@ class _ChatDiagramState extends State<ChatDiagram> {
               spacing: ChatLayout.tightGap,
               children: [
                 Text(
-                  'Mermaid',
+                  widget.label,
                   style: ChatTypography.caption.copyWith(color: colors.muted),
                 ),
                 if (canDraw)
-                  TextButton(
+                  IconAction(
+                    label: _showCode ? 'Ver diagrama' : 'Ver código',
+                    icon: _showCode ? Icons.account_tree_outlined : Icons.code,
+                    compact: true,
+                    foreground: colors.ink,
                     onPressed: () => setState(() => _showCode = !_showCode),
-                    child: Text(_showCode ? 'Ver diagrama' : 'Ver código'),
                   ),
-                TextButton(
+                IconAction(
+                  label: 'Copiar',
+                  icon: Icons.copy,
+                  compact: true,
+                  foreground: colors.ink,
                   onPressed: () => unawaited(
-                    Clipboard.setData(ClipboardData(text: widget.source)),
+                    Clipboard.setData(
+                      ClipboardData(text: widget.code ?? widget.source),
+                    ),
                   ),
-                  child: const Text('Copiar'),
                 ),
                 if (canDraw && !_showCode)
-                  IconButton(
-                    tooltip: 'Ver diagrama a pantalla completa',
+                  IconAction(
+                    compact: true,
+                    label: 'Ver diagrama a pantalla completa',
                     onPressed: _fullScreen,
-                    icon: const Icon(Icons.fullscreen),
+                    icon: Icons.fullscreen,
                   ),
               ],
             ),
@@ -153,12 +176,10 @@ class _ChatDiagramState extends State<ChatDiagram> {
                   'No se pudo dibujar este diagrama Mermaid.',
                   style: ChatTypography.caption.copyWith(color: colors.muted),
                 ),
-              SelectableText(
-                widget.source,
-                style: ChatTypography.caption.copyWith(
-                  fontFamily: BrandTypography.monospace,
-                  color: colors.ink,
-                ),
+              ChatCode(
+                source: widget.code ?? widget.source,
+                language: widget.label.toLowerCase(),
+                colors: colors,
               ),
             ],
           ],
@@ -186,12 +207,13 @@ class _ChatDiagramState extends State<ChatDiagram> {
               backgroundColor: widget.colors.background,
               appBar: AppBar(
                 automaticallyImplyLeading: false,
-                title: const Text('Diagrama Mermaid'),
+                title: Text('Diagrama ${widget.label}'),
                 actions: [
-                  IconButton(
-                    tooltip: 'Cerrar pantalla completa',
+                  IconAction(
+                    compact: true,
+                    label: 'Cerrar pantalla completa',
                     onPressed: () => Navigator.pop(context),
-                    icon: const Icon(Icons.close),
+                    icon: Icons.close,
                   ),
                 ],
               ),
@@ -373,27 +395,30 @@ class _DiagramViewportState extends State<_DiagramViewport> {
           Wrap(
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              IconButton(
-                tooltip: 'Alejar diagrama',
+              IconAction(
+                compact: true,
+                label: 'Alejar diagrama',
                 onPressed: _zoom <= _minZoom
                     ? null
                     : () => _zoomBy(1 / DiagramLayout.zoomStep),
-                icon: const Icon(Icons.zoom_out),
+                icon: Icons.zoom_out,
               ),
-              IconButton(
-                tooltip: 'Ajustar diagrama',
+              IconAction(
+                compact: true,
+                label: 'Ajustar diagrama',
                 onPressed: () => setState(() {
                   _zoom = 1;
                   _offset = Offset.zero;
                 }),
-                icon: const Icon(Icons.fit_screen_outlined),
+                icon: Icons.fit_screen_outlined,
               ),
-              IconButton(
-                tooltip: 'Acercar diagrama',
+              IconAction(
+                compact: true,
+                label: 'Acercar diagrama',
                 onPressed: _zoom >= DiagramLayout.maxZoom
                     ? null
                     : () => _zoomBy(DiagramLayout.zoomStep),
-                icon: const Icon(Icons.zoom_in),
+                icon: Icons.zoom_in,
               ),
               if (widget.expanded)
                 Text(

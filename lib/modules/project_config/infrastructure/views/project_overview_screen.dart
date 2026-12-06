@@ -3,10 +3,17 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../app/theme/tokens.dart';
 import '../../../../app/theme/typography.dart';
+import '../../../../shared/widgets/icon_action.dart';
 import '../../application/services/project_config_controller.dart';
 
 typedef OverviewRow = ({String title, String detail, VoidCallback? open});
-typedef OverviewLimit = ({String label, double? percent});
+typedef OverviewLimit = ({
+  String agent,
+  String group,
+  String label,
+  double? percent,
+  int? resetAt,
+});
 typedef OverviewData = ({
   List<OverviewRow> agents,
   List<OverviewLimit> usage,
@@ -33,7 +40,6 @@ class ProjectOverviewScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: BrandColors.cream,
     body: Padding(
       padding: ChatLayout.shellPadding,
       child: LayoutBuilder(
@@ -46,6 +52,7 @@ class ProjectOverviewScreen extends StatelessWidget {
               SizedBox(
                 width: ChatLayout.sidebarWidth,
                 child: _card(
+                  context,
                   Padding(
                     padding: ChatLayout.sidebarPadding,
                     child: Column(
@@ -57,33 +64,33 @@ class ProjectOverviewScreen extends StatelessWidget {
                             spacing: ChatLayout.gap,
                             children: [
                               SvgPicture.asset(
-                                ChatColors.light.logo,
+                                context.palette.logo,
                                 height: 24,
                               ),
                               Text(
                                 'Umbrella',
                                 style: BrandTypography.loginTitle.copyWith(
                                   fontSize: 16,
-                                  color: BrandColors.text,
+                                  color: context.brand.onSurface,
                                 ),
                               ),
                             ],
                           ),
                         ),
-                        _nav('Inicio', onProjects),
-                        _nav('Proyectos', onProjects),
+                        _nav(context, 'Inicio', onProjects),
+                        _nav(context, 'Proyectos', onProjects),
                         Padding(
                           padding: ChatLayout.groupPadding,
                           child: Text(
                             'PROYECTO ACTIVO',
                             style: BrandTypography.caption.copyWith(
-                              color: ChatColors.light.muted,
+                              color: context.brand.onSurfaceVariant,
                             ),
                           ),
                         ),
-                        _nav('Vista general', null, selected: true),
-                        _nav('Chat', onChat),
-                        _nav('Configuración', onConfigure),
+                        _nav(context, 'Vista general', null, selected: true),
+                        _nav(context, 'Chat', onChat),
+                        _nav(context, 'Configuración', onConfigure),
                       ],
                     ),
                   ),
@@ -91,6 +98,7 @@ class ProjectOverviewScreen extends StatelessWidget {
               ),
             Expanded(
               child: _card(
+                context,
                 SingleChildScrollView(
                   padding: OverviewLayout.pagePadding,
                   child: Center(
@@ -103,7 +111,7 @@ class ProjectOverviewScreen extends StatelessWidget {
                         builder: (context, _) => FutureBuilder(
                           future: data,
                           builder: (context, snapshot) =>
-                              _content(snapshot.data),
+                              _content(context, snapshot.data),
                         ),
                       ),
                     ),
@@ -117,19 +125,23 @@ class ProjectOverviewScreen extends StatelessWidget {
     ),
   );
 
-  Widget _nav(String label, VoidCallback? onPressed, {bool selected = false}) =>
-      TextButton(
-        style: TextButton.styleFrom(
-          alignment: Alignment.centerLeft,
-          foregroundColor: BrandColors.text,
-          disabledForegroundColor: BrandColors.text,
-          backgroundColor: selected ? ChatColors.light.selected : null,
-        ),
-        onPressed: onPressed,
-        child: Text(label),
-      );
+  Widget _nav(
+    BuildContext context,
+    String label,
+    VoidCallback? onPressed, {
+    bool selected = false,
+  }) => TextButton(
+    style: TextButton.styleFrom(
+      alignment: Alignment.centerLeft,
+      foregroundColor: context.brand.onSurface,
+      disabledForegroundColor: context.brand.onSurface,
+      backgroundColor: selected ? context.brand.primaryContainer : null,
+    ),
+    onPressed: onPressed,
+    child: Text(label),
+  );
 
-  Widget _content(OverviewData? data) {
+  Widget _content(BuildContext context, OverviewData? data) {
     final project = controller.activeProject;
     final configuration = controller.configuration;
     if (project == null) {
@@ -140,7 +152,11 @@ class ProjectOverviewScreen extends StatelessWidget {
                 ? 'Cargando proyecto…'
                 : 'Sin proyecto activo',
           ),
-          TextButton(onPressed: onProjects, child: const Text('Proyectos')),
+          IconAction(
+            label: 'Proyectos',
+            icon: Icons.folder_outlined,
+            onPressed: onProjects,
+          ),
         ],
       );
     }
@@ -150,7 +166,8 @@ class ProjectOverviewScreen extends StatelessWidget {
       children: [
         DecoratedBox(
           decoration: BoxDecoration(
-            color: BrandColors.primary,
+            color: context.brand.surface,
+            border: Border.all(color: context.brand.outline),
             borderRadius: BorderRadius.circular(OverviewLayout.heroRadius),
           ),
           child: Padding(
@@ -171,13 +188,13 @@ class ProjectOverviewScreen extends StatelessWidget {
                           ? ' · PRIVADO'
                           : ' · PÚBLICO'}',
                       style: BrandTypography.caption.copyWith(
-                        color: BrandColors.border,
+                        color: context.brand.onSurfaceVariant,
                       ),
                     ),
                     Text(
                       project.name,
                       style: BrandTypography.loginTitle.copyWith(
-                        color: Colors.white,
+                        color: context.brand.onSurface,
                         fontSize: OverviewLayout.titleSize,
                       ),
                     ),
@@ -187,21 +204,16 @@ class ProjectOverviewScreen extends StatelessWidget {
                   spacing: ChatLayout.gap,
                   runSpacing: ChatLayout.gap,
                   children: [
-                    OutlinedButton(
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: Colors.white,
-                        side: const BorderSide(color: BrandColors.border),
-                      ),
+                    IconAction(
+                      label: 'Configuración',
+                      icon: Icons.settings_outlined,
                       onPressed: onConfigure,
-                      child: const Text('Configuración'),
                     ),
-                    FilledButton(
-                      style: FilledButton.styleFrom(
-                        foregroundColor: BrandColors.text,
-                        backgroundColor: BrandColors.cream,
-                      ),
+                    IconAction(
+                      label: 'Abrir chat →',
+                      icon: Icons.chat_bubble_outline,
+                      foreground: context.brand.onSurface,
                       onPressed: onChat,
-                      child: const Text('Abrir chat →'),
                     ),
                   ],
                 ),
@@ -226,50 +238,34 @@ class ProjectOverviewScreen extends StatelessWidget {
               children: [
                 SizedBox(
                   width: width,
-                  child: _section('Repositorios', [
-                    _row('Especificaciones', 'Vinculado'),
+                  child: _section(context, 'Repositorios', [
+                    _row(context, 'Especificaciones', 'Vinculado'),
                     _row(
-                      'Vault',
+                      context,
+                      'Base de conocimiento',
                       configuration?.vaultRepository != null
                           ? 'Vinculado'
                           : 'No disponible',
                     ),
                     for (final module in configuration?.submodules ?? [])
-                      _row(module.name, 'Submódulo'),
+                      _row(context, module.name, 'Submódulo'),
                   ]),
                 ),
                 SizedBox(
                   width: width,
-                  child: _section('Agentes', [
+                  child: _section(context, 'Agentes', [
                     if (data == null || data.agents.isEmpty)
                       const Text('No disponible'),
                     for (final row in data?.agents ?? [])
-                      _row(row.title, row.detail),
+                      _row(context, row.title, row.detail),
                   ]),
                 ),
                 SizedBox(
                   width: width,
-                  child: _section('Uso de Codex', [
+                  child: _section(context, 'Uso de agentes', [
                     if (data == null || data.usage.isEmpty)
                       const Text('No disponible'),
-                    for (final limit in data?.usage ?? []) ...[
-                      _row(
-                        limit.label,
-                        limit.percent == null
-                            ? 'No disponible'
-                            : '${limit.percent!.round()} %',
-                      ),
-                      if (limit.percent case final percent?)
-                        LinearProgressIndicator(
-                          minHeight: ChatLayout.usageBarHeight,
-                          value: (percent / 100).clamp(0, 1),
-                          color: percent >= 80
-                              ? BrandColors.accent
-                              : BrandColors.primaryHover,
-                          backgroundColor: ChatColors.light.selected,
-                          borderRadius: ChatLayout.overlayRadius,
-                        ),
-                    ],
+                    ..._usageWidgets(context, data?.usage ?? const []),
                   ]),
                 ),
               ],
@@ -277,53 +273,63 @@ class ProjectOverviewScreen extends StatelessWidget {
           },
         ),
         _section(
+          context,
           'Sesiones recientes',
           [
             if (data == null || data.sessions.isEmpty)
               Text(data == null ? 'No disponible' : 'Aún no hay sesiones'),
             for (final row in data?.sessions ?? [])
-              InkWell(onTap: row.open, child: _row(row.title, row.detail)),
+              InkWell(
+                onTap: row.open,
+                child: _row(context, row.title, row.detail),
+              ),
           ],
-          action: TextButton(
+          action: OutlinedButton.icon(
+            label: const Text('Nueva sesión'),
+            icon: const Icon(Icons.add, size: 18),
             onPressed: onNewSession,
-            child: const Text('+ Nueva sesión'),
           ),
         ),
       ],
     );
   }
 
-  Widget _section(String title, List<Widget> children, {Widget? action}) =>
-      _card(
-        Padding(
-          padding: OverviewLayout.sectionPadding,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+  Widget _section(
+    BuildContext context,
+    String title,
+    List<Widget> children, {
+    Widget? action,
+  }) => _card(
+    context,
+    Padding(
+      padding: OverviewLayout.sectionPadding,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
             children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      title,
-                      style: BrandTypography.loginTitle.copyWith(
-                        fontSize: 16,
-                        color: BrandColors.text,
-                      ),
-                    ),
+              Expanded(
+                child: Text(
+                  title,
+                  style: BrandTypography.loginTitle.copyWith(
+                    fontSize: 16,
+                    color: context.brand.onSurface,
                   ),
-                  ?action,
-                ],
+                ),
               ),
-              ...children,
+              ?action,
             ],
           ),
-        ),
-      );
+          ...children,
+        ],
+      ),
+    ),
+  );
 
-  Widget _row(String label, String detail) => Container(
+  Widget _row(BuildContext context, String label, String detail) => Container(
     constraints: const BoxConstraints(minHeight: OverviewLayout.rowHeight),
-    decoration: const BoxDecoration(
-      border: Border(top: BorderSide(color: BrandColors.border)),
+    decoration: BoxDecoration(
+      border: Border(top: BorderSide(color: context.brand.outline)),
     ),
     alignment: Alignment.centerLeft,
     child: Row(
@@ -333,25 +339,27 @@ class ProjectOverviewScreen extends StatelessWidget {
         Flexible(
           child: Align(
             alignment: Alignment.centerRight,
-            child: _detail(detail),
+            child: _detail(context, detail),
           ),
         ),
       ],
     ),
   );
 
-  Widget _detail(String detail) {
+  Widget _detail(BuildContext context, String detail) {
     final active = detail == 'Disponible' || detail == 'Vinculado';
     final text = Text(
       detail,
       style: BrandTypography.caption.copyWith(
-        color: active ? Colors.white : ChatColors.light.muted,
+        color: active
+            ? context.brand.onPrimaryContainer
+            : context.brand.onSurfaceVariant,
       ),
     );
     return active
         ? DecoratedBox(
-            decoration: const BoxDecoration(
-              color: BrandColors.primary,
+            decoration: BoxDecoration(
+              color: context.brand.primaryContainer,
               borderRadius: ChatLayout.overlayRadius,
             ),
             child: Padding(padding: ChatLayout.selectorRowPadding, child: text),
@@ -359,11 +367,90 @@ class ProjectOverviewScreen extends StatelessWidget {
         : text;
   }
 
-  Widget _card(Widget child) => DecoratedBox(
+  List<Widget> _usageWidgets(BuildContext context, List<OverviewLimit> usage) {
+    final byAgent = <String, List<OverviewLimit>>{};
+    for (final limit in usage) {
+      byAgent.putIfAbsent(limit.agent, () => []).add(limit);
+    }
+    final muted = Theme.of(context).colorScheme.onSurfaceVariant;
+    final scheme = Theme.of(context).colorScheme;
+    String two(int v) => v.toString().padLeft(2, '0');
+    String when(int seconds) {
+      final t = DateTime.fromMillisecondsSinceEpoch(seconds * 1000);
+      return '${two(t.day)}/${two(t.month)} ${two(t.hour)}:${two(t.minute)}';
+    }
+
+    return [
+      for (final entry in byAgent.entries)
+        Container(
+          padding: const EdgeInsets.only(top: 8, bottom: 4),
+          decoration: BoxDecoration(
+            border: Border(top: BorderSide(color: context.brand.outline)),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: 6,
+            children: [
+              Text(
+                entry.key,
+                style: const TextStyle(fontWeight: FontWeight.w600),
+              ),
+              for (final limit in entry.value)
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  spacing: 3,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            limit.group.isEmpty
+                                ? limit.label
+                                : '${limit.label} · ${limit.group}',
+                            style: TextStyle(fontSize: 12, color: muted),
+                          ),
+                        ),
+                        Text(
+                          limit.percent == null
+                              ? 'No informa su uso'
+                              : '${limit.percent!.round()} %',
+                          style: const TextStyle(fontSize: 12),
+                        ),
+                      ],
+                    ),
+                    if (limit.percent != null)
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(4),
+                        child: LinearProgressIndicator(
+                          value: (limit.percent! / 100).clamp(0.0, 1.0),
+                          minHeight: 6,
+                          backgroundColor: context.brand.outline,
+                          color: limit.percent! >= 90
+                              ? scheme.error
+                              : limit.percent! >= 70
+                              ? const Color(0xFFD99A1E)
+                              : scheme.primary,
+                        ),
+                      ),
+                    if (limit.resetAt case final at?)
+                      Text(
+                        'Se renueva: ${when(at)}',
+                        style: TextStyle(fontSize: 11, color: muted),
+                      ),
+                  ],
+                ),
+            ],
+          ),
+        ),
+    ];
+  }
+
+  Widget _card(BuildContext context, Widget child) => DecoratedBox(
     decoration: BoxDecoration(
-      color: Colors.white,
-      border: Border.all(color: BrandColors.border),
-      borderRadius: BorderRadius.circular(OverviewLayout.cardRadius),
+      color: context.brand.surface,
+      border: Border.all(color: context.brand.outline),
+      borderRadius: ChatLayout.cardRadius,
+      boxShadow: [WorkspaceLayout.cardShadow],
     ),
     child: child,
   );

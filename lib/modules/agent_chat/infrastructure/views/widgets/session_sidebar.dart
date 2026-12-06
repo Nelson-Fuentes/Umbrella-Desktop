@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../../app/theme/tokens.dart';
 import '../../../../../app/theme/typography.dart';
+import '../../../../../shared/widgets/icon_action.dart';
 import '../../../application/chat_controller.dart';
 
 class SessionSidebar extends StatelessWidget {
@@ -60,18 +61,14 @@ class SessionSidebar extends StatelessWidget {
                         label: 'Respondiendo',
                         child: Icon(
                           Icons.circle,
-                          color: colors.accent,
+                          color: colors.button,
                           size: ChatLayout.statusDot,
                         ),
                       ),
-                    IconButton(
-                      tooltip: 'Renombrar o eliminar sesión',
-                      visualDensity: VisualDensity.compact,
-                      icon: Icon(
-                        Icons.more_horiz,
-                        color: colors.muted,
-                        size: ChatLayout.iconSize,
-                      ),
+                    IconAction(
+                      compact: true,
+                      label: 'Renombrar o eliminar sesión',
+                      icon: Icons.more_horiz,
                       onPressed: () => showDialog<void>(
                         context: context,
                         barrierColor: colors.scrim,
@@ -162,29 +159,30 @@ class _SessionEditDialogState extends State<SessionEditDialog> {
                   spacing: ChatLayout.gap,
                   runSpacing: ChatLayout.rowGap,
                   children: [
-                    OutlinedButton(
+                    IconAction(
+                      label: 'Cancelar',
+                      icon: Icons.close,
+                      foreground: colors.ink,
                       onPressed: () => Navigator.pop(context),
-                      child: const Text('Cancelar'),
                     ),
-                    OutlinedButton(
+                    IconAction(
+                      label: 'Guardar nombre',
+                      icon: Icons.check,
+                      foreground: colors.ink,
                       onPressed: () {
                         final title = _title.text.trim();
                         if (title.isEmpty) return;
                         Navigator.pop(context);
                         widget.chat.rename(session.id, title);
                       },
-                      child: const Text('Guardar nombre'),
                     ),
-                    FilledButton(
-                      style: FilledButton.styleFrom(
-                        backgroundColor: colors.accent,
-                        foregroundColor: colors.ink,
-                      ),
+                    DestructiveAction(
+                      label: 'Eliminar',
+                      icon: Icons.delete_outline,
                       onPressed: () {
                         Navigator.pop(context);
                         widget.chat.delete(session.id);
                       },
-                      child: const Text('Eliminar'),
                     ),
                   ],
                 ),

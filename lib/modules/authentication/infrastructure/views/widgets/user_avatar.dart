@@ -17,13 +17,13 @@ class UserAvatar extends StatelessWidget {
         name.isEmpty ? '?' : name.characters.first.toUpperCase(),
         style: BrandTypography.lockup.copyWith(
           fontSize: 12,
-          color: Colors.white,
+          color: context.brand.surface,
         ),
       ),
     );
     return ClipOval(
       child: ColoredBox(
-        color: BrandColors.accent,
+        color: context.brand.error,
         child: SizedBox(
           width: 26,
           height: 26,

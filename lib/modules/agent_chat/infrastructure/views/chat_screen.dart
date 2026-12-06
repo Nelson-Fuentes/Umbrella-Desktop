@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../app/theme/app_theme.dart';
 import '../../../../app/theme/tokens.dart';
+import '../../../../shared/widgets/icon_action.dart';
 import '../../../../app/theme/typography.dart';
 import '../../application/chat_controller.dart';
 import 'widgets/agent_action.dart';
@@ -64,7 +65,10 @@ class _ChatScreenState extends State<ChatScreen> {
   bool _showTerminal = false;
   bool _terminalOpened = false;
   String? _expandedAction;
-  bool _dark = false;
+  bool? _darkOverride;
+
+  bool get _dark =>
+      _darkOverride ?? Theme.of(context).brightness == Brightness.dark;
   bool _showEnvironment = true;
   int _acceptedPrompts = 0;
   String? _visibleRoom;
@@ -81,13 +85,17 @@ class _ChatScreenState extends State<ChatScreen> {
             'Puedes volver a la sesión para consultar la respuesta guardada.',
           ),
           actions: [
-            TextButton(
+            IconAction(
+              label: 'Seguir en el chat',
+              icon: Icons.chat_bubble_outline,
+              foreground: _colors.ink,
               onPressed: () => Navigator.pop(context, false),
-              child: const Text('Seguir en el chat'),
             ),
-            FilledButton(
+            IconAction(
+              label: 'Salir del chat',
+              icon: Icons.logout,
+              filled: true,
               onPressed: () => Navigator.pop(context, true),
-              child: const Text('Salir del chat'),
             ),
           ],
         ),
@@ -251,9 +259,9 @@ class _ChatScreenState extends State<ChatScreen> {
           colors: _colors,
           actions: {
             'Nueva sesión': _newSession,
-            'Compactar': _chat.compact,
+            'Resumir la conversación': _chat.compact,
             'Cambiar agente o modelo': _showSelector,
-            'Cambiar tema': () => setState(() => _dark = !_dark),
+            'Cambiar tema': () => setState(() => _darkOverride = !_dark),
             if (widget.buildTerminal != null) 'Abrir terminal': _openTerminal,
             if (widget.onOverview case final overview?)
               'Ir a la vista general': () => _leaveChat(overview),
@@ -367,16 +375,20 @@ class _ChatScreenState extends State<ChatScreen> {
             style: ChatTypography.dialogTitle.copyWith(color: _colors.ink),
           ),
           content: const Text(
-            'Compactarla reemplaza el contexto enviado por un resumen. El historial se conserva. El resumen consume cuota.',
+            'Resumir la conversación reduce el contexto enviado al agente. El historial se conserva. El resumen consume cuota.',
           ),
           actions: [
-            OutlinedButton(
+            IconAction(
+              label: 'Seguir con el anterior',
+              icon: Icons.undo,
+              foreground: _colors.ink,
               onPressed: () => Navigator.pop(dialog, false),
-              child: const Text('Seguir con el anterior'),
             ),
-            FilledButton(
+            IconAction(
+              label: 'Resumir la conversación y cambiar',
+              icon: Icons.compress,
+              filled: true,
               onPressed: () => Navigator.pop(dialog, true),
-              child: const Text('Compactar y cambiar'),
             ),
           ],
         ),
@@ -725,7 +737,7 @@ class _ChatScreenState extends State<ChatScreen> {
   Widget _themeButton() => _iconButton(
     tooltip: _dark ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro',
     glyph: _dark ? _ChatGlyph.sun : _ChatGlyph.moon,
-    onPressed: () => setState(() => _dark = !_dark),
+    onPressed: () => setState(() => _darkOverride = !_dark),
   );
 
   Widget _iconButton({
@@ -735,27 +747,15 @@ class _ChatScreenState extends State<ChatScreen> {
     Color? background,
     Color? foreground,
     bool selected = false,
-  }) => IconButton(
-    tooltip: tooltip,
+  }) => IconAction.custom(
+    label: tooltip,
+    compact: true,
+    filled: background != null,
+    selected: selected,
+    foreground: foreground,
     onPressed: onPressed,
-    isSelected: selected,
-    icon: glyph.build(
+    glyph: glyph.build(
       onPressed == null ? _colors.muted : foreground ?? _colors.muted,
-    ),
-    iconSize: ChatLayout.iconSize,
-    style: IconButton.styleFrom(
-      foregroundColor: foreground ?? _colors.muted,
-      disabledForegroundColor: _colors.muted,
-      backgroundColor: background,
-      disabledBackgroundColor: background == null ? null : _colors.selected,
-      hoverColor: _colors.selected,
-      fixedSize: const Size.square(ChatLayout.iconButtonSize),
-      minimumSize: const Size.square(ChatLayout.iconButtonSize),
-      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-      padding: EdgeInsets.zero,
-      shape: const RoundedRectangleBorder(
-        borderRadius: ChatLayout.controlRadius,
-      ),
     ),
   );
 
@@ -776,28 +776,25 @@ class _ChatScreenState extends State<ChatScreen> {
               glyph: _ChatGlyph.back,
             ),
           if (widget.onOverview case final overview? when showNavigation)
-            IconButton(
-              tooltip: 'Vista general',
+            IconAction(
+              compact: true,
+              label: 'Vista general',
               onPressed: () => _leaveChat(overview),
-              icon: const Icon(Icons.dashboard_outlined),
-              iconSize: ChatLayout.iconSize,
-              color: _colors.muted,
+              icon: Icons.dashboard_outlined,
             ),
           if (widget.onProjects case final projects? when showNavigation)
-            IconButton(
-              tooltip: 'Cambiar de proyecto',
+            IconAction(
+              compact: true,
+              label: 'Cambiar de proyecto',
               onPressed: () => _leaveChat(projects),
-              icon: const Icon(Icons.folder_open_outlined),
-              iconSize: ChatLayout.iconSize,
-              color: _colors.muted,
+              icon: Icons.folder_open_outlined,
             ),
           if (showNavigation)
-            IconButton(
+            IconAction(
+              compact: true,
               onPressed: widget.onConfiguration,
-              tooltip: 'Ir a configuración',
-              icon: const Icon(Icons.settings_outlined),
-              iconSize: ChatLayout.iconSize,
-              color: _colors.muted,
+              label: 'Ir a configuración',
+              icon: Icons.settings_outlined,
             ),
           Expanded(
             child: Row(
@@ -832,12 +829,12 @@ class _ChatScreenState extends State<ChatScreen> {
             ),
           ),
           if (showNavigation) ...[
-            _iconButton(
+            OutlinedButton.icon(
               onPressed: _chat.loading || (!_managed && _chat.running)
                   ? null
                   : _newSession,
-              tooltip: 'Nueva sesión',
-              glyph: _ChatGlyph.add,
+              label: const Text('Nueva sesión'),
+              icon: const Icon(Icons.add, size: 16),
             ),
             _themeButton(),
           ],
@@ -1307,7 +1304,7 @@ class _ChatScreenState extends State<ChatScreen> {
                   width: ChatLayout.statusDot,
                   height: ChatLayout.statusDot,
                   decoration: BoxDecoration(
-                    color: _colors.accent,
+                    color: _colors.button,
                     shape: BoxShape.circle,
                   ),
                 ),
@@ -1376,7 +1373,7 @@ class _ChatScreenState extends State<ChatScreen> {
     child: Container(
       decoration: BoxDecoration(
         color: warning ? _colors.warning : _colors.card,
-        border: Border.all(color: warning ? _colors.accent : _colors.line),
+        border: Border.all(color: warning ? _colors.danger : _colors.line),
         borderRadius: ChatLayout.noticeRadius,
       ),
       padding: ChatLayout.noticePadding,
@@ -1408,7 +1405,15 @@ class _ChatScreenState extends State<ChatScreen> {
               style: ChatTypography.noticeBody.copyWith(color: _colors.ink),
             ),
           if (action != null)
-            OutlinedButton(onPressed: onAction, child: Text(action)),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: IconAction(
+                label: action,
+                icon: Icons.refresh,
+                foreground: _colors.ink,
+                onPressed: onAction,
+              ),
+            ),
         ],
       ),
     ),
@@ -1488,7 +1493,13 @@ class _ChatScreenState extends State<ChatScreen> {
                         ),
                         isDense: true,
                         contentPadding: ChatLayout.inputPadding,
+                        filled: false,
                         border: InputBorder.none,
+                        enabledBorder: InputBorder.none,
+                        focusedBorder: InputBorder.none,
+                        disabledBorder: InputBorder.none,
+                        errorBorder: InputBorder.none,
+                        focusedErrorBorder: InputBorder.none,
                       ),
                     ),
                   ),
@@ -1506,8 +1517,9 @@ class _ChatScreenState extends State<ChatScreen> {
                         ),
                         ValueListenableBuilder(
                           valueListenable: _draft,
-                          builder: (context, value, _) => IconButton(
-                            tooltip: 'Usar una skill',
+                          builder: (context, value, _) => IconAction(
+                            compact: true,
+                            label: 'Usar una skill',
                             onPressed:
                                 _chat.awaitingStart ||
                                     value.text.trim().isNotEmpty
@@ -1521,14 +1533,7 @@ class _ChatScreenState extends State<ChatScreen> {
                                     );
                                     _focus.requestFocus();
                                   },
-                            iconSize: ChatLayout.iconSize,
-                            color: _colors.muted,
-                            constraints: const BoxConstraints.tightFor(
-                              width: ChatLayout.iconButtonSize,
-                              height: ChatLayout.iconButtonSize,
-                            ),
-                            padding: EdgeInsets.zero,
-                            icon: const Text('/'),
+                            icon: Icons.bolt_outlined,
                           ),
                         ),
                       ],
@@ -1573,7 +1578,9 @@ class _ChatScreenState extends State<ChatScreen> {
                             tooltip: 'Enviar',
                             glyph: _ChatGlyph.send,
                             background: _colors.button,
-                            foreground: _colors.white,
+                            foreground: _dark
+                                ? BrandColors.darkShell
+                                : BrandColors.paper,
                           ),
                         ),
                     ],
@@ -1702,7 +1709,7 @@ enum _ChatGlyph {
 
   Widget build(Color color) => SvgPicture.string(
     '<svg viewBox="0 0 24 24">'
-    '<path d="$path" ${filled ? 'fill="white"' : 'fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"'}/>'
+    '<path d="$path" ${filled ? 'fill="white"' : 'fill="none" stroke="white" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"'}/>'
     '</svg>',
     width: ChatLayout.iconSize,
     height: ChatLayout.iconSize,

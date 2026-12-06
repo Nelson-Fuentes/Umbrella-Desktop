@@ -4,9 +4,11 @@ import 'dart:io' show Platform;
 import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../../shared/widgets/icon_action.dart';
 import '../../../application/services/project_config_controller.dart';
 import '../../../domain/entities/project_configuration.dart';
 import '../../../domain/repositories/project_config_repository.dart';
+import 'project_config_card.dart';
 
 class CloneDestination extends StatefulWidget {
   const CloneDestination({
@@ -63,7 +65,9 @@ class _CloneDestinationState extends State<CloneDestination> {
         initialDirectory: _parent,
       );
     } catch (_) {
-      if (mounted) setState(() => _error = 'No se pudo abrir el selector de carpetas.');
+      if (mounted) {
+        setState(() => _error = 'No se pudo abrir el selector de carpetas.');
+      }
       return;
     }
     if (!mounted || parent == null) return;
@@ -83,7 +87,9 @@ class _CloneDestinationState extends State<CloneDestination> {
     });
     try {
       final existing = await widget.controller.inspectCloneDestination(
-        widget.specs, parent, folder,
+        widget.specs,
+        parent,
+        folder,
       );
       if (!mounted) return;
       if (existing != null) {
@@ -103,7 +109,10 @@ class _CloneDestinationState extends State<CloneDestination> {
         return;
       }
       final clone = widget.controller.cloneSpecs(
-        widget.specs, parent, folder, submodules: _submodules,
+        widget.specs,
+        parent,
+        folder,
+        submodules: _submodules,
         reuseExisting: existing != null,
       );
       setState(() => _clone = clone);
@@ -122,7 +131,9 @@ class _CloneDestinationState extends State<CloneDestination> {
     } on ProjectConfigFailure catch (error) {
       if (mounted) setState(() => _error = error.message);
     } catch (_) {
-      if (mounted) setState(() => _error = 'No se pudo preparar el repositorio.');
+      if (mounted) {
+        setState(() => _error = 'No se pudo preparar el repositorio.');
+      }
     } finally {
       _progressTimer?.cancel();
       if (mounted) {
@@ -148,6 +159,7 @@ class _CloneDestinationState extends State<CloneDestination> {
   @override
   Widget build(BuildContext context) {
     final cloning = _clone != null;
+    final muted = Theme.of(context).colorScheme.onSurfaceVariant;
     final parent = _parent;
     final separator = Platform.pathSeparator;
     final path = parent == null
@@ -157,31 +169,73 @@ class _CloneDestinationState extends State<CloneDestination> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 12,
       children: [
-        Text(_parent ?? 'Elige la carpeta contenedora'),
-        OutlinedButton(
-          onPressed: _checking ? null : _pick,
-          child: const Text('Buscar carpeta'),
-        ),
-        TextField(
-          controller: _folder,
-          enabled: !_checking,
-          decoration: const InputDecoration(labelText: 'Nombre de carpeta'),
-          onChanged: (_) => setState(() {
-            _existing = null;
-            _error = null;
-          }),
-        ),
-        if (path != null) Text('Ruta final: $path'),
-        Material(
-          type: MaterialType.transparency,
-          child: CheckboxListTile(
-            title: const Text('Clonar submódulos'),
-            value: _submodules,
-            onChanged: _checking
-                ? null
-                : (value) {
-                    setState(() => _submodules = value!);
-                  },
+        ProjectConfigCard(
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 12,
+              children: [
+                Row(
+                  spacing: 10,
+                  children: [
+                    Icon(Icons.folder_outlined, size: 18, color: muted),
+                    Expanded(
+                      child: Text(
+                        _parent ?? 'Elige la carpeta contenedora',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(color: _parent == null ? muted : null),
+                      ),
+                    ),
+                    IconAction(
+                      label: 'Buscar carpeta',
+                      icon: Icons.folder_open_outlined,
+                      onPressed: _checking ? null : _pick,
+                    ),
+                  ],
+                ),
+                TextField(
+                  controller: _folder,
+                  enabled: !_checking,
+                  decoration: const InputDecoration(
+                    labelText: 'Nombre de carpeta',
+                    prefixIcon: Icon(Icons.create_new_folder_outlined, size: 18),
+                  ),
+                  onChanged: (_) => setState(() {
+                    _existing = null;
+                    _error = null;
+                  }),
+                ),
+                if (path != null)
+                  Row(
+                    spacing: 8,
+                    children: [
+                      Icon(Icons.subdirectory_arrow_right, size: 16, color: muted),
+                      Expanded(
+                        child: Text(
+                          path,
+                          style: TextStyle(fontSize: 12, color: muted),
+                        ),
+                      ),
+                    ],
+                  ),
+                const Divider(height: 1),
+                Row(
+                  spacing: 10,
+                  children: [
+                    Icon(Icons.account_tree_outlined, size: 18, color: muted),
+                    const Expanded(child: Text('Clonar submódulos')),
+                    Switch(
+                      value: _submodules,
+                      onChanged: _checking
+                          ? null
+                          : (value) => setState(() => _submodules = value),
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
         ),
         if (_existing != null)
@@ -193,43 +247,61 @@ class _CloneDestinationState extends State<CloneDestination> {
         if (_checking && _submoduleFailure == null)
           LinearProgressIndicator(
             value: _progress == 0 ? null : _progress / 100,
-            semanticsLabel: cloning ? 'Clonando repositorio' : 'Verificando destino',
+            semanticsLabel: cloning
+                ? 'Clonando repositorio'
+                : 'Verificando destino',
           ),
-        Wrap(
-          alignment: WrapAlignment.spaceBetween,
+        Row(
           spacing: 10,
           children: [
-            OutlinedButton(
+            IconAction(
+              label: 'Cancelar',
+              icon: Icons.close,
               onPressed: _checking ? null : widget.onCancel,
-              child: const Text('Cancelar'),
             ),
             if (!cloning)
-              OutlinedButton(
+              IconAction(
+                label: 'Atrás',
+                icon: Icons.arrow_back,
                 onPressed: _checking ? null : widget.onBack,
-                child: const Text('Atrás'),
               ),
+            const Spacer(),
             if (cloning)
               if (_submoduleFailure != null)
-                FilledButton(
-                  onPressed: _cancelling ? null : () {
-                    _clone!.skipSubmodule();
-                    setState(() => _submoduleFailure = null);
-                  },
-                  child: const Text('Continuar sin el submódulo'),
+                IconAction(
+                  label: 'Continuar sin el submódulo',
+                  icon: Icons.skip_next,
+                  filled: true,
+                  onPressed: _cancelling
+                      ? null
+                      : () {
+                          _clone!.skipSubmodule();
+                          setState(() => _submoduleFailure = null);
+                        },
                 ),
             if (cloning)
-              OutlinedButton(
-                onPressed: _cancelling ? null : () {
-                  setState(() => _cancelling = true);
-                  _clone!.cancel();
-                },
-                child: Text(_cancelling ? 'Cancelando…' : 'Cancelar clonado'),
+              IconAction(
+                label: _cancelling ? 'Cancelando…' : 'Cancelar clonado',
+                icon: Icons.stop_circle_outlined,
+                onPressed: _cancelling
+                    ? null
+                    : () {
+                        setState(() => _cancelling = true);
+                        _clone!.cancel();
+                      },
               )
             else
-              FilledButton(
+              IconAction(
+                label: _existing == null
+                    ? 'Clonar repositorio'
+                    : 'Usar esta carpeta',
+                icon: _existing == null
+                    ? Icons.cloud_download_outlined
+                    : Icons.check,
+                filled: true,
                 onPressed: _checking || _parent == null || _folder.text.isEmpty
-                    ? null : _continue,
-                child: Text(_existing == null ? 'Clonar repositorio' : 'Usar esta carpeta'),
+                    ? null
+                    : _continue,
               ),
           ],
         ),

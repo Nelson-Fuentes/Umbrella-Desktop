@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../app/theme/tokens.dart';
 import '../../../../app/theme/typography.dart';
 import '../../../../shared/widgets/error_message.dart';
+import '../../../../shared/widgets/icon_action.dart';
 import '../../application/services/workspace_controller.dart';
 import '../../domain/entities/project.dart';
 import '../../domain/entities/project_group.dart';
@@ -36,7 +37,7 @@ class ProjectsWorkspaceScreen extends StatefulWidget {
   final String initialSearch;
   final ValueChanged<Project> onConfigureProject;
   final Widget Function(String search, {required bool compact})?
-      addedProjectsBuilder;
+  addedProjectsBuilder;
 
   @override
   State<ProjectsWorkspaceScreen> createState() =>
@@ -98,18 +99,22 @@ class _ProjectsWorkspaceScreenState extends State<ProjectsWorkspaceScreen> {
         project.nodeId,
         onUnauthenticated: controller.sessionUnavailable,
       );
-      if (mounted && identical(widget.controller.projectController, projectController)) {
+      if (mounted &&
+          identical(widget.controller.projectController, projectController)) {
         widget.onConfigureProject(verified);
       }
     } catch (error) {
       if (!mounted) return;
-      setState(() => _projectError = switch (error) {
-        ProjectFailureKind.sinPermisos =>
-          'Necesitas permisos de administración en GitHub para agregar este proyecto.',
-        ProjectFailureKind.unauthenticated => 'Tu sesión ha expirado.',
-        ProjectFailureKind.notFound => 'El proyecto ya no está disponible en GitHub.',
-        _ => 'No pudimos verificar el proyecto. Vuelve a intentarlo.',
-      });
+      setState(
+        () => _projectError = switch (error) {
+          ProjectFailureKind.sinPermisos =>
+            'Necesitas permisos de administración en GitHub para agregar este proyecto.',
+          ProjectFailureKind.unauthenticated => 'Tu sesión ha expirado.',
+          ProjectFailureKind.notFound =>
+            'El proyecto ya no está disponible en GitHub.',
+          _ => 'No pudimos verificar el proyecto. Vuelve a intentarlo.',
+        },
+      );
     } finally {
       if (mounted) setState(() => _checkingProject = false);
     }
@@ -158,7 +163,8 @@ class _ProjectsWorkspaceScreenState extends State<ProjectsWorkspaceScreen> {
         ProjectStatus.pendienteDeAgregar,
       );
       final searching = widget.controller.projectSearchTerm.isNotEmpty;
-      final pendingEmpty = !searching &&
+      final pendingEmpty =
+          !searching &&
           !pending.isLoading &&
           pending.error == null &&
           !pending.hasMore &&
@@ -188,7 +194,9 @@ class _ProjectsWorkspaceScreenState extends State<ProjectsWorkspaceScreen> {
           child: Align(
             alignment: Alignment.topCenter,
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: WorkspaceLayout.maxWidth),
+              constraints: const BoxConstraints(
+                maxWidth: WorkspaceLayout.maxWidth,
+              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 spacing: WorkspaceLayout.sectionGap,
@@ -231,45 +239,49 @@ class _ProjectsWorkspaceScreenState extends State<ProjectsWorkspaceScreen> {
   );
 
   Widget _buildHeader() => DecoratedBox(
-    decoration: const BoxDecoration(
-      color: BrandColors.primary,
+    decoration: BoxDecoration(
+      color: context.brand.surface,
+      border: Border.all(color: context.brand.outline),
       borderRadius: WorkspaceLayout.modalRadius,
     ),
     child: Padding(
       padding: WorkspaceLayout.heroPadding,
       child: Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    spacing: WorkspaceLayout.gap,
-    children: [
-      Semantics(
-        header: true,
-        child: Text(
-          'Proyectos',
-          style: BrandTypography.workspaceTitle.copyWith(fontSize: 34, color: Colors.white),
-        ),
-      ),
-      Text(
-        'Tus proyectos Umbrella y los de GitHub pendientes de agregar.',
-        style: BrandTypography.body.copyWith(color: BrandColors.border),
-      ),
-      _buildSearch(),
-      Wrap(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: WorkspaceLayout.gap,
-        runSpacing: WorkspaceLayout.gap,
         children: [
-          _ShortcutChip(
-            label: 'Crear proyecto nuevo',
-            glyph: WorkspaceGlyph.add,
-            onPressed: _showCreateProject,
+          Semantics(
+            header: true,
+            child: Text(
+              'Proyectos',
+              style: BrandTypography.workspaceTitle.copyWith(
+                color: context.brand.onSurface,
+              ),
+            ),
           ),
-          _ShortcutChip(
-            label: 'Ver pendientes de agregar',
-            onPressed: _scrollToPending,
-            onHero: true,
+          Text(
+            'Tus proyectos Umbrella y los de GitHub pendientes de agregar.',
+            style: BrandTypography.body.copyWith(
+              color: context.brand.onSurfaceVariant,
+            ),
+          ),
+          _buildSearch(),
+          Wrap(
+            spacing: WorkspaceLayout.gap,
+            runSpacing: WorkspaceLayout.gap,
+            children: [
+              _ShortcutChip(
+                label: 'Crear proyecto nuevo',
+                glyph: WorkspaceGlyph.add,
+                onPressed: _showCreateProject,
+              ),
+              _ShortcutChip(
+                label: 'Ver pendientes de agregar',
+                onPressed: _scrollToPending,
+              ),
+            ],
           ),
         ],
-      ),
-    ],
       ),
     ),
   );
@@ -279,18 +291,18 @@ class _ProjectsWorkspaceScreenState extends State<ProjectsWorkspaceScreen> {
     onTap: _searchFocus.requestFocus,
     child: DecoratedBox(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.brand.surfaceContainerHighest,
         borderRadius: WorkspaceLayout.actionRadius,
       ),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+        padding: WorkspaceLayout.listPadding,
         child: Row(
           spacing: 10,
           children: [
-            const WorkspaceIcon(
+            WorkspaceIcon(
               WorkspaceGlyph.search,
               size: 18,
-              color: BrandColors.mutedText,
+              color: context.brand.onSurfaceVariant,
             ),
             Expanded(
               child: Semantics(
@@ -304,7 +316,7 @@ class _ProjectsWorkspaceScreenState extends State<ProjectsWorkspaceScreen> {
                     hintText: 'Busca un proyecto agregado o pendiente…',
                     hintStyle: BrandTypography.workspaceLabel(
                       14,
-                      color: BrandColors.mutedText,
+                      color: context.brand.onSurfaceVariant,
                     ),
                     isCollapsed: true,
                     filled: false,
@@ -326,66 +338,18 @@ class _ShortcutChip extends StatelessWidget {
   const _ShortcutChip({
     required this.label,
     this.glyph,
-    this.onHero = false,
     required this.onPressed,
   });
 
   final String label;
   final WorkspaceGlyph? glyph;
-  final bool onHero;
   final VoidCallback onPressed;
 
-  static bool _highlighted(Set<WidgetState> states) =>
-      states.contains(WidgetState.hovered) ||
-      states.contains(WidgetState.focused);
-
   @override
-  Widget build(BuildContext context) => OutlinedButton(
+  Widget build(BuildContext context) => IconAction(
+    label: label,
+    icon: glyph == null ? Icons.list_alt_outlined : Icons.add,
     onPressed: onPressed,
-    style: ButtonStyle(
-      minimumSize: const WidgetStatePropertyAll(Size(0, WorkspaceLayout.actionHeight)),
-      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-      backgroundColor: WidgetStatePropertyAll(onHero ? Colors.transparent : BrandColors.cream),
-      overlayColor: const WidgetStatePropertyAll(Colors.transparent),
-      foregroundColor: WidgetStateProperty.resolveWith(
-        (states) =>
-            onHero ? Colors.white : _highlighted(states) ? BrandColors.primary : BrandColors.text,
-      ),
-      side: WidgetStateProperty.resolveWith(
-        (states) => BorderSide(
-          color: _highlighted(states)
-              ? BrandColors.primaryHover
-              : BrandColors.border,
-        ),
-      ),
-      shape: const WidgetStatePropertyAll(
-        RoundedRectangleBorder(
-          borderRadius: WorkspaceLayout.actionRadius,
-        ),
-      ),
-      padding: const WidgetStatePropertyAll(
-        EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-      ),
-      textStyle: WidgetStatePropertyAll(
-        BrandTypography.workspaceLabel(13.5, weight: 500),
-      ),
-    ),
-    child: Row(
-      mainAxisSize: MainAxisSize.min,
-      spacing: 8,
-      children: [
-        if (glyph case final icon?)
-          Builder(
-            builder: (context) => WorkspaceIcon(
-              icon,
-              size: 15,
-              color:
-                  DefaultTextStyle.of(context).style.color ?? BrandColors.text,
-            ),
-          ),
-        Flexible(child: Text(label)),
-      ],
-    ),
   );
 }
 
@@ -414,7 +378,7 @@ class _ProjectSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const countColor = BrandColors.mutedText;
+    final countColor = context.brand.onSurfaceVariant;
     final projects = listing.items;
 
     return Column(
@@ -433,7 +397,7 @@ class _ProjectSection extends StatelessWidget {
                 title,
                 style: BrandTypography.loginTitle.copyWith(
                   fontSize: 16,
-                  color: BrandColors.text,
+                  color: context.brand.onSurface,
                 ),
               ),
               DecoratedBox(
@@ -472,7 +436,7 @@ class _ProjectSection extends StatelessWidget {
               child: SizedBox.square(
                 dimension: 22,
                 child: CircularProgressIndicator(
-                  color: BrandColors.primary,
+                  color: context.brand.primary,
                   strokeWidth: 2,
                   semanticsLabel: 'Cargando $title',
                 ),

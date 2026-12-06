@@ -3,17 +3,22 @@ import 'package:material_ui/material_ui.dart';
 abstract final class BrandColors {
   static const primary = Color(0xFF2B3A67);
   static const accent = Color(0xFFFF3B5C);
-  static const cream = Color(0xFFF7F4EC);
+  static const canvas = Color(0xFFF5F6F9);
   static const text = Color(0xFF1A1C23);
   static const border = Color(0xFFC9CCD6);
   static const mutedText = Color(0xFF6B6E7A);
-  static const disabledText = Color(0xFFB9B3A0);
-  static const workspaceCardBackground = Colors.white;
+  static const disabledText = Color(0xFF9AA0AE);
+  static const darkShell = Color(0xFF14161C);
+  static const darkText = Color(0xFFF2F4F8);
+  static const paper = Color(0xFFFFFFFF);
+  static const danger = Color(0xFF9B3445);
+  static const darkDanger = Color(0xFFFFB1BB);
+  static const workspaceCardBackground = paper;
   static const workspaceCardBorder = border;
-  static const workspaceSurface = Color(0xFFFBFAF6);
-  static const workspaceDivider = Color(0xFFE4E1D6);
-  static const workspaceHover = Color(0xFFF1EEE4);
-  static const workspaceSelected = Color(0xFFECE8DB);
+  static const workspaceSurface = Color(0xFFFAFBFD);
+  static const workspaceDivider = Color(0xFFE6E9F0);
+  static const workspaceHover = Color(0xFFEEF0F5);
+  static const workspaceSelected = Color(0xFFE7EAF2);
   static const projectText = Color(0xFF3F4250);
   static const primaryHover = Color(0xFF3D5AC0);
 }
@@ -46,87 +51,99 @@ class ChatColors {
   final Color warning;
   final Color selected;
   final String logo;
-  Color get accent => BrandColors.accent;
+  Color get danger =>
+      identical(this, dark) ? BrandColors.darkDanger : BrandColors.danger;
   Color get badge => BrandColors.primary;
-  Color get white => Colors.white;
-  Color get panelShadow => BrandColors.text.withValues(alpha: .16);
-  Color get cardShadow => BrandColors.text.withValues(alpha: .12);
-  Color get composerShadow => BrandColors.text.withValues(alpha: .10);
+  Color get white => BrandColors.paper;
+  Color get panelShadow => BrandColors.text.withValues(alpha: .10);
+  Color get cardShadow => BrandColors.text.withValues(alpha: .07);
+  Color get composerShadow => BrandColors.text.withValues(alpha: .07);
   Color get scrim => BrandColors.text.withValues(alpha: .50);
   Color get searchScrim => BrandColors.text.withValues(alpha: .45);
 
   static final light = ChatColors(
-    shell: BrandColors.cream,
-    background: Colors.white,
-    sidebar: Colors.white,
-    card: Colors.white,
-    soft: BrandColors.cream,
+    shell: BrandColors.canvas,
+    background: BrandColors.paper,
+    sidebar: BrandColors.paper,
+    card: BrandColors.paper,
+    soft: BrandColors.canvas,
     line: BrandColors.border,
     ink: BrandColors.text,
-    muted: Color.lerp(BrandColors.text, BrandColors.mutedText, .85)!,
+    muted: BrandColors.mutedText,
     button: BrandColors.primary,
-    warning: Color.lerp(Colors.white, BrandColors.accent, .10)!,
-    selected: Color.lerp(Colors.white, BrandColors.border, .40)!,
+    warning: Color.lerp(BrandColors.paper, BrandColors.danger, .10)!,
+    selected: Color.lerp(BrandColors.paper, BrandColors.border, .40)!,
     logo: 'assets/brand/isotipo.svg',
   );
 
   static final dark = ChatColors(
-    shell: BrandColors.text,
-    background: Color.lerp(BrandColors.text, BrandColors.primary, .12)!,
-    sidebar: Color.lerp(BrandColors.text, BrandColors.primary, .18)!,
-    card: Color.lerp(BrandColors.text, BrandColors.primary, .32)!,
-    soft: Color.lerp(BrandColors.text, BrandColors.primary, .50)!,
-    line: BrandColors.border.withValues(alpha: .16),
-    ink: BrandColors.cream,
+    shell: BrandColors.darkShell,
+    background: Color.lerp(BrandColors.darkShell, BrandColors.primary, .10)!,
+    sidebar: Color.lerp(BrandColors.darkShell, BrandColors.primary, .14)!,
+    card: Color.lerp(BrandColors.darkShell, BrandColors.primary, .26)!,
+    soft: Color.lerp(BrandColors.darkShell, BrandColors.primary, .42)!,
+    line: BrandColors.border.withValues(alpha: .14),
+    ink: BrandColors.darkText,
     muted: BrandColors.disabledText,
-    button: BrandColors.primaryHover,
-    warning: Color.lerp(BrandColors.text, BrandColors.accent, .22)!,
-    selected: BrandColors.primary,
+    button: const Color(0xFFAFBFFF),
+    warning: Color.lerp(BrandColors.text, BrandColors.danger, .22)!,
+    selected: const Color(0xFF303B57),
     logo: 'assets/brand/isotipo-oscuro.svg',
   );
 }
 
 abstract final class WorkspaceLayout {
-  static const inset = EdgeInsets.all(10);
-  static const gap = 10.0;
-  static const sectionGap = 18.0;
-  static const paneRadius = BorderRadius.all(Radius.circular(16));
-  static const modalRadius = BorderRadius.all(Radius.circular(22));
-  static const actionRadius = BorderRadius.all(Radius.circular(12));
-  static const mainPadding = EdgeInsets.symmetric(horizontal: 32, vertical: 28);
-  static const heroPadding = EdgeInsets.symmetric(horizontal: 40, vertical: 34);
-  static const listPadding = EdgeInsets.symmetric(horizontal: 20, vertical: 16);
+  static const inset = EdgeInsets.all(6);
+  static const gap = 6.0;
+  static const sectionGap = 14.0;
+  static const paneRadius = BorderRadius.all(Radius.circular(18));
+  static const modalRadius = BorderRadius.all(Radius.circular(18));
+  static const actionRadius = BorderRadius.all(Radius.circular(10));
+  static const mainPadding = EdgeInsets.symmetric(horizontal: 22, vertical: 18);
+  static const heroPadding = EdgeInsets.symmetric(horizontal: 22, vertical: 18);
+  static const listPadding = EdgeInsets.symmetric(horizontal: 12, vertical: 7);
   static const maxWidth = 1020.0;
   static const loginWidth = 430.0;
-  static const loginLockupGap = 30.0;
-  static const loginContentGap = 20.0;
-  static const loginPadding = EdgeInsets.symmetric(horizontal: 36, vertical: 40);
-  static const loginProviderHeight = 48.0;
-  static const actionHeight = 44.0;
+  static const loginLockupGap = 22.0;
+  static const loginContentGap = 14.0;
+  static const loginPadding = EdgeInsets.symmetric(
+    horizontal: 24,
+    vertical: 24,
+  );
+  static const loginProviderHeight = 40.0;
+  static const actionHeight = 36.0;
   static final paneShadow = BoxShadow(
-    color: BrandColors.text.withValues(alpha: .08),
+    color: BrandColors.text.withValues(alpha: .10),
     offset: const Offset(0, 18),
     blurRadius: 44,
   );
+  static final cardShadow = BoxShadow(
+    color: BrandColors.text.withValues(alpha: .07),
+    offset: const Offset(0, 6),
+    blurRadius: 18,
+  );
   static final modalShadow = BoxShadow(
     color: BrandColors.text.withValues(alpha: .10),
-    offset: const Offset(0, 24),
-    blurRadius: 60,
+    offset: const Offset(0, 18),
+    blurRadius: 44,
   );
 }
 
 abstract final class OverviewLayout {
-  static const pagePadding = EdgeInsets.symmetric(horizontal: 32, vertical: 28);
-  static const heroPadding = EdgeInsets.all(40);
-  static const sectionPadding = EdgeInsets.symmetric(horizontal: 24, vertical: 22);
+  static const pagePadding = EdgeInsets.symmetric(horizontal: 22, vertical: 18);
+  static const heroPadding = EdgeInsets.all(22);
+  static const sectionPadding = EdgeInsets.symmetric(
+    horizontal: 14,
+    vertical: 12,
+  );
   static const maxWidth = 1080.0;
   static const cardWidth = 260.0;
-  static const cardGap = 16.0;
-  static const sectionGap = 20.0;
-  static const rowHeight = 44.0;
-  static const heroRadius = 22.0;
-  static const cardRadius = 18.0;
-  static const titleSize = 38.0;
+  static const cardGap = 10.0;
+  static const sectionGap = 14.0;
+  static const rowHeight = 38.0;
+  static const heroRadius = 18.0;
+  static const cardRadius = 14.0;
+  static const titleSize = 30.0;
 }
 
 abstract final class DiagramLayout {
@@ -157,12 +174,9 @@ abstract final class ChatLayout {
   static const dialogPadding = EdgeInsets.all(24);
   static const searchInset = EdgeInsets.fromLTRB(16, 110, 16, 16);
   static const panelContentHeight = 460.0;
-  static const progressWidth = 58.0;
-  static const progressStroke = 5.0;
-  static const usageBarHeight = 6.0;
   static const overlayRadius = BorderRadius.all(Radius.circular(14));
   static const overlayPadding = EdgeInsets.all(6);
-  static const gap = 10.0;
+  static const gap = 6.0;
   static const shellPadding = EdgeInsets.all(gap);
   static const sidebarWidth = 252.0;
   static const environmentWidth = 308.0;
@@ -177,19 +191,19 @@ abstract final class ChatLayout {
   static const footerPadding = EdgeInsets.fromLTRB(10, 10, 10, 2);
   static const navPadding = EdgeInsets.symmetric(horizontal: 10, vertical: 6);
   static const groupPadding = EdgeInsets.fromLTRB(10, 14, 10, 4);
-  static const headerHeight = 52.0;
-  static const headerPadding = EdgeInsets.only(left: 20, right: 12);
+  static const headerHeight = 44.0;
+  static const headerPadding = EdgeInsets.only(left: 14, right: 8);
   static const transcriptPadding = EdgeInsets.symmetric(
-    horizontal: 24,
-    vertical: 28,
+    horizontal: 22,
+    vertical: 18,
   );
-  static const emptyPadding = EdgeInsets.fromLTRB(24, 24, 24, 42);
+  static const emptyPadding = EdgeInsets.fromLTRB(22, 18, 22, 32);
   static const promptPadding = EdgeInsets.symmetric(
-    horizontal: 15,
-    vertical: 10,
+    horizontal: 12,
+    vertical: 8,
   );
   static const promptWidthFactor = .78;
-  static const composerInset = EdgeInsets.fromLTRB(24, 0, 24, 12);
+  static const composerInset = EdgeInsets.fromLTRB(22, 0, 22, 10);
   static const composerPadding = EdgeInsets.fromLTRB(10, 12, 10, 8);
   static const inputPadding = EdgeInsets.symmetric(horizontal: 6);
   static const captionPadding = EdgeInsets.fromLTRB(8, 7, 8, 0);
@@ -199,9 +213,9 @@ abstract final class ChatLayout {
     vertical: 22,
   );
   static const buttonPadding = EdgeInsets.symmetric(horizontal: 16);
-  static const cardInset = EdgeInsets.fromLTRB(12, 10, 12, 0);
-  static const cardPadding = EdgeInsets.symmetric(horizontal: 16, vertical: 15);
-  static const panelRadius = BorderRadius.all(Radius.circular(16));
+  static const cardInset = EdgeInsets.fromLTRB(10, 6, 10, 0);
+  static const cardPadding = EdgeInsets.symmetric(horizontal: 12, vertical: 7);
+  static const panelRadius = BorderRadius.all(Radius.circular(18));
   static const cardRadius = BorderRadius.all(Radius.circular(14));
   static const noticeRadius = BorderRadius.all(Radius.circular(18));
   static const buttonRadius = BorderRadius.all(Radius.circular(10));
@@ -218,10 +232,10 @@ abstract final class ChatLayout {
   static const avatarSize = 28.0;
   static const badgeSize = 22.0;
   static const iconSize = 17.0;
-  static const iconButtonSize = 32.0;
-  static const navHeight = 34.0;
-  static const chipHeight = 30.0;
-  static const buttonHeight = 44.0;
+  static const iconButtonSize = 30.0;
+  static const navHeight = 32.0;
+  static const chipHeight = 28.0;
+  static const buttonHeight = 36.0;
   static const statusDot = 7.0;
   static const rowGap = 8.0;
   static const tightGap = 6.0;
@@ -234,4 +248,10 @@ abstract final class ChatLayout {
   static const cardShadowBlur = 18.0;
   static const composerShadowOffset = Offset(0, 10);
   static const composerShadowBlur = 30.0;
+}
+
+extension BrandThemeContext on BuildContext {
+  ColorScheme get brand => Theme.of(this).colorScheme;
+  ChatColors get palette =>
+      brand.brightness == Brightness.dark ? ChatColors.dark : ChatColors.light;
 }

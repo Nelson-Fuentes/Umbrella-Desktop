@@ -40,12 +40,12 @@ void main() {
     await tester.tap(find.byTooltip('Cambiar de proyecto'));
     await tester.pumpAndSettle();
     expect(find.text('Hay respuestas en curso'), findsOneWidget);
-    await tester.tap(find.text('Seguir en el chat'));
+    await tester.tap(find.byTooltip('Seguir en el chat'));
     await tester.pumpAndSettle();
     expect(destinations, hasLength(2));
     await tester.tap(find.byTooltip('Cambiar de proyecto'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Salir del chat'));
+    await tester.tap(find.byTooltip('Salir del chat'));
     await tester.pumpAndSettle();
     expect(destinations.last, 'proyectos');
     expect(gateway.stoppedSession, isNull);
@@ -177,7 +177,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Agente sin sesión iniciada'), findsOneWidget);
     expect(find.text('Not logged in · Please run /login'), findsOneWidget);
-    expect(find.text('Reintentar'), findsOneWidget);
+    expect(find.byTooltip('Reintentar'), findsOneWidget);
     unawaited(gateway.events.close());
   });
 
@@ -197,9 +197,9 @@ void main() {
         find.text('Tiempo agotado al consultar Claude Code'),
         findsOneWidget,
       );
-      expect(find.text('Volver a detectar'), findsOneWidget);
+      expect(find.byTooltip('Volver a detectar'), findsOneWidget);
 
-      await tester.tap(find.text('Volver a detectar'));
+      await tester.tap(find.byTooltip('Volver a detectar'));
       await tester.pumpAndSettle();
       expect(gateway.listAgentsCalls, 2);
 
@@ -251,9 +251,9 @@ void main() {
       gateway.emit(ChatEventKind.error, text: 'context_too_large');
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Ver opciones'));
+      await tester.tap(find.byTooltip('Ver opciones'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Compactar y cambiar'));
+      await tester.tap(find.byTooltip('Resumir la conversación y cambiar'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 50));
 

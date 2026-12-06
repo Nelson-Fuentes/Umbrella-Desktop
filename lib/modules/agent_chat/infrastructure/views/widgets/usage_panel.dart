@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import '../../../../../shared/widgets/icon_action.dart';
 
 import '../../../../../app/theme/tokens.dart';
 import '../../../../../app/theme/typography.dart';
@@ -26,51 +27,25 @@ class UsagePanel extends StatelessWidget {
           Row(
             children: [
               Expanded(child: _heading('CONTEXTO')),
-              OutlinedButton(
-                style: OutlinedButton.styleFrom(
-                  minimumSize: const Size(0, ChatLayout.chipHeight),
-                  padding: ChatLayout.chipPadding,
-                ),
+              IconAction(
+                compact: true,
+                label: chat.compacting
+                    ? 'Resumiendo…'
+                    : 'Resumir la conversación',
+                icon: Icons.compress,
                 onPressed:
                     chat.running || chat.compacting || chat.exchanges.isEmpty
                     ? null
                     : chat.compact,
-                child: Text(chat.compacting ? 'Compactando…' : 'Compactar'),
               ),
             ],
           ),
-          Row(
-            spacing: ChatLayout.gap,
-            children: [
-              if (percent != null)
-                SizedBox.square(
-                  dimension: ChatLayout.progressWidth,
-                  child: CircularProgressIndicator(
-                    value: (percent / 100).clamp(0, 1).toDouble(),
-                    strokeWidth: ChatLayout.progressStroke,
-                    color: colors.button,
-                    backgroundColor: colors.selected,
-                    semanticsLabel: 'Ocupación del contexto',
-                  ),
-                ),
-              Expanded(
-                child: percent == null
-                    ? _caption('No disponible')
-                    : Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            '${percent.round()} %',
-                            style: ChatTypography.percentage.copyWith(
-                              color: colors.ink,
-                            ),
-                          ),
-                          _caption('de la ventana ocupada'),
-                        ],
-                      ),
-              ),
-            ],
+          _caption(
+            percent == null
+                ? 'No disponible'
+                : '${percent.round()} % de la ventana ocupada',
           ),
+          if (percent != null) _bar(percent),
         ]),
         _card([
           _heading('USO'),
@@ -142,24 +117,44 @@ class UsagePanel extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             _caption(label),
-            _caption(
-              percent == null ? 'No disponible' : '${percent.round()} %',
+            Flexible(
+              child: _caption(
+                percent == null
+                    ? 'Este agente no informa su uso'
+                    : '${percent.round()} %',
+              ),
             ),
           ],
         ),
-        if (percent != null)
-          LinearProgressIndicator(
-            minHeight: ChatLayout.usageBarHeight,
-            borderRadius: ChatLayout.controlRadius,
-            value: (percent / 100).clamp(0, 1).toDouble(),
-            color: percent >= 80 ? colors.accent : colors.button,
-            backgroundColor: colors.selected,
-          ),
+        if (percent != null) _bar(percent),
         if (reading?.resetAt case final at?)
           _caption('Se renueva: ${_timestamp(at)}'),
       ],
     );
   }
+
+  Widget _bar(double percent) => Builder(
+    builder: (context) {
+      final scheme = Theme.of(context).colorScheme;
+      final color = percent >= 90
+          ? scheme.error
+          : percent >= 70
+          ? const Color(0xFFD99A1E)
+          : scheme.primary;
+      return Semantics(
+        label: '${percent.round()} % usado',
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(4),
+          child: LinearProgressIndicator(
+            value: (percent / 100).clamp(0.0, 1.0),
+            minHeight: 6,
+            color: color,
+            backgroundColor: colors.line,
+          ),
+        ),
+      );
+    },
+  );
 
   String _timestamp(int seconds) {
     final time =

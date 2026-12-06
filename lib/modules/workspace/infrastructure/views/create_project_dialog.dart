@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../app/theme/tokens.dart';
+import '../../../../shared/widgets/icon_action.dart';
 import '../../../../app/theme/typography.dart';
 import '../../application/services/project_controller.dart';
 import '../../domain/entities/project.dart';
@@ -93,8 +94,7 @@ class _CreateProjectDialogState extends State<CreateProjectDialog> {
     ProjectFailureKind.errorConexion =>
       'Se perdió la conexión con GitHub. Comprueba si el proyecto se creó '
           'antes de volver a intentarlo.',
-    ProjectFailureKind.notFound =>
-      'No encontramos ese propietario en GitHub.',
+    ProjectFailureKind.notFound => 'No encontramos ese propietario en GitHub.',
     ProjectFailureKind.unauthenticated => 'Tu sesión ha expirado.',
     _ => 'No pudimos completar la creación del proyecto.',
   };
@@ -106,45 +106,37 @@ class _CreateProjectDialogState extends State<CreateProjectDialog> {
       hintText: hint,
       labelStyle: BrandTypography.workspaceLabel(
         14,
-        color: BrandColors.mutedText,
+        color: context.brand.onSurfaceVariant,
       ),
       filled: true,
-      fillColor: BrandColors.workspaceSurface,
+      fillColor: context.brand.surfaceContainerHighest,
       border: OutlineInputBorder(borderRadius: radius),
       enabledBorder: OutlineInputBorder(
         borderRadius: radius,
-        borderSide: const BorderSide(color: BrandColors.border),
+        borderSide: BorderSide(color: context.brand.outline),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: radius,
-        borderSide: const BorderSide(color: BrandColors.primary),
+        borderSide: BorderSide(color: context.brand.primary),
       ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    final buttonShape = RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(10),
-    );
-
     return PopScope<Project>(
       canPop: !_submitting,
       child: AlertDialog(
         scrollable: true,
         constraints: const BoxConstraints(maxWidth: 560),
         insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
-        backgroundColor: Colors.white,
-        surfaceTintColor: Colors.transparent,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(14),
-          side: const BorderSide(color: BrandColors.border),
-        ),
         title: Semantics(
           header: true,
           child: Text(
             'Crear proyecto nuevo',
-            style: BrandTypography.loginTitle.copyWith(color: BrandColors.text),
+            style: BrandTypography.loginTitle.copyWith(
+              color: context.brand.onSurface,
+            ),
           ),
         ),
         content: SizedBox(
@@ -192,8 +184,8 @@ class _CreateProjectDialogState extends State<CreateProjectDialog> {
                 ),
                 DecoratedBox(
                   decoration: BoxDecoration(
-                    color: BrandColors.workspaceSurface,
-                    border: Border.all(color: BrandColors.border),
+                    color: context.brand.surfaceContainerHighest,
+                    border: Border.all(color: context.brand.outline),
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Padding(
@@ -202,10 +194,10 @@ class _CreateProjectDialogState extends State<CreateProjectDialog> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       spacing: 8,
                       children: [
-                        const WorkspaceIcon(
+                        WorkspaceIcon(
                           WorkspaceGlyph.info,
                           size: 16,
-                          color: BrandColors.primary,
+                          color: context.brand.primary,
                         ),
                         Expanded(
                           child: Text(
@@ -213,7 +205,7 @@ class _CreateProjectDialogState extends State<CreateProjectDialog> {
                             'se agrega a Umbrella al guardar la configuración.',
                             style: BrandTypography.workspaceLabel(
                               13,
-                              color: BrandColors.mutedText,
+                              color: context.brand.onSurfaceVariant,
                             ),
                           ),
                         ),
@@ -226,7 +218,7 @@ class _CreateProjectDialogState extends State<CreateProjectDialog> {
                     liveRegion: true,
                     child: DecoratedBox(
                       decoration: BoxDecoration(
-                        color: BrandColors.accent.withValues(alpha: .10),
+                        color: context.brand.error.withValues(alpha: .10),
                         borderRadius: BorderRadius.circular(10),
                       ),
                       child: Padding(
@@ -238,7 +230,7 @@ class _CreateProjectDialogState extends State<CreateProjectDialog> {
                               error,
                               style: BrandTypography.workspaceLabel(
                                 13,
-                                color: BrandColors.text,
+                                color: context.brand.onSurface,
                               ),
                             ),
                             if (_errorDetail case final detail?)
@@ -253,39 +245,16 @@ class _CreateProjectDialogState extends State<CreateProjectDialog> {
           ),
         ),
         actions: [
-          OutlinedButton(
+          IconAction(
+            label: 'Cancelar',
+            icon: Icons.close,
             onPressed: _submitting ? null : () => Navigator.of(context).pop(),
-            style: OutlinedButton.styleFrom(
-              foregroundColor: BrandColors.text,
-              side: const BorderSide(color: BrandColors.border),
-              shape: buttonShape,
-              textStyle: BrandTypography.workspaceLabel(14, weight: 600),
-            ),
-            child: const Text('Cancelar'),
           ),
-          FilledButton(
+          IconAction(
+            label: _submitting ? 'Creando…' : 'Crear',
+            icon: Icons.check,
+            filled: true,
             onPressed: _submitting ? null : _confirm,
-            style: ButtonStyle(
-              shape: WidgetStatePropertyAll(buttonShape),
-              textStyle: WidgetStatePropertyAll(
-                BrandTypography.workspaceLabel(14, weight: 600),
-              ),
-              foregroundColor: const WidgetStatePropertyAll(Colors.white),
-              backgroundColor: WidgetStateProperty.resolveWith((states) {
-                if (states.contains(WidgetState.disabled)) {
-                  return BrandColors.primary.withValues(alpha: .55);
-                }
-                if (states.contains(WidgetState.hovered) ||
-                    states.contains(WidgetState.focused)) {
-                  return BrandColors.primaryHover;
-                }
-                return BrandColors.primary;
-              }),
-            ),
-            child: Semantics(
-              liveRegion: _submitting,
-              child: Text(_submitting ? 'Creando…' : 'Crear'),
-            ),
           ),
         ],
       ),

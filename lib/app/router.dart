@@ -316,13 +316,17 @@ Future<OverviewData> _overviewData(BuildContext context) async {
     ],
     usage: [
       for (final limit in await usage)
-        if (limit.agent == 'codex') (
+        (
+          agent: agentName(limit.agent),
+          group: limit.model ??
+              (limit.label == agentName(limit.agent) ? '' : limit.label),
           label: switch (limit.window) {
             'hours' => '5 horas',
             'weekly' => 'Semanal',
             _ => limit.label,
           },
           percent: limit.percent,
+          resetAt: limit.resetAt,
         ),
     ],
     sessions: [

@@ -37,7 +37,9 @@ class _ProviderButtonState extends State<ProviderButton> {
       textAlign: TextAlign.center,
     );
     const chrome = ButtonStyle(
-      minimumSize: WidgetStatePropertyAll(Size(0, WorkspaceLayout.loginProviderHeight)),
+      minimumSize: WidgetStatePropertyAll(
+        Size(0, WorkspaceLayout.loginProviderHeight),
+      ),
       visualDensity: VisualDensity.standard,
       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
       shape: WidgetStatePropertyAll(shape),
@@ -62,13 +64,13 @@ class _ProviderButtonState extends State<ProviderButton> {
           style: chrome.copyWith(
             backgroundColor: WidgetStateProperty.resolveWith((states) {
               if (states.contains(WidgetState.disabled)) {
-                return BrandColors.mutedText;
+                return context.brand.onSurfaceVariant;
               }
               return states.contains(WidgetState.hovered)
-                  ? BrandColors.primary
-                  : BrandColors.text;
+                  ? context.brand.secondary
+                  : context.brand.primary;
             }),
-            foregroundColor: const WidgetStatePropertyAll(Colors.white),
+            foregroundColor: WidgetStatePropertyAll(context.brand.onPrimary),
             padding: const WidgetStatePropertyAll(padding),
             animationDuration: const Duration(milliseconds: 150),
             overlayColor: WidgetStateProperty.resolveWith(
@@ -76,7 +78,7 @@ class _ProviderButtonState extends State<ProviderButton> {
                   states.contains(WidgetState.focused) &&
                       !states.contains(WidgetState.hovered) &&
                       !states.contains(WidgetState.pressed)
-                  ? Colors.white12
+                  ? context.brand.onPrimary.withValues(alpha: .12)
                   : Colors.transparent,
             ),
           ),
@@ -89,8 +91,8 @@ class _ProviderButtonState extends State<ProviderButton> {
                   _githubMark,
                   width: 20,
                   height: 20,
-                  colorFilter: const ColorFilter.mode(
-                    Colors.white,
+                  colorFilter: ColorFilter.mode(
+                    context.brand.onPrimary,
                     BlendMode.srcIn,
                   ),
                   excludeFromSemantics: true,

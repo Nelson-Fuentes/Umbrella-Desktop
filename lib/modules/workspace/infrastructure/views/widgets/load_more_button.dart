@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../../app/theme/tokens.dart';
-import 'workspace_icon.dart';
+import '../../../../../shared/widgets/icon_action.dart';
 
 class LoadMoreButton extends StatelessWidget {
   const LoadMoreButton({
@@ -16,44 +15,23 @@ class LoadMoreButton extends StatelessWidget {
   final VoidCallback onPressed;
 
   @override
-  Widget build(BuildContext context) => Tooltip(
-    message: label,
-    excludeFromSemantics: true,
-    child: Semantics(
-      label: isLoading ? '$label, cargando' : label,
-      liveRegion: isLoading,
-      child: TextButton(
-        onPressed: isLoading ? null : onPressed,
-        style: const ButtonStyle(
-          backgroundColor: WidgetStatePropertyAll(Colors.white),
-          foregroundColor: WidgetStatePropertyAll(BrandColors.primary),
-          minimumSize: WidgetStatePropertyAll(Size.zero),
-          fixedSize: WidgetStatePropertyAll(Size.square(40)),
-          padding: WidgetStatePropertyAll(EdgeInsets.zero),
-          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-          shape: WidgetStatePropertyAll(
-            RoundedRectangleBorder(
-              borderRadius: BorderRadius.all(Radius.circular(10)),
+  Widget build(BuildContext context) => isLoading
+      ? Semantics(
+          label: '$label, cargando',
+          liveRegion: true,
+          child: const SizedBox.square(
+            dimension: IconAction.extent,
+            child: Center(
+              child: SizedBox.square(
+                dimension: 16,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              ),
             ),
           ),
-          side: WidgetStatePropertyAll(BorderSide(color: BrandColors.primary)),
-        ),
-        child: isLoading
-            ? const SizedBox.square(
-                dimension: 16,
-                child: ExcludeSemantics(
-                  child: CircularProgressIndicator(
-                    color: BrandColors.primary,
-                    strokeWidth: 2,
-                  ),
-                ),
-              )
-            : const WorkspaceIcon(
-                WorkspaceGlyph.chevron,
-                size: 20,
-                color: BrandColors.primary,
-              ),
-      ),
-    ),
-  );
+        )
+      : IconAction(
+          label: label,
+          icon: Icons.keyboard_arrow_down,
+          onPressed: onPressed,
+        );
 }

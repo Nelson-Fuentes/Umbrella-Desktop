@@ -47,16 +47,16 @@ void main() {
         );
     await render('```bash\npwd', null);
     expect(find.text('pwd'), findsOneWidget);
-    expect(find.text('Copiar'), findsOneWidget);
-    expect(find.text('Ejecutar en terminal'), findsNothing);
+    expect(find.byTooltip('Copiar'), findsOneWidget);
+    expect(find.byTooltip('Ejecutar en terminal'), findsNothing);
     await render('```bash\npwd\n```', (value) => command = value);
-    await tester.tap(find.text('Ejecutar en terminal'));
+    await tester.tap(find.byTooltip('Ejecutar en terminal'));
     expect(command, 'pwd');
     await render('```console\n\$ ls\narchivo\n```', (value) => command = value);
-    await tester.tap(find.text('Ejecutar en terminal'));
+    await tester.tap(find.byTooltip('Ejecutar en terminal'));
     expect(command, 'ls');
     await render('```\nsalida\n```', (value) => command = value);
-    expect(find.text('Ejecutar en terminal'), findsNothing);
+    expect(find.byTooltip('Ejecutar en terminal'), findsNothing);
   });
 
   testWidgets('Mermaid pinta un grafo y conserva el código incompatible', (
@@ -139,7 +139,7 @@ void main() {
         ),
       ),
     );
-    await tester.tap(find.text('Ejecutar en terminal'));
+    await tester.tap(find.byTooltip('Ejecutar en terminal'));
     await tester.pump();
     expect(sent, 'ls -la\npwd');
   });

@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'icon_action.dart';
+
 class ErrorMessage extends StatelessWidget {
   const ErrorMessage({required this.message, required this.onRetry, super.key});
 
@@ -12,7 +14,11 @@ class ErrorMessage extends StatelessWidget {
     children: [
       Text(message, textAlign: TextAlign.center),
       if (onRetry != null)
-        TextButton(onPressed: onRetry, child: const Text('Reintentar')),
+        IconAction(
+          label: 'Reintentar',
+          icon: Icons.refresh,
+          onPressed: onRetry,
+        ),
     ],
   );
 }

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../app/theme/tokens.dart';
+import '../../../../shared/widgets/icon_action.dart';
 import '../../../../app/theme/typography.dart';
 import '../../application/services/project_controller.dart';
 import '../../domain/entities/project.dart';
@@ -117,28 +118,19 @@ class _AddProjectDialogState extends State<AddProjectDialog> {
     final preview = _preview;
     final alreadyAdded = preview?.status == ProjectStatus.agregado;
     final project = preview ?? widget.project;
-    final radius = BorderRadius.circular(14);
-    final buttonShape = RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(10),
-    );
-
     return PopScope<Project>(
       canPop: !_submitting,
       child: AlertDialog(
         scrollable: true,
         constraints: const BoxConstraints(maxWidth: 560),
         insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
-        backgroundColor: Colors.white,
-        surfaceTintColor: Colors.transparent,
-        shape: RoundedRectangleBorder(
-          borderRadius: radius,
-          side: const BorderSide(color: BrandColors.border),
-        ),
         title: Semantics(
           header: true,
           child: Text(
             'Agregar proyecto a Umbrella',
-            style: BrandTypography.loginTitle.copyWith(color: BrandColors.text),
+            style: BrandTypography.loginTitle.copyWith(
+              color: context.brand.onSurface,
+            ),
           ),
         ),
         content: SizedBox(
@@ -153,14 +145,14 @@ class _AddProjectDialogState extends State<AddProjectDialog> {
                     ? 'Este proyecto ya está agregado a Umbrella.'
                     : 'Confirma que quieres registrar este proyecto de GitHub en Umbrella.',
                 style: BrandTypography.body.copyWith(
-                  color: BrandColors.mutedText,
+                  color: context.brand.onSurfaceVariant,
                 ),
               ),
               _ProjectSummary(project: project),
               if (_loading)
-                const Center(
+                Center(
                   child: CircularProgressIndicator(
-                    color: BrandColors.primary,
+                    color: context.brand.primary,
                     semanticsLabel: 'Verificando el proyecto',
                   ),
                 ),
@@ -169,7 +161,7 @@ class _AddProjectDialogState extends State<AddProjectDialog> {
                   liveRegion: true,
                   child: DecoratedBox(
                     decoration: BoxDecoration(
-                      color: BrandColors.accent.withValues(alpha: .10),
+                      color: context.brand.error.withValues(alpha: .10),
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: Padding(
@@ -181,7 +173,7 @@ class _AddProjectDialogState extends State<AddProjectDialog> {
                             error,
                             style: BrandTypography.workspaceLabel(
                               13,
-                              color: BrandColors.text,
+                              color: context.brand.onSurface,
                             ),
                           ),
                           if (_errorDetail case final detail?)
@@ -195,51 +187,30 @@ class _AddProjectDialogState extends State<AddProjectDialog> {
           ),
         ),
         actions: [
-          OutlinedButton(
+          IconAction(
+            label: 'Cancelar',
+            icon: Icons.close,
             onPressed: _submitting ? null : () => Navigator.of(context).pop(),
-            style: OutlinedButton.styleFrom(
-              foregroundColor: BrandColors.text,
-              side: const BorderSide(color: BrandColors.border),
-              shape: buttonShape,
-              textStyle: BrandTypography.workspaceLabel(14, weight: 600),
-            ),
-            child: const Text('Cancelar'),
           ),
-          FilledButton(
+          IconAction(
+            label: _submitting
+                ? 'Agregando…'
+                : _error != null && preview == null
+                ? 'Reintentar'
+                : alreadyAdded
+                ? 'Actualizar listado'
+                : 'Agregar a Umbrella',
+            icon: _error != null && preview == null
+                ? Icons.refresh
+                : alreadyAdded
+                ? Icons.sync
+                : Icons.add,
+            filled: true,
             onPressed: _loading || _submitting
                 ? null
                 : preview == null
                 ? _loadPreview
                 : _confirm,
-            style: ButtonStyle(
-              shape: WidgetStatePropertyAll(buttonShape),
-              textStyle: WidgetStatePropertyAll(
-                BrandTypography.workspaceLabel(14, weight: 600),
-              ),
-              foregroundColor: const WidgetStatePropertyAll(Colors.white),
-              backgroundColor: WidgetStateProperty.resolveWith((states) {
-                if (states.contains(WidgetState.disabled)) {
-                  return BrandColors.primary.withValues(alpha: .55);
-                }
-                if (states.contains(WidgetState.hovered) ||
-                    states.contains(WidgetState.focused)) {
-                  return BrandColors.primaryHover;
-                }
-                return BrandColors.primary;
-              }),
-            ),
-            child: Semantics(
-              liveRegion: _submitting,
-              child: Text(
-                _submitting
-                    ? 'Agregando…'
-                    : _error != null && preview == null
-                    ? 'Reintentar'
-                    : alreadyAdded
-                    ? 'Actualizar listado'
-                    : 'Agregar a Umbrella',
-              ),
-            ),
           ),
         ],
       ),
@@ -261,8 +232,8 @@ class _ProjectSummary extends StatelessWidget {
 
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: BrandColors.workspaceSurface,
-        border: Border.all(color: BrandColors.border),
+        color: context.brand.surfaceContainerHighest,
+        border: Border.all(color: context.brand.outline),
         borderRadius: BorderRadius.circular(14),
       ),
       child: Padding(
@@ -270,19 +241,10 @@ class _ProjectSummary extends StatelessWidget {
         child: Row(
           spacing: 12,
           children: [
-            Container(
-              width: 40,
-              height: 40,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: BrandColors.primary.withValues(alpha: .14),
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: const WorkspaceIcon(
-                WorkspaceGlyph.barChart,
-                size: 20,
-                color: BrandColors.primary,
-              ),
+            WorkspaceIcon(
+              WorkspaceGlyph.barChart,
+              size: 20,
+              color: context.brand.primary,
             ),
             Expanded(
               child: Column(
@@ -293,14 +255,14 @@ class _ProjectSummary extends StatelessWidget {
                     project.title,
                     style: BrandTypography.loginTitle.copyWith(
                       fontSize: 16,
-                      color: BrandColors.text,
+                      color: context.brand.onSurface,
                     ),
                   ),
                   Text(
                     '${project.owner} · $visibility',
                     style: BrandTypography.workspaceLabel(
                       13,
-                      color: BrandColors.mutedText,
+                      color: context.brand.onSurfaceVariant,
                     ),
                   ),
                 ],

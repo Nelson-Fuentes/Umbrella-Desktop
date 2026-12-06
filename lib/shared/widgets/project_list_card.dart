@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme/tokens.dart';
 import '../../app/theme/typography.dart';
+import 'icon_action.dart';
 
 class ProjectListCard extends StatelessWidget {
   const ProjectListCard({
@@ -16,29 +17,21 @@ class ProjectListCard extends StatelessWidget {
 
   final String title;
   final String detail;
-  final List<ProjectListCardAction> actions;
+  final List<Widget> actions;
   final bool active;
   final VoidCallback? onTap;
   final Key? tapKey;
 
   @override
   Widget build(BuildContext context) {
-    const radius = WorkspaceLayout.paneRadius;
+    const radius = BorderRadius.all(Radius.circular(14));
     final summary = Row(
-      spacing: 12,
+      spacing: 10,
       children: [
-        Container(
-          width: 40,
-          height: 40,
-          decoration: BoxDecoration(
-            color: BrandColors.primary.withValues(alpha: .14),
-            borderRadius: BorderRadius.circular(10),
-          ),
-          child: const Icon(
-            Icons.insert_chart_outlined,
-            color: BrandColors.primary,
-            size: 20,
-          ),
+        Icon(
+          Icons.insert_chart_outlined,
+          color: context.brand.primary,
+          size: 18,
         ),
         Expanded(
           child: Column(
@@ -50,16 +43,16 @@ class ProjectListCard extends StatelessWidget {
                 child: Text(
                   title,
                   style: BrandTypography.loginTitle.copyWith(
-                    fontSize: 16,
-                    color: BrandColors.text,
+                    fontSize: 14,
+                    color: context.brand.onSurface,
                   ),
                 ),
               ),
               Text(
                 detail,
                 style: BrandTypography.workspaceLabel(
-                  13,
-                  color: BrandColors.mutedText,
+                  12,
+                  color: context.brand.onSurfaceVariant,
                 ),
               ),
             ],
@@ -78,17 +71,22 @@ class ProjectListCard extends StatelessWidget {
       child: LayoutBuilder(
         builder: (_, constraints) {
           final actionsWidth =
-              actions.length * ProjectListCardAction.extent +
+              actions.fold<double>(
+                0,
+                (width, action) =>
+                    width +
+                    (action is DestructiveAction ? 154 : IconAction.extent),
+              ) +
               (actions.length - 1) * ProjectListCardAction.spacing;
           if (constraints.maxWidth < 200 + actionsWidth) {
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: 12,
+              spacing: 8,
               children: [summary, buttons],
             );
           }
           return Row(
-            spacing: 12,
+            spacing: 8,
             children: [
               Expanded(child: summary),
               buttons,
@@ -98,11 +96,14 @@ class ProjectListCard extends StatelessWidget {
       ),
     );
     return Material(
-      color: Colors.white,
+      color: context.brand.surface,
+      elevation: 2,
+      shadowColor: context.brand.onSurface.withValues(alpha: .07),
+      surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(
         borderRadius: radius,
         side: BorderSide(
-          color: active ? BrandColors.primary : BrandColors.border,
+          color: active ? context.brand.primary : context.brand.outline,
         ),
       ),
       child: tapKey != null || onTap != null
@@ -126,8 +127,8 @@ class ProjectListCardAction extends StatelessWidget {
     this.filled = false,
   });
 
-  static const double extent = 40;
-  static const double spacing = 12;
+  static const double extent = 36;
+  static const double spacing = 6;
 
   final String tooltip;
   final IconData icon;
@@ -135,22 +136,10 @@ class ProjectListCardAction extends StatelessWidget {
   final bool filled;
 
   @override
-  Widget build(BuildContext context) => IconButton(
-    tooltip: tooltip,
+  Widget build(BuildContext context) => IconAction(
+    label: tooltip,
     onPressed: onPressed,
-    icon: Icon(icon, size: 20),
-    style: IconButton.styleFrom(
-      minimumSize: Size.zero,
-      fixedSize: const Size.square(extent),
-      padding: EdgeInsets.zero,
-      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-      foregroundColor: filled ? Colors.white : BrandColors.primary,
-      backgroundColor: filled ? BrandColors.primary : Colors.white,
-      disabledBackgroundColor: filled
-          ? BrandColors.workspaceHover
-          : Colors.white,
-      side: filled ? null : const BorderSide(color: BrandColors.border),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-    ),
+    icon: icon,
+    filled: filled,
   );
 }

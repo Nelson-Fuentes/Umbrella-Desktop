@@ -14,8 +14,8 @@ class ConfigPill extends StatelessWidget {
   Widget build(BuildContext context) => DecoratedBox(
     decoration: BoxDecoration(
       color: _muted
-          ? BrandColors.mutedText.withValues(alpha: .14)
-          : BrandColors.primary.withValues(alpha: .10),
+          ? context.brand.onSurfaceVariant.withValues(alpha: .05)
+          : context.brand.primary.withValues(alpha: .10),
       borderRadius: BorderRadius.circular(24),
     ),
     child: Padding(
@@ -25,7 +25,9 @@ class ConfigPill extends StatelessWidget {
         style: BrandTypography.workspaceLabel(
           12,
           weight: 600,
-          color: _muted ? const Color(0xFF50535D) : BrandColors.primary,
+          color: _muted
+              ? context.brand.onSurfaceVariant
+              : context.brand.primary,
         ),
       ),
     ),

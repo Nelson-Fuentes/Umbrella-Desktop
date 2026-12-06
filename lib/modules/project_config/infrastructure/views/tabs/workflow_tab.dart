@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../../app/theme/typography.dart';
+import '../../../../../shared/widgets/icon_action.dart';
 import '../../../application/usecases/save_workflow.dart';
 import '../../../domain/entities/project_configuration.dart';
 import '../widgets/workflow_status_row.dart';
@@ -100,7 +101,9 @@ class _WorkflowTabState extends State<WorkflowTab>
                 ConfigPill('${statuses.length}'),
               ],
             ),
-            OutlinedButton(
+            IconAction(
+              label: 'Restaurar estados SDD Umbrella',
+              icon: Icons.restore,
               onPressed: widget.enabled
                   ? () async {
                       final defaults = await widget.onRestore();
@@ -109,7 +112,6 @@ class _WorkflowTabState extends State<WorkflowTab>
                       }
                     }
                   : null,
-              child: const Text('Restaurar estados SDD Umbrella'),
             ),
           ],
         ),
@@ -134,12 +136,12 @@ class _WorkflowTabState extends State<WorkflowTab>
           ),
         Align(
           alignment: Alignment.centerLeft,
-          child: OutlinedButton.icon(
+          child: IconAction(
+            label: 'Agregar estado',
+            icon: Icons.add,
             onPressed: widget.enabled
                 ? () => _edit(() => _rows.add(_StatusDraft('')))
                 : null,
-            icon: const Icon(Icons.add),
-            label: const Text('Agregar estado'),
           ),
         ),
         if (error != null)

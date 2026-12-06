@@ -6,6 +6,7 @@ import 'dart:convert';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:umbrella_desktop/modules/agent_chat/infrastructure/views/widgets/agent_action.dart';
 import 'package:umbrella_desktop/modules/agent_chat/infrastructure/views/widgets/chat_diagram.dart';
 import 'package:umbrella_desktop/app/theme/app_theme.dart';
 import 'package:umbrella_desktop/modules/agent_chat/application/chat_controller.dart';
@@ -99,7 +100,7 @@ void main() {
         }
         switch (panel) {
           case 'terminal':
-            await tester.tap(find.text('Ejecutar en terminal'));
+            await tester.tap(find.byTooltip('Ejecutar en terminal'));
             await tester.pumpAndSettle();
             expect(
               find.text('Ejecutar comando de varias líneas'),
@@ -107,7 +108,7 @@ void main() {
             );
             expect(transport.pastes, isEmpty);
             expect(transport.writes, isEmpty);
-            await tester.tap(find.text('Ejecutar'));
+            await tester.tap(find.byTooltip('Ejecutar'));
             await tester.pumpAndSettle();
             expect(transport.pastes, ['pwd\nprintf OK']);
             expect(transport.writes, [
@@ -122,7 +123,7 @@ void main() {
             await tester.pumpAndSettle();
             expect(transport.opened, 2);
             expect(find.text('Terminal 2'), findsOneWidget);
-            await tester.tap(find.text('Adjuntar salida'));
+            await tester.tap(find.byTooltip('Adjuntar salida'));
             await tester.pumpAndSettle();
             final draft = tester
                 .widget<TextField>(find.byType(TextField))
@@ -164,7 +165,12 @@ void main() {
             await tester.pumpAndSettle();
             expect(find.text('Buscar sesiones y acciones'), findsOneWidget);
           case 'cambios':
-            await tester.tap(find.text('Ver cambios'));
+            await tester.tap(
+              find.descendant(
+                of: find.byType(AgentActionRow),
+                matching: find.byTooltip('Ver cambios'),
+              ),
+            );
             await tester.pumpAndSettle();
             expect(find.byTooltip('Cerrar cambios'), findsOneWidget);
             expect(find.byType(Dialog), findsNothing);
@@ -179,13 +185,16 @@ void main() {
             await tester.pump();
             await tester.tap(find.byTooltip('Enviar'));
             await tester.pumpAndSettle();
-            await tester.ensureVisible(find.text('Ver opciones'));
-            await tester.tap(find.text('Ver opciones'));
+            await tester.ensureVisible(find.byTooltip('Ver opciones'));
+            await tester.tap(find.byTooltip('Ver opciones'));
             await tester.pumpAndSettle();
-            expect(find.text('Compactar y cambiar'), findsOneWidget);
+            expect(
+              find.byTooltip('Resumir la conversación y cambiar'),
+              findsOneWidget,
+            );
           case 'uso':
-            expect(find.text('46 %'), findsOneWidget);
-            expect(find.text('Común a sus modelos'), findsOneWidget);
+            expect(find.text('46 % de la ventana ocupada'), findsOneWidget);
+            expect(find.textContaining('Común a sus modelos'), findsOneWidget);
             expect(find.text('Última lectura: 31/12 19:00'), findsOneWidget);
         }
         final old = debugDisableShadows;

@@ -1,6 +1,8 @@
+import '../../../../../app/theme/tokens.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../../shared/widgets/icon_action.dart';
 import '../../../domain/entities/project_configuration.dart';
 import 'project_config_dialog.dart';
 
@@ -117,9 +119,10 @@ class _LocalRepositoryDialogState extends State<LocalRepositoryDialog> {
                   }),
                 ),
               ),
-              OutlinedButton(
+              IconAction(
+                label: 'Buscar carpeta',
+                icon: Icons.folder_open_outlined,
                 onPressed: _busy || _picking ? null : _pickDirectory,
-                child: const Text('Buscar carpeta'),
               ),
             ],
           ),
@@ -128,7 +131,7 @@ class _LocalRepositoryDialogState extends State<LocalRepositoryDialog> {
               liveRegion: true,
               child: Container(
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF7F4EC),
+                  color: context.brand.surfaceContainerHighest,
                   borderRadius: BorderRadius.circular(10),
                 ),
                 padding: const EdgeInsets.all(12),
@@ -143,11 +146,19 @@ class _LocalRepositoryDialogState extends State<LocalRepositoryDialog> {
       ),
     ),
     actions: [
-      TextButton(
+      IconAction(
+        label: 'Cancelar',
+        icon: Icons.close,
         onPressed: () => Navigator.pop(context),
-        child: const Text('Cancelar'),
       ),
-      FilledButton(
+      IconAction(
+        label: _busy
+            ? 'Inspeccionando…'
+            : _result?.remote != null
+            ? 'Vincular'
+            : 'Continuar',
+        icon: _result?.remote != null ? Icons.link : Icons.arrow_forward,
+        filled: true,
         onPressed: _busy || _picking
             ? null
             : () {
@@ -161,13 +172,6 @@ class _LocalRepositoryDialogState extends State<LocalRepositoryDialog> {
                   ));
                 }
               },
-        child: Text(
-          _busy
-              ? 'Inspeccionando…'
-              : _result?.remote != null
-              ? 'Vincular'
-              : 'Continuar',
-        ),
       ),
     ],
   );

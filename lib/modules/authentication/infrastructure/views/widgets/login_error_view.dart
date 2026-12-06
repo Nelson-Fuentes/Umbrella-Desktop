@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../../shared/widgets/icon_action.dart';
 import '../../../domain/enums/login_failure.dart';
 
 class LoginErrorView extends StatelessWidget {
@@ -30,7 +31,14 @@ class LoginErrorView extends StatelessWidget {
         style: TextStyle(color: Theme.of(context).colorScheme.error),
       ),
       const SizedBox(height: 16),
-      FilledButton(onPressed: onRetry, child: const Text('Reintentar')),
+      Center(
+        child: IconAction(
+          label: 'Reintentar',
+          icon: Icons.refresh,
+          filled: true,
+          onPressed: onRetry,
+        ),
+      ),
     ],
   );
 }

@@ -42,8 +42,9 @@ void main() {
               (title: 'Antigravity', detail: 'No instalado', open: null),
             ],
             usage: const <OverviewLimit>[
-              (label: '5 horas', percent: 38.0),
-              (label: 'Semanal', percent: 81.0),
+              (agent: 'Codex', group: '', label: '5 horas', percent: 38.0, resetAt: 1796562000),
+              (agent: 'Codex', group: '', label: 'Semanal', percent: 81.0, resetAt: 1796900000),
+              (agent: 'Claude Code', group: '', label: '5 horas', percent: 18.0, resetAt: 1796562000),
             ],
             sessions: <OverviewRow>[
               (
@@ -108,7 +109,7 @@ void main() {
                 owner: 'umbrella-projects',
                 onProjectAdded: () {},
                 onCancelSetup: () {},
-              onBack: () {},
+                onBack: () {},
               ),
             ),
           ),
@@ -120,7 +121,7 @@ void main() {
       find.byKey(goldenWindowKey),
       matchesGoldenFile('project_configuration_claro.png'),
     );
-    await tester.tap(find.text('Submódulos'));
+    await tester.tap(find.byTooltip('Submódulos'));
     await tester.pumpAndSettle();
     expect(find.text('Umbrella-Core'), findsOneWidget);
   });

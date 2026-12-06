@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../../app/theme/tokens.dart';
 import '../../../../../app/theme/typography.dart';
+import '../../../../../shared/widgets/icon_action.dart';
 import '../../../application/chat_controller.dart';
 
 class ModelSelector extends StatefulWidget {
@@ -202,9 +203,12 @@ class _ModelSelectorState extends State<ModelSelector> {
                   ),
                 ),
               ],
-              TextButton(
+              IconAction(
+                label: 'Volver a detectar',
+                icon: Icons.refresh,
+                compact: true,
+                foreground: colors.ink,
                 onPressed: chat.discovering ? null : chat.refreshAgents,
-                child: const Text('Volver a detectar'),
               ),
             ],
           ),

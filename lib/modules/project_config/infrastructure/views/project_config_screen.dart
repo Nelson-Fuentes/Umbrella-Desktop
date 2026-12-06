@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../app/theme/tokens.dart';
 import '../../../../app/theme/typography.dart';
+import '../../../../shared/widgets/icon_action.dart';
 import '../../application/services/project_config_controller.dart';
 import 'tabs/repositories_tab.dart';
 import 'tabs/submodules_tab.dart';
@@ -37,17 +38,21 @@ class ProjectConfigScreen extends StatelessWidget {
   Widget build(BuildContext context) => DefaultTabController(
     length: 3,
     child: ColoredBox(
-      color: BrandColors.workspaceCardBackground,
+      color: context.brand.surface,
       child: Padding(
         padding: WorkspaceLayout.mainPadding,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             if (onBack != null)
-              TextButton.icon(
-                onPressed: onBack,
-                icon: const Icon(Icons.arrow_back),
-                label: const Text('Volver'),
+              Padding(
+                padding: const EdgeInsets.only(bottom: 6),
+                child: IconAction(
+                  label: 'Volver',
+                  icon: Icons.arrow_back,
+                  compact: true,
+                  onPressed: onBack,
+                ),
               ),
             Expanded(
               child: Align(
@@ -100,8 +105,9 @@ class ProjectConfigScreen extends StatelessWidget {
                               children: [
                                 Text(
                                   'Configuración del proyecto',
-                                  style: BrandTypography.workspaceTitle
-                                      .copyWith(fontSize: 28),
+                                  style: Theme.of(
+                                    context,
+                                  ).textTheme.headlineLarge,
                                 ),
                                 if (controller.activeProject
                                     case final project?)
@@ -109,7 +115,7 @@ class ProjectConfigScreen extends StatelessWidget {
                                     '${project.fullName} · se guarda en .umbrella/config.json y se comparte con quien clone el repositorio.',
                                     style: BrandTypography.workspaceLabel(
                                       14,
-                                      color: BrandColors.mutedText,
+                                      color: context.brand.onSurfaceVariant,
                                     ),
                                   ),
                                 if (config != null)
@@ -140,9 +146,11 @@ class ProjectConfigScreen extends StatelessWidget {
                                     ),
                                   ),
                                 ),
-                                TextButton(
+                                IconAction(
+                                  label: 'Volver a cargar',
+                                  icon: Icons.refresh,
+                                  compact: true,
                                   onPressed: controller.load,
-                                  child: const Text('Volver a cargar'),
                                 ),
                               ],
                             ),
@@ -153,7 +161,7 @@ class ProjectConfigScreen extends StatelessWidget {
                               alignment: Alignment.centerLeft,
                               child: DecoratedBox(
                                 decoration: BoxDecoration(
-                                  color: ChatColors.light.selected,
+                                  color: context.brand.primaryContainer,
                                   borderRadius: WorkspaceLayout.actionRadius,
                                 ),
                                 child: TabBar(
@@ -161,18 +169,31 @@ class ProjectConfigScreen extends StatelessWidget {
                                   isScrollable: true,
                                   dividerHeight: 0,
                                   indicatorSize: TabBarIndicatorSize.tab,
-                                  indicator: const BoxDecoration(
-                                    color: Colors.white,
+                                  indicator: BoxDecoration(
+                                    color: context.brand.surface,
                                     borderRadius: WorkspaceLayout.actionRadius,
-                                  ),
-                                  labelStyle: BrandTypography.workspaceLabel(
-                                    14,
-                                    weight: 600,
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: context.brand.onSurface
+                                            .withValues(alpha: .10),
+                                        offset: const Offset(0, 2),
+                                        blurRadius: 6,
+                                      ),
+                                    ],
                                   ),
                                   tabs: const [
-                                    Tab(text: 'Repositorios'),
-                                    Tab(text: 'Submódulos'),
-                                    Tab(text: 'Workflow'),
+                                    _IconTab(
+                                      'Repositorios',
+                                      Icons.folder_outlined,
+                                    ),
+                                    _IconTab(
+                                      'Submódulos',
+                                      Icons.account_tree_outlined,
+                                    ),
+                                    _IconTab(
+                                      'Workflow',
+                                      Icons.view_kanban_outlined,
+                                    ),
                                   ],
                                 ),
                               ),
@@ -208,7 +229,7 @@ class ProjectConfigScreen extends StatelessWidget {
                             ),
                           ],
                           if (config != null)
-                            const Divider(height: 1, color: BrandColors.border),
+                            Divider(height: 1, color: context.brand.outline),
                           if (config != null)
                             Padding(
                               padding: const EdgeInsets.symmetric(vertical: 12),
@@ -216,19 +237,22 @@ class ProjectConfigScreen extends StatelessWidget {
                                 spacing: 12,
                                 children: [
                                   const Spacer(),
-                                  OutlinedButton(
+                                  IconAction(
+                                    label: 'Descartar cambios',
+                                    icon: Icons.undo,
                                     onPressed:
                                         controller.canWrite &&
                                             controller.hasUnsavedChanges
                                         ? controller.discardChanges
                                         : null,
-                                    child: const Text('Descartar cambios'),
                                   ),
-                                  FilledButton(
+                                  IconAction(
+                                    label: 'Guardar cambios',
+                                    icon: Icons.save_outlined,
+                                    filled: true,
                                     onPressed: controller.canSave
                                         ? controller.saveConfiguration
                                         : null,
-                                    child: const Text('Guardar cambios'),
                                   ),
                                 ],
                               ),
@@ -243,6 +267,26 @@ class ProjectConfigScreen extends StatelessWidget {
           ],
         ),
       ),
+    ),
+  );
+}
+
+/// Pestaña solo con icono: tooltip y semántica con el nombre de la pestaña.
+class _IconTab extends StatelessWidget implements PreferredSizeWidget {
+  const _IconTab(this.label, this.icon);
+
+  final String label;
+  final IconData icon;
+
+  @override
+  Size get preferredSize => const Size.fromHeight(IconAction.compactExtent);
+
+  @override
+  Widget build(BuildContext context) => Tab(
+    height: IconAction.compactExtent,
+    child: Tooltip(
+      message: label,
+      child: Semantics(label: label, child: Icon(icon, size: 18)),
     ),
   );
 }
@@ -274,7 +318,7 @@ class _UnconfiguredProject extends StatelessWidget {
           spacing: 16,
           children: [
             SvgPicture.asset(
-              'assets/brand/isotipo.svg',
+              context.palette.logo,
               width: 48,
               height: 52,
               semanticsLabel: 'Umbrella Projects',
@@ -282,7 +326,7 @@ class _UnconfiguredProject extends StatelessWidget {
             Text(
               'Este proyecto está sin configurar',
               textAlign: TextAlign.center,
-              style: BrandTypography.workspaceTitle.copyWith(fontSize: 28),
+              style: Theme.of(context).textTheme.headlineLarge,
             ),
             ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 440),
@@ -293,11 +337,14 @@ class _UnconfiguredProject extends StatelessWidget {
                 textAlign: TextAlign.center,
                 style: BrandTypography.workspaceLabel(
                   14,
-                  color: BrandColors.mutedText,
+                  color: context.brand.onSurfaceVariant,
                 ),
               ),
             ),
-            FilledButton(
+            IconAction(
+              label: 'Completar configuración',
+              icon: Icons.tune,
+              filled: true,
               onPressed: controller.canWrite
                   ? () => showDialog<void>(
                       context: context,
@@ -325,7 +372,6 @@ class _UnconfiguredProject extends StatelessWidget {
                       ),
                     )
                   : null,
-              child: const Text('Completar configuración'),
             ),
           ],
         ),
@@ -392,7 +438,7 @@ class _ProjectSetupState extends State<_ProjectSetup> {
     if (repository.matches(_draft!.specsRepository)) {
       setState(
         () => _selectionError =
-            'Elige un Vault distinto del repositorio de especificaciones.',
+            'Elige una base de conocimiento distinta del repositorio de especificaciones.',
       );
       return;
     }
@@ -447,7 +493,7 @@ class _ProjectSetupState extends State<_ProjectSetup> {
           'Selecciona dónde guardar el repositorio de especificaciones.',
         ),
         2 => (
-          'Vincula un Vault',
+          'Vincula una base de conocimiento',
           'Opcional. Se acepta cualquier repositorio, sin revisar su contenido.',
         ),
         3 => (
@@ -467,7 +513,7 @@ class _ProjectSetupState extends State<_ProjectSetup> {
           Text(
             heading,
             textAlign: TextAlign.center,
-            style: BrandTypography.workspaceTitle.copyWith(fontSize: 28),
+            style: Theme.of(context).textTheme.headlineLarge,
           ),
           Text(
             help,
@@ -481,7 +527,7 @@ class _ProjectSetupState extends State<_ProjectSetup> {
               for (final (index, label) in const [
                 '1 · Especificaciones',
                 '2 · Destino',
-                '3 · Vault (opcional)',
+                '3 · Base de conocimiento (opcional)',
                 '4 · Submódulos',
                 '5 · Workflow',
               ].indexed)
@@ -492,7 +538,7 @@ class _ProjectSetupState extends State<_ProjectSetup> {
                       bottom: BorderSide(
                         width: 2,
                         color: index == step
-                            ? BrandColors.primary
+                            ? context.brand.primary
                             : Colors.transparent,
                       ),
                     ),
@@ -512,11 +558,15 @@ class _ProjectSetupState extends State<_ProjectSetup> {
             ),
           if (_pendingSpecs
               case (repository: final repository, path: final path)?)
-            OutlinedButton(
-              onPressed: controller.canWrite
-                  ? () => _selectSpecs(repository, path)
-                  : null,
-              child: Text('Reintentar lectura de ${repository.fullName}'),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: IconAction(
+                label: 'Reintentar lectura de ${repository.fullName}',
+                icon: Icons.refresh,
+                onPressed: controller.canWrite
+                    ? () => _selectSpecs(repository, path)
+                    : null,
+              ),
             ),
           Expanded(
             child: _TabContent(
@@ -524,11 +574,12 @@ class _ProjectSetupState extends State<_ProjectSetup> {
                 0 when widget.existingSpecs != null => ProjectConfigCard(
                   child: ListTile(
                     title: Text(widget.existingSpecs!.fullName),
-                    trailing: OutlinedButton(
+                    trailing: IconAction(
+                      label: 'Usar este',
+                      icon: Icons.check,
                       onPressed: controller.canWrite
                           ? () => _selectSpecs(widget.existingSpecs!, null)
                           : null,
-                      child: const Text('Usar este'),
                     ),
                   ),
                 ),
@@ -562,9 +613,10 @@ class _ProjectSetupState extends State<_ProjectSetup> {
                 3 => Column(
                   children: [
                     if (!controller.busy)
-                      OutlinedButton(
+                      IconAction(
+                        label: 'Reintentar reconocimiento',
+                        icon: Icons.refresh,
                         onPressed: _reviewSubmodules,
-                        child: const Text('Reintentar reconocimiento'),
                       ),
                   ],
                 ),
@@ -588,9 +640,10 @@ class _ProjectSetupState extends State<_ProjectSetup> {
                           style: BrandTypography.sectionTitle,
                         ),
                         Text(statuses.map((status) => status.name).join(' → ')),
-                        OutlinedButton(
+                        IconAction(
+                          label: 'Editar estados',
+                          icon: Icons.edit_outlined,
                           onPressed: () => setState(() => _editing = true),
-                          child: const Text('Editar estados'),
                         ),
                       ],
                     ),
@@ -604,55 +657,65 @@ class _ProjectSetupState extends State<_ProjectSetup> {
               'Los vínculos y el workflow se aplicarán al guardar la configuración.',
               style: BrandTypography.caption,
             ),
-          if (step != 1) const Divider(height: 1, color: BrandColors.border),
+          if (step != 1) Divider(height: 1, color: context.brand.outline),
           if (step != 1)
             Wrap(
               alignment: WrapAlignment.spaceBetween,
               spacing: 10,
               children: [
-                OutlinedButton(
+                IconAction(
+                  label: 'Cancelar',
+                  icon: Icons.close,
                   onPressed: controller.busy ? null : widget.onCancel,
-                  child: const Text('Cancelar'),
                 ),
                 if (step == 2)
                   if (_draft?.vaultRepository != null)
-                    OutlinedButton(
+                    IconAction(
+                      label: 'Omitir por ahora',
+                      icon: Icons.skip_next,
                       onPressed: controller.busy
                           ? null
                           : () {
                               _draft = _draft!.edit(vaultRepository: null);
                               _reviewSubmodules();
                             },
-                      child: const Text('Continuar sin Vault'),
                     ),
                 if (step == 2)
-                  FilledButton(
+                  IconAction(
+                    label: _draft?.vaultRepository == null
+                        ? 'Omitir por ahora'
+                        : 'Conservar base de conocimiento',
+                    icon: _draft?.vaultRepository == null
+                        ? Icons.skip_next
+                        : Icons.check,
+                    filled: true,
                     onPressed: controller.busy ? null : _reviewSubmodules,
-                    child: Text(
-                      _draft?.vaultRepository == null
-                          ? 'Continuar sin Vault'
-                          : 'Conservar Vault',
-                    ),
                   ),
                 if (step == 3)
-                  OutlinedButton(
+                  IconAction(
+                    label: 'Atrás',
+                    icon: Icons.arrow_back,
                     onPressed: controller.busy
                         ? null
                         : () => setState(() {
                             _submodulesReady = false;
                             _step = 2;
                           }),
-                    child: const Text('Atrás'),
                   ),
                 if (step == 3)
-                  FilledButton(
+                  IconAction(
+                    label: 'Continuar al workflow',
+                    icon: Icons.arrow_forward,
+                    filled: true,
                     onPressed: _submodulesReady
                         ? () => setState(() => _step = 4)
                         : null,
-                    child: const Text('Continuar al workflow'),
                   ),
                 if (step == 4)
-                  FilledButton(
+                  IconAction(
+                    label: 'Guardar configuración',
+                    icon: Icons.save_outlined,
+                    filled: true,
                     onPressed:
                         controller.canWrite &&
                             SaveWorkflow.validationError(statuses) == null
@@ -671,9 +734,11 @@ class _ProjectSetupState extends State<_ProjectSetup> {
                                   title: const Text('Copia local pendiente'),
                                   content: Text(warning),
                                   actions: [
-                                    TextButton(
+                                    IconAction(
+                                      label: 'Aceptar',
+                                      icon: Icons.check,
+                                      filled: true,
                                       onPressed: () => Navigator.pop(context),
-                                      child: const Text('Aceptar'),
                                     ),
                                   ],
                                 ),
@@ -682,7 +747,6 @@ class _ProjectSetupState extends State<_ProjectSetup> {
                             if (mounted) widget.onFinish();
                           }
                         : null,
-                    child: const Text('Guardar configuración'),
                   ),
               ],
             ),

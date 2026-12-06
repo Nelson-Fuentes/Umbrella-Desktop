@@ -11,7 +11,12 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../../app/theme/tokens.dart';
 import '../../../../../app/theme/typography.dart';
+import '../../../../../shared/widgets/icon_action.dart';
+import 'chat_code.dart';
 import 'chat_diagram.dart';
+import 'chat_external_diagram.dart';
+import 'chat_math.dart';
+import 'chat_svg.dart';
 
 class ChatMarkdown extends StatelessWidget {
   const ChatMarkdown({
@@ -19,8 +24,10 @@ class ChatMarkdown extends StatelessWidget {
     required this.text,
     required this.colors,
     this.onTerminal,
+    this.diagramExecutor,
   });
 
+  final ChatDiagramExecutor? diagramExecutor;
   final String text;
   final ChatColors colors;
   final ValueChanged<String>? onTerminal;
@@ -50,7 +57,7 @@ class ChatMarkdown extends StatelessWidget {
             onTertiary: colors.white,
             tertiaryContainer: colors.card,
             onTertiaryContainer: colors.ink,
-            error: colors.accent,
+            error: colors.danger,
             onError: BrandColors.text,
             errorContainer: colors.warning,
             onErrorContainer: colors.ink,
@@ -75,6 +82,8 @@ class ChatMarkdown extends StatelessWidget {
         selectable: true,
         fitContent: false,
         extensionSet: md.ExtensionSet.gitHubFlavored,
+        blockSyntaxes: const [ChatDisplayMathSyntax(), _TrackedCodeFence()],
+        inlineSyntaxes: [ChatInlineMathSyntax()],
         imageBuilder: (_, _, alt) => Text(
           alt?.isNotEmpty == true ? 'Imagen: $alt' : 'Imagen omitida',
           style: ChatTypography.caption.copyWith(color: colors.muted),
@@ -117,14 +126,50 @@ class ChatMarkdown extends StatelessWidget {
           tableHead: ChatTypography.emphasized.copyWith(color: colors.ink),
           tableBody: ChatTypography.caption.copyWith(color: colors.ink),
         ),
-        builders: {'pre': _CodeBlockBuilder(colors, onTerminal)},
+        builders: {
+          'pre': _CodeBlockBuilder(colors, onTerminal, diagramExecutor),
+          'chat-inline-math': ChatMathBuilder(body, display: false),
+          'chat-display-math': ChatMathBuilder(body, display: true),
+        },
       ),
     );
   }
 }
 
+// Keep CommonMark's fence parsing and mark fences explicitly closed in the
+// input. Unclosed fences also produce <pre> elements while a reply streams.
+class _TrackedCodeFence extends md.FencedCodeBlockSyntax {
+  const _TrackedCodeFence();
+
+  @override
+  md.Node parse(md.BlockParser parser) {
+    final opening = parser.current;
+    final fence = pattern.firstMatch(opening.content)!;
+    final marker = fence.namedGroup('backtick') ?? fence.namedGroup('tilde')!;
+    final pre = super.parse(parser) as md.Element;
+
+    parser.retreat();
+    final last = parser.current;
+    parser.advance();
+    final closing = pattern.firstMatch(last.content);
+    if (!identical(last, opening) && closing != null) {
+      final end =
+          closing.namedGroup('backtick') ?? closing.namedGroup('tilde')!;
+      final info =
+          closing.namedGroup('backtickInfo') ??
+          closing.namedGroup('tildeInfo')!;
+      if (end.startsWith(marker) && info.trim().isEmpty) {
+        pre.attributes['closed'] = 'true';
+      }
+    }
+    return pre;
+  }
+}
+
 class _CodeBlockBuilder extends MarkdownElementBuilder {
-  _CodeBlockBuilder(this.colors, this.onTerminal);
+  _CodeBlockBuilder(this.colors, this.onTerminal, this.diagramExecutor);
+
+  final ChatDiagramExecutor? diagramExecutor;
 
   final ChatColors colors;
   final ValueChanged<String>? onTerminal;
@@ -140,14 +185,20 @@ class _CodeBlockBuilder extends MarkdownElementBuilder {
     'cmd',
     'bat',
   };
-  static const _session = {'console', 'shellsession', 'shell-session', 'terminal'};
+  static const _session = {
+    'console',
+    'shellsession',
+    'shell-session',
+    'terminal',
+  };
 
   /// Text to run in the terminal, or null when the block is not a command.
   /// Untagged blocks are excluded: they are often output, and this executes.
   static String? _command(String? language, String code) {
     final lines = code.split('\n');
     final prompted = lines.where((line) => line.startsWith(r'$ '));
-    final text = (_session.contains(language) || _shell.contains(language)) &&
+    final text =
+        (_session.contains(language) || _shell.contains(language)) &&
             prompted.isNotEmpty
         ? prompted.map((line) => line.substring(2)).join('\n')
         : _shell.contains(language)
@@ -168,15 +219,38 @@ class _CodeBlockBuilder extends MarkdownElementBuilder {
         ? child.attributes['class']?.replaceFirst('language-', '').toLowerCase()
         : null;
     final code = element.textContent.replaceFirst(RegExp(r'\n$'), '');
-    final source = SelectableText(
-      code,
-      style: ChatTypography.caption.copyWith(
-        fontFamily: BrandTypography.monospace,
-        color: colors.ink,
-      ),
-    );
     if (language == 'mermaid') return ChatDiagram(source: code, colors: colors);
+    if (language == 'svg') return ChatSvg(source: code, colors: colors);
+    if (const {'latex', 'tex', 'math'}.contains(language)) {
+      return ChatMath(
+        formula: code,
+        original: code,
+        style: ChatTypography.transcript.copyWith(color: colors.ink),
+        display: true,
+      );
+    }
+    final card = _codeCard(language, code);
+    final tool = switch (language) {
+      'dot' || 'graphviz' => ChatDiagramTool.graphviz,
+      'plantuml' || 'puml' || 'uml' => ChatDiagramTool.plantuml,
+      _ => null,
+    };
+    if (tool != null &&
+        language != null &&
+        element.attributes['closed'] == 'true') {
+      return ChatExternalDiagram(
+        source: code,
+        language: language,
+        tool: tool,
+        colors: colors,
+        fallback: card,
+        executor: diagramExecutor,
+      );
+    }
+    return card;
+  }
 
+  Widget _codeCard(String? language, String code) {
     return DecoratedBox(
       decoration: BoxDecoration(
         color: colors.card,
@@ -203,17 +277,25 @@ class _CodeBlockBuilder extends MarkdownElementBuilder {
                     child: Wrap(
                       alignment: WrapAlignment.end,
                       children: [
-                        TextButton(
+                        IconAction(
+                          label: 'Copiar',
+                          icon: Icons.copy,
+                          compact: true,
+                          foreground: colors.ink,
                           onPressed: () => unawaited(
                             Clipboard.setData(ClipboardData(text: code)),
                           ),
-                          child: const Text('Copiar'),
                         ),
-                        if ((onTerminal, _command(language, code))
-                            case (final open?, final command?))
-                          TextButton(
+                        if ((onTerminal, _command(language, code)) case (
+                          final open?,
+                          final command?,
+                        ))
+                          IconAction(
+                            label: 'Ejecutar en terminal',
+                            icon: Icons.terminal,
+                            compact: true,
+                            foreground: colors.ink,
                             onPressed: () => open(command),
-                            child: const Text('Ejecutar en terminal'),
                           ),
                       ],
                     ),
@@ -222,7 +304,7 @@ class _CodeBlockBuilder extends MarkdownElementBuilder {
               ],
             ),
             Divider(height: ChatLayout.lineWidth, color: colors.line),
-            source,
+            ChatCode(source: code, language: language, colors: colors),
           ],
         ),
       ),

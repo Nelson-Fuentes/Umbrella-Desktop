@@ -96,19 +96,18 @@ void main() {
         await tester.tap(find.byTooltip('Ajustar diagrama'));
         await tester.pumpAndSettle();
         expect(tester.getCenter(painter), before);
-        await tester.tap(find.text('Ver código'));
+        await tester.tap(find.byTooltip('Ver código'));
         await tester.pumpAndSettle();
         expect(find.text(_source.trimRight()), findsOneWidget);
-        await tester.tap(find.text('Ver diagrama'));
+        await tester.tap(find.byTooltip('Ver diagrama'));
         await tester.pumpAndSettle();
         await tester.tap(find.byTooltip('Ver diagrama a pantalla completa'));
         await tester.pumpAndSettle();
         expect(find.byTooltip('Cerrar pantalla completa'), findsOneWidget);
         expect(find.textContaining('Ctrl + rueda'), findsOneWidget);
 
-        String hint() => tester
-            .widget<Text>(find.textContaining('Ctrl + rueda'))
-            .data!;
+        String hint() =>
+            tester.widget<Text>(find.textContaining('Ctrl + rueda')).data!;
         final fitted = hint();
         await tester.tap(find.byTooltip('Acercar diagrama').last);
         await tester.pump();

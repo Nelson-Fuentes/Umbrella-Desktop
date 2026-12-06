@@ -8,16 +8,22 @@ class ProjectConfigCard extends StatelessWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => Card.outlined(
-    margin: EdgeInsets.zero,
-    elevation: 0,
-    color: BrandColors.workspaceCardBackground,
-    surfaceTintColor: Colors.transparent,
-    clipBehavior: Clip.antiAlias,
-    shape: const RoundedRectangleBorder(
-      side: BorderSide(color: BrandColors.workspaceCardBorder),
-      borderRadius: WorkspaceLayout.paneRadius,
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: BoxDecoration(
+      borderRadius: ChatLayout.cardRadius,
+      boxShadow: [WorkspaceLayout.cardShadow],
     ),
-    child: child,
+    child: Card.outlined(
+      margin: EdgeInsets.zero,
+      elevation: 0,
+      color: context.brand.surface,
+      surfaceTintColor: Colors.transparent,
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
+        side: BorderSide(color: context.brand.outline),
+        borderRadius: ChatLayout.cardRadius,
+      ),
+      child: child,
+    ),
   );
 }

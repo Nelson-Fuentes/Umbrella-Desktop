@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import '../../../../../shared/widgets/icon_action.dart';
 
 import 'project_config_card.dart';
 
@@ -45,20 +46,22 @@ class WorkflowStatusRow extends StatelessWidget {
               ),
             ),
           ),
-          IconButton(
-            tooltip: 'Subir',
+          IconAction(
+            compact: true,
+            label: 'Subir',
             onPressed: onUp,
-            icon: const Icon(Icons.arrow_upward),
+            icon: Icons.arrow_upward,
           ),
-          IconButton(
-            tooltip: 'Bajar',
+          IconAction(
+            compact: true,
+            label: 'Bajar',
             onPressed: onDown,
-            icon: const Icon(Icons.arrow_downward),
+            icon: Icons.arrow_downward,
           ),
-          IconButton(
-            tooltip: 'Eliminar estado',
+          DestructiveAction(
+            label: 'Eliminar',
             onPressed: onRemove,
-            icon: const Icon(Icons.close),
+            icon: Icons.delete_outline,
           ),
         ],
       ),

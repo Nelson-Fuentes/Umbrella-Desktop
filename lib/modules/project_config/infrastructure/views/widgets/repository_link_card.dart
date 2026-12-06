@@ -46,7 +46,7 @@ class RepositoryLinkCard extends StatelessWidget {
           ),
         ProjectConfigCard(
           child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 20),
+            padding: WorkspaceLayout.listPadding,
             child: Wrap(
               alignment: WrapAlignment.spaceBetween,
               crossAxisAlignment: WrapCrossAlignment.center,
@@ -57,20 +57,12 @@ class RepositoryLinkCard extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   spacing: 14,
                   children: [
-                    Container(
-                      width: 40,
-                      height: 40,
-                      decoration: BoxDecoration(
-                        color: BrandColors.primary.withValues(alpha: .08),
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Icon(
-                        optional
-                            ? Icons.inventory_2_outlined
-                            : Icons.book_outlined,
-                        size: 20,
-                        color: BrandColors.primary,
-                      ),
+                    Icon(
+                      optional
+                          ? Icons.inventory_2_outlined
+                          : Icons.book_outlined,
+                      size: 20,
+                      color: context.brand.primary,
                     ),
                     Flexible(
                       child: Column(

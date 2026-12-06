@@ -23,13 +23,13 @@ class SchemaVersionBanner extends StatelessWidget {
         '',
         '',
         Icons.info_outline,
-        BrandColors.primary,
+        context.brand.primary,
       ),
       SchemaCompatibilityStatus.unconfigured => (
         'Proyecto sin configurar',
         'Vincula el repositorio de especificaciones para comenzar.',
         Icons.info_outline,
-        BrandColors.primaryHover,
+        context.brand.secondary,
       ),
       SchemaCompatibilityStatus.needsUpgrade => (
         'Esta configuración requiere actualización.',
@@ -37,13 +37,13 @@ class SchemaVersionBanner extends StatelessWidget {
             ? 'Usa una versión de estructura anterior (v$schemaVersion; vigente v$currentSchemaVersion). Los valores reconocidos siguen disponibles.'
             : 'Usa una versión de estructura anterior. Los valores reconocidos siguen disponibles.',
         Icons.info_outline,
-        BrandColors.primaryHover,
+        context.brand.secondary,
       ),
       SchemaCompatibilityStatus.toolOutdated => (
         'Tu versión de Umbrella está desactualizada.',
         'La configuración se muestra en solo lectura; actualiza Umbrella para guardar cambios.',
         Icons.lock_outline,
-        BrandColors.accent,
+        context.brand.error,
       ),
     };
     if (compatibility == SchemaCompatibilityStatus.upToDate) {
@@ -54,12 +54,12 @@ class SchemaVersionBanner extends StatelessWidget {
       child: DecoratedBox(
         decoration: BoxDecoration(
           color: compatibility == SchemaCompatibilityStatus.toolOutdated
-              ? const Color(0xFFFFF0F3)
-              : BrandColors.cream,
+              ? context.brand.errorContainer
+              : context.brand.surfaceContainerHighest,
           border: Border.all(
             color: compatibility == SchemaCompatibilityStatus.toolOutdated
-                ? BrandColors.accent
-                : BrandColors.workspaceCardBorder,
+                ? context.brand.error
+                : context.brand.outline,
           ),
           borderRadius: BorderRadius.circular(14),
         ),
@@ -82,7 +82,7 @@ class SchemaVersionBanner extends StatelessWidget {
                       detail,
                       style: BrandTypography.workspaceLabel(
                         14,
-                        color: BrandColors.mutedText,
+                        color: context.brand.onSurfaceVariant,
                       ),
                     ),
                   ],

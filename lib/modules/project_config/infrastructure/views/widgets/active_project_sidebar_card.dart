@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../../app/theme/tokens.dart';
 import '../../../../../app/theme/typography.dart';
+import '../../../../../shared/widgets/icon_action.dart';
 import '../../../application/services/project_config_controller.dart';
 import '../../../domain/enums/schema_compatibility_status.dart';
 
@@ -36,13 +37,15 @@ class ActiveProjectSidebarCard extends StatelessWidget {
         children: [
           Text(
             'Proyecto activo',
-            style: BrandTypography.chip.copyWith(color: BrandColors.primary),
+            style: BrandTypography.chip.copyWith(color: context.brand.primary),
           ),
           if ((controller.projectsError ?? controller.selectionError)
               case final message?)
             Text(
               message,
-              style: BrandTypography.caption.copyWith(color: BrandColors.text),
+              style: BrandTypography.caption.copyWith(
+                color: context.brand.onSurface,
+              ),
             ),
           PopupMenuButton<String>(
             enabled: !controller.busy,
@@ -85,8 +88,8 @@ class ActiveProjectSidebarCard extends StatelessWidget {
             ],
             child: DecoratedBox(
               decoration: BoxDecoration(
-                color: BrandColors.workspaceCardBackground,
-                border: Border.all(color: BrandColors.workspaceCardBorder),
+                color: context.brand.surface,
+                border: Border.all(color: context.brand.outline),
                 borderRadius: BorderRadius.circular(10),
               ),
               child: Padding(
@@ -101,7 +104,7 @@ class ActiveProjectSidebarCard extends StatelessWidget {
                         controller.loadingProjects
                             ? 'Cargando proyectos…'
                             : controller.activeProject?.name ??
-                                'Sin proyecto activo',
+                                  'Sin proyecto activo',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -127,7 +130,7 @@ class ActiveProjectSidebarCard extends StatelessWidget {
                 borderRadius: BorderRadius.circular(8),
               ),
               selected: configSelected,
-              selectedTileColor: BrandColors.workspaceSelected,
+              selectedTileColor: context.brand.primaryContainer,
               leading: const Icon(Icons.settings_outlined, size: 18),
               title: const Text('Configuración del proyecto'),
               onTap: onConfig,
@@ -143,10 +146,14 @@ class ActiveProjectSidebarCard extends StatelessWidget {
                 onTap: onChat,
               ),
             ),
-          TextButton.icon(
-            onPressed: controller.busy || controller.readOnly ? null : onAdd,
-            icon: const Icon(Icons.add, size: 18),
-            label: const Text('Agregar proyecto'),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: IconAction(
+              label: 'Agregar proyecto',
+              icon: Icons.add,
+              compact: true,
+              onPressed: controller.busy || controller.readOnly ? null : onAdd,
+            ),
           ),
         ],
       ),

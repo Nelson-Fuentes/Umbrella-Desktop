@@ -12,6 +12,7 @@ class UmbrellaApp extends ConsumerWidget {
     title: 'Umbrella Projects',
     debugShowCheckedModeBanner: false,
     theme: appTheme,
+    darkTheme: darkAppTheme,
     routerConfig: ref.watch(routerProvider),
   );
 }
