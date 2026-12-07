@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../../shared/widgets/error_message.dart';
+import '../../../../../shared/widgets/icon_action.dart';
 
 class RemoveKnownProjectDialog extends StatefulWidget {
   const RemoveKnownProjectDialog({
@@ -64,13 +65,15 @@ class _RemoveKnownProjectDialogState extends State<RemoveKnownProjectDialog> {
         ],
       ),
       actions: [
-        TextButton(
+        IconAction(
+          label: 'Cancelar',
+          icon: Icons.close,
           onPressed: _removing ? null : () => Navigator.of(context).pop(),
-          child: const Text('Cancelar'),
         ),
-        FilledButton(
+        DestructiveAction(
+          label: 'Quitar de Umbrella',
+          icon: Icons.delete_outline,
           onPressed: _removing ? null : _confirm,
-          child: const Text('Quitar de Umbrella'),
         ),
       ],
     ),

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../../shared/widgets/icon_action.dart';
 import '../../../application/services/project_config_controller.dart';
 import '../../../domain/entities/project_configuration.dart';
 import '../dialogs/local_repository_dialog.dart';
@@ -45,42 +46,48 @@ class RepositoriesTab extends StatelessWidget {
           repository: config?.specsRepository,
           knownName: currentSpecs,
           actions: [
-            OutlinedButton(
+            IconAction(
+              label: currentSpecs == null ? 'Vincular repositorio' : 'Cambiar',
+              icon: currentSpecs == null ? Icons.link : Icons.swap_horiz,
               onPressed: canWrite
                   ? () => _select(context, RepositoryRole.specs, currentSpecs)
                   : null,
-              child: Text(
-                currentSpecs == null ? 'Vincular repositorio' : 'Reemplazar',
-              ),
             ),
-            OutlinedButton(
+            IconAction(
+              label: 'Vincular carpeta local',
+              icon: Icons.folder_open_outlined,
               onPressed: canWrite
                   ? () => _local(context, RepositoryRole.specs, currentSpecs)
                   : null,
-              child: const Text('Vincular carpeta local'),
             ),
           ],
         ),
         RepositoryLinkCard(
-          title: 'Repositorio de Vault',
+          title: 'Base de conocimiento',
           optional: true,
           repository: vault,
           actions: [
-            OutlinedButton(
+            IconAction(
+              label: vault == null
+                  ? 'Vincular base de conocimiento'
+                  : 'Cambiar',
+              icon: vault == null ? Icons.link : Icons.swap_horiz,
               onPressed: canWrite && config != null
                   ? () =>
                         _select(context, RepositoryRole.vault, vault?.fullName)
                   : null,
-              child: Text(vault == null ? 'Vincular Vault' : 'Reemplazar'),
             ),
-            OutlinedButton(
+            IconAction(
+              label: 'Vincular carpeta local de la base de conocimiento',
+              icon: Icons.folder_open_outlined,
               onPressed: canWrite && config != null
                   ? () => _local(context, RepositoryRole.vault, vault?.fullName)
                   : null,
-              child: const Text('Vincular carpeta local de Vault'),
             ),
             if (vault != null)
-              OutlinedButton(
+              DestructiveAction(
+                label: 'Quitar',
+                icon: Icons.link_off,
                 onPressed: canWrite
                     ? () async {
                         final activeId = controller.activeProjectId;
@@ -91,7 +98,6 @@ class RepositoriesTab extends StatelessWidget {
                         }
                       }
                     : null,
-                child: const Text('Desvincular'),
               ),
           ],
         ),
@@ -328,13 +334,16 @@ class RepositoriesTab extends StatelessWidget {
               ),
             ),
             actions: [
-              OutlinedButton(
+              IconAction(
+                label: 'Elegir otra opción',
+                icon: Icons.close,
                 onPressed: () => Navigator.pop(context, false),
-                child: const Text('Elegir otra opción'),
               ),
-              FilledButton(
+              IconAction(
+                label: 'Reintentar',
+                icon: Icons.refresh,
+                filled: true,
                 onPressed: () => Navigator.pop(context, true),
-                child: const Text('Reintentar'),
               ),
             ],
           ),
@@ -385,15 +394,15 @@ class _SetupRepositoriesState extends State<_SetupRepositories> {
         spacing: 12,
         runSpacing: 8,
         children: [
-          OutlinedButton.icon(
+          IconAction(
+            label: 'Crear repositorio nuevo',
+            icon: Icons.add,
             onPressed: widget.enabled ? widget.create : null,
-            icon: const Icon(Icons.add),
-            label: const Text('Crear repositorio nuevo'),
           ),
-          OutlinedButton.icon(
+          IconAction(
+            label: 'Usar una carpeta local',
+            icon: Icons.folder_outlined,
             onPressed: widget.enabled ? widget.useFolder : null,
-            icon: const Icon(Icons.folder_outlined),
-            label: const Text('Usar una carpeta local'),
           ),
         ],
       ),
@@ -404,9 +413,10 @@ class _SetupRepositoriesState extends State<_SetupRepositories> {
             return Column(
               children: [
                 Text(snapshot.error.toString()),
-                TextButton(
+                IconAction(
+                  label: 'Reintentar',
+                  icon: Icons.refresh,
                   onPressed: () => setState(() => _repos = widget.load()),
-                  child: const Text('Reintentar'),
                 ),
               ],
             );
@@ -426,18 +436,20 @@ class _SetupRepositoriesState extends State<_SetupRepositories> {
                     if (entry.linkedAs != null)
                       const Text('Ya vinculado')
                     else
-                      OutlinedButton(
+                      IconAction(
+                        label: 'Usar este',
+                        icon: Icons.check,
                         onPressed: widget.enabled
                             ? () => widget.select(entry.repository)
                             : null,
-                        child: const Text('Usar este'),
                       ),
                   ],
                 ),
               if (entries.length > _visible)
-                OutlinedButton(
+                IconAction(
+                  label: 'Cargar más repositorios',
+                  icon: Icons.expand_more,
                   onPressed: () => setState(() => _visible += 10),
-                  child: const Text('Cargar más repositorios'),
                 ),
             ],
           );

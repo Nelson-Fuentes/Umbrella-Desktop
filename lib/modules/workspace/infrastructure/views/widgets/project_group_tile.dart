@@ -7,10 +7,7 @@ import 'project_tile.dart';
 import 'workspace_icon.dart';
 
 class ProjectGroupTile extends StatefulWidget {
-  const ProjectGroupTile({
-    super.key,
-    required this.group,
-  });
+  const ProjectGroupTile({super.key, required this.group});
 
   final ProjectGroup group;
 
@@ -33,10 +30,10 @@ class _ProjectGroupTileState extends State<ProjectGroupTile> {
           if (!ungrouped)
             RotatedBox(
               quarterTurns: expanded ? 0 : 3,
-              child: const WorkspaceIcon(
+              child: WorkspaceIcon(
                 WorkspaceGlyph.chevron,
                 size: 13,
-                color: BrandColors.mutedText,
+                color: context.brand.onSurfaceVariant,
               ),
             ),
           Expanded(
@@ -47,8 +44,8 @@ class _ProjectGroupTileState extends State<ProjectGroupTile> {
                 12,
                 weight: 600,
                 color: ungrouped
-                    ? BrandColors.disabledText
-                    : BrandColors.mutedText,
+                    ? context.brand.onSurfaceVariant
+                    : context.brand.onSurfaceVariant,
               ).copyWith(letterSpacing: .4),
             ),
           ),
@@ -73,10 +70,7 @@ class _ProjectGroupTileState extends State<ProjectGroupTile> {
           ),
         if (expanded)
           for (final project in widget.group.projects)
-            ProjectTile(
-              key: ValueKey(project.id),
-              project: project,
-            ),
+            ProjectTile(key: ValueKey(project.id), project: project),
       ],
     );
   }

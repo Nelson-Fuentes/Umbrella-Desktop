@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import '../../../../../shared/widgets/icon_action.dart';
 
 import '../../../../../app/theme/tokens.dart';
 import '../../../../../app/theme/typography.dart';
@@ -14,6 +15,7 @@ class KnownProjectsSection extends StatelessWidget {
     required this.controller,
     required this.compact,
     required this.onSelect,
+    this.onConfigure,
     this.onRemoved,
     this.search = '',
   });
@@ -21,10 +23,14 @@ class KnownProjectsSection extends StatelessWidget {
   final ProjectConfigController controller;
   final bool compact;
   final ValueChanged<String> onSelect;
+  final ValueChanged<String>? onConfigure;
   final ValueChanged<bool>? onRemoved;
   final String search;
 
-  Future<void> _confirmRemoval(BuildContext context, KnownProject project) async {
+  Future<void> _confirmRemoval(
+    BuildContext context,
+    KnownProject project,
+  ) async {
     var wasActive = false;
     final removed = await showDialog<bool>(
       context: context,
@@ -72,6 +78,9 @@ class KnownProjectsSection extends StatelessWidget {
                 active: controller.activeProjectId == project.id,
                 compact: compact,
                 onSelect: controller.busy ? null : () => onSelect(project.id),
+                onConfigure: controller.busy
+                    ? null
+                    : () => (onConfigure ?? onSelect)(project.id),
                 showRemove: onRemoved != null,
                 onRemove: controller.busy
                     ? null
@@ -97,7 +106,7 @@ class KnownProjectsSection extends StatelessWidget {
                     : 'Sin proyectos Umbrella para esta búsqueda',
                 textAlign: compact ? TextAlign.start : TextAlign.center,
                 style: BrandTypography.caption.copyWith(
-                  color: BrandColors.mutedText,
+                  color: context.brand.onSurfaceVariant,
                 ),
               ),
           ],
@@ -115,6 +124,7 @@ class _KnownProjectTile extends StatelessWidget {
     required this.active,
     required this.compact,
     required this.onSelect,
+    required this.onConfigure,
     required this.showRemove,
     required this.onRemove,
   });
@@ -124,6 +134,7 @@ class _KnownProjectTile extends StatelessWidget {
   final bool active;
   final bool compact;
   final VoidCallback? onSelect;
+  final VoidCallback? onConfigure;
   final bool showRemove;
   final VoidCallback? onRemove;
 
@@ -132,11 +143,11 @@ class _KnownProjectTile extends StatelessWidget {
     if (!compact) return _card();
     final radius = BorderRadius.circular(8);
     return Material(
-      color: active ? BrandColors.workspaceSelected : Colors.white,
+      color: active ? context.brand.primaryContainer : context.brand.surface,
       shape: RoundedRectangleBorder(
         borderRadius: radius,
         side: BorderSide(
-          color: active ? BrandColors.primary : BrandColors.border,
+          color: active ? context.brand.primary : context.brand.outline,
         ),
       ),
       child: ListTile(
@@ -146,7 +157,7 @@ class _KnownProjectTile extends StatelessWidget {
         selected: active,
         onTap: onSelect,
         leading: active
-            ? const Icon(Icons.check, color: BrandColors.primary, size: 18)
+            ? Icon(Icons.check, color: context.brand.primary, size: 18)
             : null,
         title: Text(
           name,
@@ -160,22 +171,23 @@ class _KnownProjectTile extends StatelessWidget {
           overflow: TextOverflow.ellipsis,
           style: BrandTypography.workspaceLabel(
             13,
-            color: BrandColors.mutedText,
+            color: context.brand.onSurfaceVariant,
           ),
         ),
         trailing: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            IconButton(
-              tooltip: 'Configurar',
-              onPressed: onSelect,
-              icon: const Icon(Icons.settings_outlined, size: 18),
+            IconAction(
+              compact: true,
+              label: 'Configurar',
+              onPressed: onConfigure,
+              icon: Icons.settings_outlined,
             ),
             if (showRemove)
-              IconButton(
-                tooltip: 'Quitar de Umbrella',
+              DestructiveAction(
+                label: 'Quitar',
                 onPressed: onRemove,
-                icon: const Icon(Icons.remove_circle_outline, size: 18),
+                icon: Icons.delete_outline,
               ),
           ],
         ),
@@ -191,15 +203,15 @@ class _KnownProjectTile extends StatelessWidget {
     onTap: onSelect,
     actions: [
       if (showRemove)
-        ProjectListCardAction(
-          tooltip: 'Quitar de Umbrella',
+        DestructiveAction(
+          label: 'Quitar de Umbrella',
           icon: Icons.delete_outline,
           onPressed: onRemove,
         ),
       ProjectListCardAction(
         tooltip: 'Configurar',
         icon: Icons.settings_outlined,
-        onPressed: onSelect,
+        onPressed: onConfigure,
         filled: true,
       ),
     ],

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../app/theme/tokens.dart';
 import '../../../../app/theme/typography.dart';
+import '../../../../shared/widgets/icon_action.dart';
 import '../../application/services/project_config_controller.dart';
 import 'tabs/repositories_tab.dart';
 import 'tabs/submodules_tab.dart';
@@ -22,6 +23,7 @@ class ProjectConfigScreen extends StatelessWidget {
     this.githubProjectNodeId,
     required this.onProjectAdded,
     required this.onCancelSetup,
+    this.onBack,
   });
 
   final ProjectConfigController controller;
@@ -30,183 +32,261 @@ class ProjectConfigScreen extends StatelessWidget {
   final String? githubProjectNodeId;
   final VoidCallback onProjectAdded;
   final VoidCallback onCancelSetup;
+  final VoidCallback? onBack;
 
   @override
   Widget build(BuildContext context) => DefaultTabController(
     length: 3,
     child: ColoredBox(
-      color: BrandColors.workspaceCardBackground,
+      color: context.brand.surface,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
-        child: Align(
-          alignment: Alignment.topCenter,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 980),
-            child: ListenableBuilder(
-              listenable: controller,
-              builder: (context, _) {
-                final config = controller.configuration;
-                if (addingProject) {
-                  return Align(
-                    alignment: Alignment.topCenter,
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 760),
-                      child: _ProjectSetup(
-                        key: ValueKey(githubProjectNodeId),
-                        controller: controller,
-                        owner: owner,
-                        githubProjectNodeId: githubProjectNodeId,
-                        onFinish: onProjectAdded,
-                        onCancel: onCancelSetup,
-                      ),
-                    ),
-                  );
-                }
-                if (config == null &&
-                    !controller.busy &&
-                    controller.error == null) {
-                  return _UnconfiguredProject(
-                    controller: controller,
-                    owner: owner,
-                  );
-                }
-                final enabled = controller.canWrite;
-                final repositories = RepositoriesTab(
-                  controller: controller,
-                  owner: owner,
-                );
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 8),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        spacing: 8,
-                        children: [
-                          Text(
-                            'Configuración del proyecto',
-                            style: BrandTypography.workspaceTitle.copyWith(
-                              fontSize: 28,
+        padding: WorkspaceLayout.mainPadding,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (onBack != null)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 6),
+                child: IconAction(
+                  label: 'Volver',
+                  icon: Icons.arrow_back,
+                  compact: true,
+                  onPressed: onBack,
+                ),
+              ),
+            Expanded(
+              child: Align(
+                alignment: Alignment.topCenter,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    maxWidth: WorkspaceLayout.maxWidth,
+                  ),
+                  child: ListenableBuilder(
+                    listenable: controller,
+                    builder: (context, _) {
+                      final config = controller.configuration;
+                      if (addingProject) {
+                        return Align(
+                          alignment: Alignment.topCenter,
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 760),
+                            child: _ProjectSetup(
+                              key: ValueKey(githubProjectNodeId),
+                              controller: controller,
+                              owner: owner,
+                              githubProjectNodeId: githubProjectNodeId,
+                              onFinish: onProjectAdded,
+                              onCancel: onCancelSetup,
                             ),
                           ),
-                          if (controller.activeProject case final project?)
-                            Text(
-                              '${project.fullName} · se guarda en .umbrella/config.json y se comparte con quien clone el repositorio.',
-                              style: BrandTypography.workspaceLabel(
-                                14,
-                                color: BrandColors.mutedText,
-                              ),
-                            ),
-                          if (config != null)
-                            SchemaVersionBanner(
-                              compatibility: controller.compatibility,
-                              schemaVersion: config.schemaVersion,
-                              currentSchemaVersion:
-                                  controller.currentSchemaVersion,
-                            ),
-                        ],
-                      ),
-                    ),
-                    if (controller.busy) const LinearProgressIndicator(),
-                    if (controller.error case final error?)
-                      Row(
-                        spacing: 10,
+                        );
+                      }
+                      if (config == null &&
+                          !controller.busy &&
+                          controller.error == null) {
+                        return _UnconfiguredProject(
+                          controller: controller,
+                          owner: owner,
+                        );
+                      }
+                      final enabled = controller.canWrite;
+                      final repositories = RepositoriesTab(
+                        controller: controller,
+                        owner: owner,
+                      );
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          Expanded(
-                            child: Semantics(
-                              liveRegion: true,
-                              child: Text(
-                                error,
-                                style: TextStyle(
-                                  color: Theme.of(context).colorScheme.error,
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 8),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              spacing: 8,
+                              children: [
+                                Text(
+                                  'Configuración del proyecto',
+                                  style: Theme.of(
+                                    context,
+                                  ).textTheme.headlineLarge,
+                                ),
+                                if (controller.activeProject
+                                    case final project?)
+                                  Text(
+                                    '${project.fullName} · se guarda en .umbrella/config.json y se comparte con quien clone el repositorio.',
+                                    style: BrandTypography.workspaceLabel(
+                                      14,
+                                      color: context.brand.onSurfaceVariant,
+                                    ),
+                                  ),
+                                if (config != null)
+                                  SchemaVersionBanner(
+                                    compatibility: controller.compatibility,
+                                    schemaVersion: config.schemaVersion,
+                                    currentSchemaVersion:
+                                        controller.currentSchemaVersion,
+                                  ),
+                              ],
+                            ),
+                          ),
+                          if (controller.busy) const LinearProgressIndicator(),
+                          if (controller.error case final error?)
+                            Row(
+                              spacing: 10,
+                              children: [
+                                Expanded(
+                                  child: Semantics(
+                                    liveRegion: true,
+                                    child: Text(
+                                      error,
+                                      style: TextStyle(
+                                        color: Theme.of(
+                                          context,
+                                        ).colorScheme.error,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                IconAction(
+                                  label: 'Volver a cargar',
+                                  icon: Icons.refresh,
+                                  compact: true,
+                                  onPressed: controller.load,
+                                ),
+                              ],
+                            ),
+                          if (config == null)
+                            const Spacer()
+                          else ...[
+                            Align(
+                              alignment: Alignment.centerLeft,
+                              child: DecoratedBox(
+                                decoration: BoxDecoration(
+                                  color: context.brand.primaryContainer,
+                                  borderRadius: WorkspaceLayout.actionRadius,
+                                ),
+                                child: TabBar(
+                                  tabAlignment: TabAlignment.start,
+                                  isScrollable: true,
+                                  dividerHeight: 0,
+                                  indicatorSize: TabBarIndicatorSize.tab,
+                                  indicator: BoxDecoration(
+                                    color: context.brand.surface,
+                                    borderRadius: WorkspaceLayout.actionRadius,
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: context.brand.onSurface
+                                            .withValues(alpha: .10),
+                                        offset: const Offset(0, 2),
+                                        blurRadius: 6,
+                                      ),
+                                    ],
+                                  ),
+                                  tabs: const [
+                                    _IconTab(
+                                      'Repositorios',
+                                      Icons.folder_outlined,
+                                    ),
+                                    _IconTab(
+                                      'Submódulos',
+                                      Icons.account_tree_outlined,
+                                    ),
+                                    _IconTab(
+                                      'Workflow',
+                                      Icons.view_kanban_outlined,
+                                    ),
+                                  ],
                                 ),
                               ),
                             ),
-                          ),
-                          TextButton(
-                            onPressed: controller.load,
-                            child: const Text('Volver a cargar'),
-                          ),
-                        ],
-                      ),
-                    if (config == null)
-                      const Spacer()
-                    else ...[
-                      TabBar(
-                        tabAlignment: TabAlignment.start,
-                        isScrollable: true,
-                        labelStyle: BrandTypography.workspaceLabel(
-                          14,
-                          weight: 600,
-                        ),
-                        tabs: const [
-                          Tab(text: 'Repositorios'),
-                          Tab(text: 'Submódulos'),
-                          Tab(text: 'Workflow'),
-                        ],
-                      ),
-                      Expanded(
-                        child: TabBarView(
-                          children: [
-                            _TabContent(child: repositories),
-                            _TabContent(
-                              child: SubmodulesTab(
-                                submodules: config.submodules,
-                                specs: config.specsRepository,
-                                vault: config.vaultRepository,
-                                onUseAsVault: enabled
-                                    ? controller.useSubmoduleAsVault
-                                    : null,
-                                onRescan: enabled ? controller.rescan : null,
-                              ),
-                            ),
-                            _TabContent(
-                              child: WorkflowTab(
-                                key: ValueKey(controller.activeProjectId),
-                                statuses: config.workflow,
-                                enabled: enabled,
-                                onRestore: controller.restoreWorkflow,
-                                onChanged: controller.editWorkflow,
+                            Expanded(
+                              child: TabBarView(
+                                children: [
+                                  _TabContent(child: repositories),
+                                  _TabContent(
+                                    child: SubmodulesTab(
+                                      submodules: config.submodules,
+                                      specs: config.specsRepository,
+                                      vault: config.vaultRepository,
+                                      onUseAsVault: enabled
+                                          ? controller.useSubmoduleAsVault
+                                          : null,
+                                      onRescan: enabled
+                                          ? controller.rescan
+                                          : null,
+                                    ),
+                                  ),
+                                  _TabContent(
+                                    child: WorkflowTab(
+                                      key: ValueKey(controller.activeProjectId),
+                                      statuses: config.workflow,
+                                      enabled: enabled,
+                                      onRestore: controller.restoreWorkflow,
+                                      onChanged: controller.editWorkflow,
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
                           ],
-                        ),
-                      ),
-                    ],
-                    if (config != null)
-                      const Divider(height: 1, color: BrandColors.border),
-                    if (config != null)
-                      Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 12),
-                        child: Row(
-                          spacing: 12,
-                          children: [
-                            const Spacer(),
-                            OutlinedButton(
-                              onPressed:
-                                  controller.canWrite &&
-                                      controller.hasUnsavedChanges
-                                  ? controller.discardChanges
-                                  : null,
-                              child: const Text('Descartar cambios'),
+                          if (config != null)
+                            Divider(height: 1, color: context.brand.outline),
+                          if (config != null)
+                            Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 12),
+                              child: Row(
+                                spacing: 12,
+                                children: [
+                                  const Spacer(),
+                                  IconAction(
+                                    label: 'Descartar cambios',
+                                    icon: Icons.undo,
+                                    onPressed:
+                                        controller.canWrite &&
+                                            controller.hasUnsavedChanges
+                                        ? controller.discardChanges
+                                        : null,
+                                  ),
+                                  IconAction(
+                                    label: 'Guardar cambios',
+                                    icon: Icons.save_outlined,
+                                    filled: true,
+                                    onPressed: controller.canSave
+                                        ? controller.saveConfiguration
+                                        : null,
+                                  ),
+                                ],
+                              ),
                             ),
-                            FilledButton(
-                              onPressed: controller.canSave
-                                  ? controller.saveConfiguration
-                                  : null,
-                              child: const Text('Guardar cambios'),
-                            ),
-                          ],
-                        ),
-                      ),
-                  ],
-                );
-              },
+                        ],
+                      );
+                    },
+                  ),
+                ),
+              ),
             ),
-          ),
+          ],
         ),
       ),
+    ),
+  );
+}
+
+/// Pestaña solo con icono: tooltip y semántica con el nombre de la pestaña.
+class _IconTab extends StatelessWidget implements PreferredSizeWidget {
+  const _IconTab(this.label, this.icon);
+
+  final String label;
+  final IconData icon;
+
+  @override
+  Size get preferredSize => const Size.fromHeight(IconAction.compactExtent);
+
+  @override
+  Widget build(BuildContext context) => Tab(
+    height: IconAction.compactExtent,
+    child: Tooltip(
+      message: label,
+      child: Semantics(label: label, child: Icon(icon, size: 18)),
     ),
   );
 }
@@ -238,7 +318,7 @@ class _UnconfiguredProject extends StatelessWidget {
           spacing: 16,
           children: [
             SvgPicture.asset(
-              'assets/brand/isotipo.svg',
+              context.palette.logo,
               width: 48,
               height: 52,
               semanticsLabel: 'Umbrella Projects',
@@ -246,7 +326,7 @@ class _UnconfiguredProject extends StatelessWidget {
             Text(
               'Este proyecto está sin configurar',
               textAlign: TextAlign.center,
-              style: BrandTypography.workspaceTitle.copyWith(fontSize: 28),
+              style: Theme.of(context).textTheme.headlineLarge,
             ),
             ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 440),
@@ -257,11 +337,14 @@ class _UnconfiguredProject extends StatelessWidget {
                 textAlign: TextAlign.center,
                 style: BrandTypography.workspaceLabel(
                   14,
-                  color: BrandColors.mutedText,
+                  color: context.brand.onSurfaceVariant,
                 ),
               ),
             ),
-            FilledButton(
+            IconAction(
+              label: 'Completar configuración',
+              icon: Icons.tune,
+              filled: true,
               onPressed: controller.canWrite
                   ? () => showDialog<void>(
                       context: context,
@@ -289,7 +372,6 @@ class _UnconfiguredProject extends StatelessWidget {
                       ),
                     )
                   : null,
-              child: const Text('Completar configuración'),
             ),
           ],
         ),
@@ -356,7 +438,7 @@ class _ProjectSetupState extends State<_ProjectSetup> {
     if (repository.matches(_draft!.specsRepository)) {
       setState(
         () => _selectionError =
-            'Elige un Vault distinto del repositorio de especificaciones.',
+            'Elige una base de conocimiento distinta del repositorio de especificaciones.',
       );
       return;
     }
@@ -411,7 +493,7 @@ class _ProjectSetupState extends State<_ProjectSetup> {
           'Selecciona dónde guardar el repositorio de especificaciones.',
         ),
         2 => (
-          'Vincula un Vault',
+          'Vincula una base de conocimiento',
           'Opcional. Se acepta cualquier repositorio, sin revisar su contenido.',
         ),
         3 => (
@@ -431,7 +513,7 @@ class _ProjectSetupState extends State<_ProjectSetup> {
           Text(
             heading,
             textAlign: TextAlign.center,
-            style: BrandTypography.workspaceTitle.copyWith(fontSize: 28),
+            style: Theme.of(context).textTheme.headlineLarge,
           ),
           Text(
             help,
@@ -445,7 +527,7 @@ class _ProjectSetupState extends State<_ProjectSetup> {
               for (final (index, label) in const [
                 '1 · Especificaciones',
                 '2 · Destino',
-                '3 · Vault (opcional)',
+                '3 · Base de conocimiento (opcional)',
                 '4 · Submódulos',
                 '5 · Workflow',
               ].indexed)
@@ -456,7 +538,7 @@ class _ProjectSetupState extends State<_ProjectSetup> {
                       bottom: BorderSide(
                         width: 2,
                         color: index == step
-                            ? BrandColors.primary
+                            ? context.brand.primary
                             : Colors.transparent,
                       ),
                     ),
@@ -476,11 +558,15 @@ class _ProjectSetupState extends State<_ProjectSetup> {
             ),
           if (_pendingSpecs
               case (repository: final repository, path: final path)?)
-            OutlinedButton(
-              onPressed: controller.canWrite
-                  ? () => _selectSpecs(repository, path)
-                  : null,
-              child: Text('Reintentar lectura de ${repository.fullName}'),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: IconAction(
+                label: 'Reintentar lectura de ${repository.fullName}',
+                icon: Icons.refresh,
+                onPressed: controller.canWrite
+                    ? () => _selectSpecs(repository, path)
+                    : null,
+              ),
             ),
           Expanded(
             child: _TabContent(
@@ -488,11 +574,12 @@ class _ProjectSetupState extends State<_ProjectSetup> {
                 0 when widget.existingSpecs != null => ProjectConfigCard(
                   child: ListTile(
                     title: Text(widget.existingSpecs!.fullName),
-                    trailing: OutlinedButton(
+                    trailing: IconAction(
+                      label: 'Usar este',
+                      icon: Icons.check,
                       onPressed: controller.canWrite
                           ? () => _selectSpecs(widget.existingSpecs!, null)
                           : null,
-                      child: const Text('Usar este'),
                     ),
                   ),
                 ),
@@ -526,9 +613,10 @@ class _ProjectSetupState extends State<_ProjectSetup> {
                 3 => Column(
                   children: [
                     if (!controller.busy)
-                      OutlinedButton(
+                      IconAction(
+                        label: 'Reintentar reconocimiento',
+                        icon: Icons.refresh,
                         onPressed: _reviewSubmodules,
-                        child: const Text('Reintentar reconocimiento'),
                       ),
                   ],
                 ),
@@ -552,9 +640,10 @@ class _ProjectSetupState extends State<_ProjectSetup> {
                           style: BrandTypography.sectionTitle,
                         ),
                         Text(statuses.map((status) => status.name).join(' → ')),
-                        OutlinedButton(
+                        IconAction(
+                          label: 'Editar estados',
+                          icon: Icons.edit_outlined,
                           onPressed: () => setState(() => _editing = true),
-                          child: const Text('Editar estados'),
                         ),
                       ],
                     ),
@@ -568,85 +657,99 @@ class _ProjectSetupState extends State<_ProjectSetup> {
               'Los vínculos y el workflow se aplicarán al guardar la configuración.',
               style: BrandTypography.caption,
             ),
-          if (step != 1) const Divider(height: 1, color: BrandColors.border),
+          if (step != 1) Divider(height: 1, color: context.brand.outline),
           if (step != 1)
-          Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            spacing: 10,
-            children: [
-              OutlinedButton(
-                onPressed: controller.busy ? null : widget.onCancel,
-                child: const Text('Cancelar'),
-              ),
-              if (step == 2)
-                if (_draft?.vaultRepository != null)
-                  OutlinedButton(
-                    onPressed: controller.busy ? null : () {
-                      _draft = _draft!.edit(vaultRepository: null);
-                      _reviewSubmodules();
-                    },
-                    child: const Text('Continuar sin Vault'),
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              spacing: 10,
+              children: [
+                IconAction(
+                  label: 'Cancelar',
+                  icon: Icons.close,
+                  onPressed: controller.busy ? null : widget.onCancel,
+                ),
+                if (step == 2)
+                  if (_draft?.vaultRepository != null)
+                    IconAction(
+                      label: 'Omitir por ahora',
+                      icon: Icons.skip_next,
+                      onPressed: controller.busy
+                          ? null
+                          : () {
+                              _draft = _draft!.edit(vaultRepository: null);
+                              _reviewSubmodules();
+                            },
+                    ),
+                if (step == 2)
+                  IconAction(
+                    label: _draft?.vaultRepository == null
+                        ? 'Omitir por ahora'
+                        : 'Conservar base de conocimiento',
+                    icon: _draft?.vaultRepository == null
+                        ? Icons.skip_next
+                        : Icons.check,
+                    filled: true,
+                    onPressed: controller.busy ? null : _reviewSubmodules,
                   ),
-              if (step == 2)
-                FilledButton(
-                  onPressed: controller.busy ? null : _reviewSubmodules,
-                  child: Text(
-                    _draft?.vaultRepository == null
-                        ? 'Continuar sin Vault'
-                        : 'Conservar Vault',
+                if (step == 3)
+                  IconAction(
+                    label: 'Atrás',
+                    icon: Icons.arrow_back,
+                    onPressed: controller.busy
+                        ? null
+                        : () => setState(() {
+                            _submodulesReady = false;
+                            _step = 2;
+                          }),
                   ),
-                ),
-              if (step == 3)
-                OutlinedButton(
-                  onPressed: controller.busy
-                      ? null
-                      : () => setState(() {
-                          _submodulesReady = false;
-                          _step = 2;
-                        }),
-                  child: const Text('Atrás'),
-                ),
-              if (step == 3)
-                FilledButton(
-                  onPressed: _submodulesReady
-                      ? () => setState(() => _step = 4)
-                      : null,
-                  child: const Text('Continuar al workflow'),
-                ),
-              if (step == 4)
-                FilledButton(
-                  onPressed:
-                      controller.canWrite &&
-                          SaveWorkflow.validationError(statuses) == null
-                      ? () async {
-                          final saved = await controller.confirmSetup(
-                            _draft!,
-                            _localPath,
-                            githubProjectNodeId: widget.githubProjectNodeId,
-                          );
-                          if (!context.mounted || !saved) return;
-                          if (controller.localSyncWarning case final warning?) {
-                            await showDialog<void>(
-                              context: context,
-                              builder: (context) => AlertDialog(
-                                title: const Text('Copia local pendiente'),
-                                content: Text(warning),
-                                actions: [
-                                  TextButton(
-                                    onPressed: () => Navigator.pop(context),
-                                    child: const Text('Aceptar'),
-                                  ),
-                                ],
-                              ),
+                if (step == 3)
+                  IconAction(
+                    label: 'Continuar al workflow',
+                    icon: Icons.arrow_forward,
+                    filled: true,
+                    onPressed: _submodulesReady
+                        ? () => setState(() => _step = 4)
+                        : null,
+                  ),
+                if (step == 4)
+                  IconAction(
+                    label: 'Guardar configuración',
+                    icon: Icons.save_outlined,
+                    filled: true,
+                    onPressed:
+                        controller.canWrite &&
+                            SaveWorkflow.validationError(statuses) == null
+                        ? () async {
+                            final saved = await controller.confirmSetup(
+                              _draft!,
+                              _localPath,
+                              githubProjectNodeId: widget.githubProjectNodeId,
                             );
+                            if (!context.mounted || !saved) return;
+                            if (controller.localSyncWarning
+                                case final warning?) {
+                              await showDialog<void>(
+                                context: context,
+                                builder: (context) => AlertDialog(
+                                  title: const Text('Copia local pendiente'),
+                                  content: Text(warning),
+                                  actions: [
+                                    IconAction(
+                                      label: 'Aceptar',
+                                      icon: Icons.check,
+                                      filled: true,
+                                      onPressed: () => Navigator.pop(context),
+                                    ),
+                                  ],
+                                ),
+                              );
+                            }
+                            if (mounted) widget.onFinish();
                           }
-                          if (mounted) widget.onFinish();
-                        }
-                      : null,
-                  child: const Text('Guardar configuración'),
-                ),
-            ],
-          ),
+                        : null,
+                  ),
+              ],
+            ),
         ],
       );
     },

@@ -48,7 +48,7 @@ void main() {
       action.top,
       greaterThan(tester.getBottomLeft(find.text('umbrella')).dy),
     );
-    expect(action.right, closeTo(card.right - 20, 0.01));
+    expect(action.right, closeTo(card.right - 12, 0.01));
     expect(tester.takeException(), isNull);
   });
 
@@ -313,8 +313,8 @@ void main() {
 
       final add = find.byTooltip('Agregar a Umbrella');
       final github = find.byTooltip('Abrir ${project.title} en GitHub');
-      expect(tester.getSize(add), const Size.square(40));
-      expect(tester.getSize(github), const Size.square(40));
+      expect(tester.getSize(add), const Size.square(36));
+      expect(tester.getSize(github), const Size.square(36));
       await tester.ensureVisible(add);
       await tester.tap(add);
       await tester.pumpAndSettle();
@@ -334,50 +334,61 @@ void main() {
       );
     },
   );
-  testWidgets('crear en GitHub abre el mismo asistente y conserva el pendiente', (
-    tester,
-  ) async {
-    await tester.binding.setSurfaceSize(const Size(1280, 900));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
-    final project = _pendingProject(9);
-    var created = false;
-    Project? configured;
-    final repository = FakeProjectRepository(
-      () async => [
-        if (created) ProjectGroup('pending', 'Pendientes', [project]),
-      ],
-      onCreateProject: (title, owner) async {
-        expect(title, 'Proyecto nuevo');
-        expect(owner, 'umbrella');
-        created = true;
-        return project;
-      },
-      onPreviewAddProject: (id) async {
-        expect(id, project.nodeId);
-        return project;
-      },
-    );
-    final controller = WorkspaceController(repository);
-    addTearDown(controller.dispose);
-    await controller.load();
-    await tester.pumpWidget(MaterialApp(
-      home: _workspaceNavigation(ProjectsWorkspaceScreen(
-        controller: controller,
-        footer: const SizedBox.shrink(),
-        onProjects: () {},
-        onConfigureProject: (project) => configured = project,
-        currentUserLogin: 'umbrella',
-      )),
-    ));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Crear proyecto nuevo'));
-    await tester.pumpAndSettle();
-    await tester.enterText(find.widgetWithText(TextFormField, 'Título'), 'Proyecto nuevo');
-    await tester.tap(find.widgetWithText(FilledButton, 'Crear'));
-    await tester.pumpAndSettle();
-    expect(configured, same(project));
-    expect(controller.projectListing(ProjectStatus.pendienteDeAgregar).items, [project]);
-  });
+  testWidgets(
+    'crear en GitHub abre el mismo asistente y conserva el pendiente',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(1280, 900));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final project = _pendingProject(9);
+      var created = false;
+      Project? configured;
+      final repository = FakeProjectRepository(
+        () async => [
+          if (created) ProjectGroup('pending', 'Pendientes', [project]),
+        ],
+        onCreateProject: (title, owner) async {
+          expect(title, 'Proyecto nuevo');
+          expect(owner, 'umbrella');
+          created = true;
+          return project;
+        },
+        onPreviewAddProject: (id) async {
+          expect(id, project.nodeId);
+          return project;
+        },
+      );
+      final controller = WorkspaceController(repository);
+      addTearDown(controller.dispose);
+      await controller.load();
+      await tester.pumpWidget(
+        MaterialApp(
+          home: _workspaceNavigation(
+            ProjectsWorkspaceScreen(
+              controller: controller,
+              footer: const SizedBox.shrink(),
+              onProjects: () {},
+              onConfigureProject: (project) => configured = project,
+              currentUserLogin: 'umbrella',
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Crear proyecto nuevo'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Título'),
+        'Proyecto nuevo',
+      );
+      await tester.tap(find.byTooltip('Crear'));
+      await tester.pumpAndSettle();
+      expect(configured, same(project));
+      expect(
+        controller.projectListing(ProjectStatus.pendienteDeAgregar).items,
+        [project],
+      );
+    },
+  );
 }
 
 Project _pendingProject(int number) => Project(

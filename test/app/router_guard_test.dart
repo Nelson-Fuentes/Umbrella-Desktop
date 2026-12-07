@@ -7,7 +7,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:umbrella_desktop/app/providers.dart';
 import 'package:umbrella_desktop/app/router.dart';
-import 'package:umbrella_desktop/app/theme/tokens.dart';
 import 'package:umbrella_desktop/modules/authentication/application/ports/url_launcher_port.dart';
 import 'package:umbrella_desktop/modules/authentication/application/services/auth_controller.dart';
 import 'package:umbrella_desktop/modules/authentication/application/services/login_controller.dart';
@@ -62,48 +61,53 @@ void main() {
     addTearDown(auth.dispose);
     addTearDown(login.dispose);
     final config = _SwitchableProjects();
-    final boards = FakeProjectRepository(() async => [
-      ProjectGroup('pending', 'Pendientes', [
-        for (final id in ['first', 'second'])
-          if (!config._projects.any((project) => project.id == id))
-            Project(
-              id,
-              'Tablero $id',
-              '',
-              DateTime.utc(2026),
-              ProjectStatus.pendienteDeAgregar,
-              owner: 'octocat',
-              number: 1,
-              visibility: ProjectVisibility.publico,
-              htmlUrl: 'https://github.com/users/octocat/projects/1',
-              availability: Availability.disponible,
-            ),
-      ]),
-    ]);
+    final boards = FakeProjectRepository(
+      () async => [
+        ProjectGroup('pending', 'Pendientes', [
+          for (final id in ['first', 'second'])
+            if (!config._projects.any((project) => project.id == id))
+              Project(
+                id,
+                'Tablero $id',
+                '',
+                DateTime.utc(2026),
+                ProjectStatus.pendienteDeAgregar,
+                owner: 'octocat',
+                number: 1,
+                visibility: ProjectVisibility.publico,
+                htmlUrl: 'https://github.com/users/octocat/projects/1',
+                availability: Availability.disponible,
+              ),
+        ]),
+      ],
+    );
     final router = createRouter(auth, login, boards, projectConfig: config);
     addTearDown(router.dispose);
     await tester.pumpWidget(MaterialApp.router(routerConfig: router));
     await tester.pumpAndSettle();
 
-    Finder removal(String name) => find.descendant(
-      of: find.widgetWithText(InkWell, name),
-      matching: find.byTooltip('Quitar de Umbrella'),
-    );
-    Future<void> openRemoval(String name) async {
-      await tester.tap(removal(name));
+    Future<void> openRemoval(String name, String action) async {
+      final removal = find.descendant(
+        of: find.widgetWithText(InkWell, name),
+        matching: find.widgetWithText(TextButton, action),
+      );
+      await tester.tap(removal);
       await tester.pumpAndSettle();
     }
 
-    final confirm = find.widgetWithText(FilledButton, 'Quitar de Umbrella');
-    await openRemoval('second');
+    final confirm = find.descendant(
+      of: find.byType(AlertDialog),
+      matching: find.widgetWithText(TextButton, 'Quitar de Umbrella'),
+    );
+    await openRemoval('second', 'Quitar de Umbrella');
     expect(find.textContaining('.umbrella/config.json'), findsOneWidget);
-    await tester.tap(find.text('Cancelar'));
+    await tester.tap(find.byTooltip('Cancelar'));
     await tester.pumpAndSettle();
     expect(config.removalAttempts, 0);
     expect(find.widgetWithText(InkWell, 'second'), findsNWidgets(2));
 
     config.rejectRemoval = true;
-    await openRemoval('second');
+    await openRemoval('second', 'Quitar de Umbrella');
     await tester.tap(confirm);
     await tester.pumpAndSettle();
     expect(
@@ -122,7 +126,7 @@ void main() {
 
     router.go('/projects/config');
     await tester.pumpAndSettle();
-    await openRemoval('first');
+    await openRemoval('first', 'Quitar');
     await tester.tap(confirm);
     await tester.pumpAndSettle();
     expect(router.routerDelegate.currentConfiguration.uri.path, '/projects');
@@ -196,18 +200,22 @@ void main() {
       expect(entry('second', compact: false), findsOneWidget);
       expect(activeCard('first'), findsOneWidget);
       expect(find.text('Tablero registrado'), findsNothing);
-      expect(find.widgetWithText(ProjectCard, 'Pendiente first'), findsOneWidget);
+      expect(
+        find.widgetWithText(ProjectCard, 'Pendiente first'),
+        findsOneWidget,
+      );
       final added = find.widgetWithText(ProjectListCard, 'first');
       final pending = find.widgetWithText(ProjectListCard, 'Pendiente first');
-      expect(tester.getSize(added), tester.getSize(pending));
+      expect(tester.getSize(added).width, tester.getSize(pending).width);
       for (final card in [added, pending]) {
         final surface = tester.widget<Material>(
           find.descendant(of: card, matching: find.byType(Material)).first,
         );
-        expect(surface.color, Colors.white);
+        final scheme = Theme.of(tester.element(card)).colorScheme;
+        expect(surface.color, scheme.surface);
         expect(
           (surface.shape! as RoundedRectangleBorder).side.color,
-          card == added ? BrandColors.primary : BrandColors.border,
+          card == added ? scheme.primary : scheme.outline,
         );
       }
 
@@ -220,11 +228,61 @@ void main() {
 
       await tester.tap(entry('second', compact: false));
       await tester.pumpAndSettle();
+      expect(
+        router.routerDelegate.currentConfiguration.uri.path,
+        '/projects/overview',
+      );
+      expect(find.byTooltip('Abrir chat →'), findsOneWidget);
+      await tester.tap(find.byTooltip('Configuración'));
+      await tester.pumpAndSettle();
       expect(find.byType(ProjectConfigScreen), findsOneWidget);
       expectSelection('second');
       expect(boards.scopes.last, 'second');
 
-      await tester.tap(entry('first', compact: true));
+      await tester.tap(find.byTooltip('Volver'));
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('Abrir chat →'), findsOneWidget);
+      await tester.tap(find.byTooltip('Abrir chat →'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Volver'));
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('Abrir chat →'), findsOneWidget);
+      router.go('/projects/chat');
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Volver'));
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('Abrir chat →'), findsOneWidget);
+      await tester.tap(find.byTooltip('Abrir chat →'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Proyectos'));
+      await tester.pumpAndSettle();
+      expect(entry('first', compact: false), findsOneWidget);
+      await tester.tap(entry('first', compact: false));
+      await tester.pumpAndSettle();
+      expect(
+        router.routerDelegate.currentConfiguration.uri.path,
+        '/projects/overview',
+      );
+      expect(boards.scopes.last, 'first');
+      router.go('/projects/config');
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Volver'));
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('Abrir chat →'), findsOneWidget);
+      router.go('/projects/config');
+      await tester.pumpAndSettle();
+
+      final compactTitle = find.descendant(
+        of: entry('first', compact: true),
+        matching: find.text('first'),
+      );
+      await tester.tapAt(tester.getCenter(compactTitle));
+      await tester.pumpAndSettle();
+      expect(
+        router.routerDelegate.currentConfiguration.uri.path,
+        '/projects/overview',
+      );
+      await tester.tap(find.byTooltip('Configuración'));
       await tester.pumpAndSettle();
       expectSelection('first');
 
@@ -235,11 +293,13 @@ void main() {
       await tester.tap(configure);
       await tester.pumpAndSettle();
       expectSelection('second');
-      expect(router.routerDelegate.currentConfiguration.uri.path, '/projects/config');
+      expect(find.byType(ProjectConfigScreen), findsOneWidget);
 
       await tester.tap(find.byTooltip('Cambiar de proyecto'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('first').last);
+      await tester.tap(find.widgetWithText(PopupMenuItem<String>, 'first'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Configuración'));
       await tester.pumpAndSettle();
       expectSelection('first');
 
@@ -250,7 +310,11 @@ void main() {
         await screen.controller.confirmSetup(
           const ProjectConfiguration(
             schemaVersion: 1,
-            specsRepository: RepositoryRef('team', 'new-specs', isPrivate: true),
+            specsRepository: RepositoryRef(
+              'team',
+              'new-specs',
+              isPrivate: true,
+            ),
           ),
           null,
         ),
@@ -264,7 +328,12 @@ void main() {
       expect(entry('new-specs', compact: false), findsOneWidget);
       expect(activeCard('new-specs'), findsOneWidget);
 
-      final restarted = createRouter(auth, login, boards, projectConfig: config);
+      final restarted = createRouter(
+        auth,
+        login,
+        boards,
+        projectConfig: config,
+      );
       addTearDown(restarted.dispose);
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pumpWidget(MaterialApp.router(routerConfig: restarted));
@@ -330,14 +399,14 @@ void main() {
         expect(find.text('TEST-CODE'), findsOneWidget);
         await tester.pump(const Duration(seconds: 2));
         expect(core.pollCount, 0);
-        await tester.tap(find.text('Simular autorización'));
+        await tester.tap(find.byTooltip('Simular autorización'));
         await tester.pump();
         await tester.pump(const Duration(seconds: 1));
         await tester.pumpAndSettle();
         expect(core.pollCount, 1);
       } else {
         expect(core.pollCount, 0);
-        expect(find.text('Abrir GitHub'), findsNothing);
+        expect(find.byTooltip('Abrir GitHub'), findsNothing);
       }
       expect(delegate.currentConfiguration.uri.path, '/login');
       expect(find.text(entry.value), findsOneWidget);
@@ -494,19 +563,25 @@ class _ScopedBoards extends FakeProjectRepository {
     return [
       ProjectGroup('boards', 'Tableros', [
         _board('Tablero registrado', ProjectStatus.agregado),
-        _board('Pendiente $umbrellaProjectId', ProjectStatus.pendienteDeAgregar),
+        _board(
+          'Pendiente $umbrellaProjectId',
+          ProjectStatus.pendienteDeAgregar,
+        ),
       ]),
     ];
   }
 
   @override
-  Future<({List<Project> items, String? nextCursor, bool hasMore})> listProjects(
+  Future<({List<Project> items, String? nextCursor, bool hasMore})>
+  listProjects(
     ProjectStatus group, {
     String? umbrellaProjectId,
     String? cursor,
     String? searchTerm,
   }) async {
-    final groups = await listProjectGroups(umbrellaProjectId: umbrellaProjectId);
+    final groups = await listProjectGroups(
+      umbrellaProjectId: umbrellaProjectId,
+    );
     return (
       items: [
         for (final board in groups.single.projects)

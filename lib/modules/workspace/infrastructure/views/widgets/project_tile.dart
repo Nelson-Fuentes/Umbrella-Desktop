@@ -18,7 +18,7 @@ class ProjectTile extends StatelessWidget {
       style: BrandTypography.workspaceLabel(
         13.5,
         weight: 400,
-        color: BrandColors.projectText,
+        color: context.brand.onSurface,
       ),
     ),
   );

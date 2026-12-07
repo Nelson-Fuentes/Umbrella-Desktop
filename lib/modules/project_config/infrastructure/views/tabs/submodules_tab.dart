@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../../app/theme/typography.dart';
+import '../../../../../shared/widgets/icon_action.dart';
 import '../../../domain/entities/project_configuration.dart';
 import '../dialogs/replace_repository_dialog.dart';
 import '../widgets/submodule_list_item.dart';
@@ -54,9 +55,10 @@ class SubmodulesTab extends StatelessWidget {
                 ConfigPill('${codeModules.length}'),
               ],
             ),
-            OutlinedButton(
+            IconAction(
+              label: 'Actualizar lista de módulos',
+              icon: Icons.refresh,
               onPressed: onRescan,
-              child: const Text('Volver a reconocer submódulos'),
             ),
           ],
         ),
@@ -69,7 +71,7 @@ class SubmodulesTab extends StatelessWidget {
           ),
         for (final module in codeModules) _moduleRow(context, module),
         Text(
-          'Solo el primer nivel declarado en .gitmodules. El Vault no se lista como submódulo de código.',
+          'Solo el primer nivel declarado en .gitmodules. La base de conocimiento no se lista como submódulo de código.',
           style: BrandTypography.caption,
         ),
         for (final module in vaultModules)

@@ -31,6 +31,13 @@ void main() {
     );
     expect(dependencyViolation(domain, '../../../shared/a.dart'), isNull);
     expect(dependencyViolation(application, '../domain/a.dart'), isNull);
+    expect(
+      dependencyViolation(
+        ['lib', 'modules', 'agent_chat', 'application', 'chat_controller.dart'],
+        '../../terminal/infrastructure/terminal_panel.dart',
+      ),
+      'dependencia entre módulos',
+    );
   });
 
   test('Los módulos respetan los límites de capa y de módulo', () {

@@ -44,36 +44,33 @@ class Sidebar extends StatelessWidget {
   final Widget? error;
   final Widget? addedProjects;
 
-  static const _border = BorderSide(color: BrandColors.workspaceDivider);
-
   @override
   Widget build(BuildContext context) {
     final navigation = SidebarProjectNavigation.of(context);
     return DecoratedBox(
-      decoration: const BoxDecoration(
-        color: BrandColors.workspaceSurface,
-        border: Border(right: _border),
-      ),
+      decoration: BoxDecoration(color: context.brand.surface),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 14),
+        padding: ChatLayout.sidebarPadding,
         child: Material(
           type: MaterialType.transparency,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const Padding(
-                padding: EdgeInsets.fromLTRB(10, 8, 10, 18),
+                padding: EdgeInsets.fromLTRB(10, 4, 10, 12),
                 child: Align(
                   alignment: Alignment.centerLeft,
                   child: BrandLockup(compact: true),
                 ),
               ),
               Container(
-                decoration: const BoxDecoration(
-                  border: Border(bottom: _border),
+                decoration: BoxDecoration(
+                  border: Border(
+                    bottom: BorderSide(color: context.brand.outlineVariant),
+                  ),
                 ),
-                padding: const EdgeInsets.only(bottom: 10),
-                margin: const EdgeInsets.only(bottom: 12),
+                padding: const EdgeInsets.only(bottom: 6),
+                margin: const EdgeInsets.only(bottom: 8),
                 child: Column(
                   spacing: 1,
                   children: [
@@ -82,7 +79,7 @@ class Sidebar extends StatelessWidget {
                       leading: const Icon(Icons.home_outlined, size: 19),
                       title: Text(
                         'Inicio',
-                        style: BrandTypography.workspaceLabel(14, weight: 500),
+                        style: BrandTypography.workspaceLabel(13, weight: 500),
                       ),
                       onTap: navigation.onHome,
                     ),
@@ -108,15 +105,17 @@ class Sidebar extends StatelessWidget {
                         Padding(
                           key: ValueKey(group.id),
                           padding: const EdgeInsets.only(bottom: 14),
-                          child: ProjectGroupTile(
-                            group: group,
-                          ),
+                          child: ProjectGroupTile(group: group),
                         ),
                   ],
                 ),
               ),
               DecoratedBox(
-                decoration: const BoxDecoration(border: Border(top: _border)),
+                decoration: BoxDecoration(
+                  border: Border(
+                    top: BorderSide(color: context.brand.outlineVariant),
+                  ),
+                ),
                 child: footer,
               ),
             ],
@@ -136,26 +135,26 @@ class _ProjectsNavigationItem extends StatelessWidget {
   Widget build(BuildContext context) => InkWell(
     onTap: onTap,
     borderRadius: BorderRadius.circular(8),
-    hoverColor: BrandColors.workspaceHover,
+    hoverColor: context.brand.surfaceContainerHighest,
     child: Padding(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
       child: Row(
         spacing: 10,
         children: [
-          const WorkspaceIcon(
+          WorkspaceIcon(
             WorkspaceGlyph.folder,
             size: 17,
-            color: BrandColors.text,
+            color: context.brand.onSurface,
           ),
           Expanded(
             child: Text(
               'Proyectos',
-              style: BrandTypography.workspaceLabel(14, weight: 500),
+              style: BrandTypography.workspaceLabel(13, weight: 500),
             ),
           ),
           DecoratedBox(
             decoration: BoxDecoration(
-              color: BrandColors.workspaceSelected,
+              color: context.brand.primaryContainer,
               borderRadius: BorderRadius.circular(999),
             ),
             child: Padding(
@@ -165,7 +164,7 @@ class _ProjectsNavigationItem extends StatelessWidget {
                 style: BrandTypography.workspaceLabel(
                   10,
                   weight: 700,
-                  color: BrandColors.mutedText,
+                  color: context.brand.onSurfaceVariant,
                 ).copyWith(letterSpacing: .4),
               ),
             ),
@@ -193,7 +192,7 @@ class _SidebarSkeleton extends StatelessWidget {
               width: width,
               height: 12,
               decoration: BoxDecoration(
-                color: BrandColors.workspaceSelected,
+                color: context.brand.primaryContainer,
                 borderRadius: BorderRadius.circular(4),
               ),
             ),

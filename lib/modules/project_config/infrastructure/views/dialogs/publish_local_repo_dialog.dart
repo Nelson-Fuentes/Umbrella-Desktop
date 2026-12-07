@@ -1,5 +1,7 @@
+import '../../../../../app/theme/tokens.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../../shared/widgets/icon_action.dart';
 import '../../../domain/entities/project_configuration.dart';
 import 'project_config_dialog.dart';
 
@@ -108,12 +110,13 @@ class _RepositoryDraftDialogState extends State<RepositoryDraftDialog> {
                           snapshot.error?.toString() ??
                               'No hay propietarios disponibles.',
                         ),
-                        TextButton(
+                        IconAction(
+                          label: 'Reintentar',
+                          icon: Icons.refresh,
                           onPressed: () => setState(() {
                             _selectedOwner = null;
                             _owners = widget.loadOwners();
                           }),
-                          child: const Text('Reintentar'),
                         ),
                       ],
                     )
@@ -161,7 +164,7 @@ class _RepositoryDraftDialogState extends State<RepositoryDraftDialog> {
                       liveRegion: true,
                       child: Container(
                         decoration: BoxDecoration(
-                          color: const Color(0xFFFFF0F3),
+                          color: context.brand.errorContainer,
                           borderRadius: BorderRadius.circular(10),
                         ),
                         padding: const EdgeInsets.all(12),
@@ -178,11 +181,15 @@ class _RepositoryDraftDialogState extends State<RepositoryDraftDialog> {
             ),
           ),
           actions: [
-            TextButton(
+            IconAction(
+              label: 'Cancelar',
+              icon: Icons.close,
               onPressed: _busy ? null : () => Navigator.pop(context),
-              child: const Text('Cancelar'),
             ),
-            FilledButton(
+            IconAction(
+              label: widget.confirmLabel,
+              icon: Icons.check,
+              filled: true,
               onPressed: _busy || owner == null
                   ? null
                   : () async {
@@ -211,7 +218,6 @@ class _RepositoryDraftDialogState extends State<RepositoryDraftDialog> {
                         });
                       }
                     },
-              child: Text(widget.confirmLabel),
             ),
           ],
         ),

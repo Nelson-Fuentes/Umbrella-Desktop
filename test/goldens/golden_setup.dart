@@ -14,6 +14,10 @@ Future<void> loadBrandFonts() async {
   await (FontLoader('MaterialIcons')
         ..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf')))
       .load();
+  await (FontLoader('Liberation Mono')
+        ..addFont(rootBundle.load('assets/fonts/LiberationMono-Regular.ttf'))
+        ..addFont(rootBundle.load('assets/fonts/LiberationMono-Bold.ttf')))
+      .load();
 }
 
 const goldenWindowKey = ValueKey('golden-window');

@@ -12,7 +12,6 @@ import 'package:umbrella_desktop/modules/project_config/infrastructure/views/wid
 
 import 'package:umbrella_desktop/app/theme/app_theme.dart';
 import 'package:umbrella_desktop/app/theme/tokens.dart';
-import 'package:umbrella_desktop/app/theme/typography.dart';
 import 'package:umbrella_desktop/modules/project_config/infrastructure/views/dialogs/local_repository_dialog.dart';
 import 'package:umbrella_desktop/modules/project_config/infrastructure/views/dialogs/publish_local_repo_dialog.dart';
 import 'package:umbrella_desktop/modules/project_config/infrastructure/views/dialogs/select_or_create_repo_dialog.dart';
@@ -22,6 +21,13 @@ import 'package:umbrella_desktop/modules/project_config/infrastructure/views/wid
 import 'package:umbrella_desktop/modules/project_config/infrastructure/views/widgets/project_config_card.dart';
 
 import '../../helpers/fake_project_config_repository.dart';
+
+/// `onPressed` del [IconButton] que contiene el tooltip encontrado por [tooltip].
+VoidCallback? pressed(WidgetTester tester, Finder tooltip) => tester
+    .widget<IconButton>(
+      find.ancestor(of: tooltip, matching: find.byType(IconButton)),
+    )
+    .onPressed;
 
 void main() {
   Future<ProjectConfigController> showScreen(
@@ -61,10 +67,18 @@ void main() {
   ) async {
     await showScreen(tester, _Repository());
     final heading = find.text('Configuración del proyecto');
-    expect(tester.getTopLeft(heading).dx, 50);
+    // El contenido se centra cuando el panel supera WorkspaceLayout.maxWidth.
+    final available = 1080 - WorkspaceLayout.mainPadding.horizontal;
+    final centering = available > WorkspaceLayout.maxWidth
+        ? (available - WorkspaceLayout.maxWidth) / 2
+        : 0;
+    expect(
+      tester.getTopLeft(heading).dx,
+      WorkspaceLayout.mainPadding.left + centering,
+    );
     expect(
       tester.widget<Text>(heading).style,
-      BrandTypography.workspaceTitle.copyWith(fontSize: 28),
+      Theme.of(tester.element(heading)).textTheme.headlineLarge,
     );
     final card = tester.widget<Card>(
       find.descendant(
@@ -72,19 +86,27 @@ void main() {
         matching: find.byType(Card),
       ),
     );
-    expect(card.color, BrandColors.workspaceCardBackground);
+    final scheme = Theme.of(
+      tester.element(find.byType(ProjectConfigCard).first),
+    ).colorScheme;
+    expect(card.color, scheme.surface);
     expect(
       card.shape,
-      const RoundedRectangleBorder(
-        side: BorderSide(color: BrandColors.workspaceCardBorder),
-        borderRadius: BorderRadius.all(Radius.circular(14)),
+      RoundedRectangleBorder(
+        side: BorderSide(color: scheme.outline),
+        borderRadius: ChatLayout.cardRadius,
       ),
     );
-    final context = tester.element(find.byType(OutlinedButton).first);
-    final shape = Theme.of(context).outlinedButtonTheme.style!.shape!
-        .resolve({});
+    final button = tester.widget<IconButton>(
+      find
+          .ancestor(
+            of: find.byTooltip('Cambiar').first,
+            matching: find.byType(IconButton),
+          )
+          .first,
+    );
     expect(
-      shape,
+      button.style!.shape!.resolve({}),
       const RoundedRectangleBorder(
         borderRadius: BorderRadius.all(Radius.circular(10)),
       ),
@@ -115,7 +137,7 @@ void main() {
     );
 
     final field = find.byType(TextField);
-    final browse = find.text('Buscar carpeta');
+    final browse = find.byTooltip('Buscar carpeta');
     await tester.tap(browse);
     await tester.pumpAndSettle();
     expect(tester.widget<TextField>(field).controller!.text, selection);
@@ -128,13 +150,13 @@ void main() {
       '/repos/Umbrella Specs',
     );
 
-    await tester.tap(find.text('Continuar'));
+    await tester.tap(find.byTooltip('Continuar'));
     await tester.pumpAndSettle();
     expect(inspected, '/repos/Umbrella Specs');
   });
 
   Future<void> openWorkflow(WidgetTester tester) async {
-    await tester.tap(find.text('Workflow'));
+    await tester.tap(find.byTooltip('Workflow'));
     await tester.pumpAndSettle();
   }
 
@@ -154,7 +176,7 @@ void main() {
       ]);
       expect(controller.configuration!.workflow.first.colorHex, '#26745F');
 
-      await tester.tap(find.text('Descartar cambios'));
+      await tester.tap(find.byTooltip('Descartar cambios'));
       await tester.pumpAndSettle();
       expect(controller.configuration!.workflow, _Repository.statuses);
       expect(repository.saves, 0);
@@ -169,28 +191,28 @@ void main() {
     await openWorkflow(tester);
 
     final field = find.byType(TextField).first;
-    final save = find.widgetWithText(FilledButton, 'Guardar cambios');
+    final save = find.byTooltip('Guardar cambios');
     await tester.enterText(field, '  HECHO  ');
     await tester.pump();
     expect(find.text('Hay nombres de estado repetidos.'), findsOneWidget);
     expect(tester.widget<TextField>(field).controller!.text, '  HECHO  ');
-    expect(tester.widget<FilledButton>(save).onPressed, isNull);
+    expect(pressed(tester, save), isNull);
 
     await tester.enterText(field, '  ');
     await tester.pump();
     expect(find.text('Cada estado necesita un nombre.'), findsOneWidget);
     for (var index = 0; index < 2; index++) {
-      await tester.tap(find.byTooltip('Eliminar estado').first);
+      await tester.tap(find.widgetWithText(TextButton, 'Eliminar').first);
       await tester.pumpAndSettle();
     }
     expect(
       find.text('El workflow necesita al menos un estado.'),
       findsOneWidget,
     );
-    expect(tester.widget<FilledButton>(save).onPressed, isNull);
+    expect(pressed(tester, save), isNull);
     expect(repository.savedStatuses, isNull);
 
-    await tester.tap(find.text('Agregar estado'));
+    await tester.tap(find.byTooltip('Agregar estado'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), ' Listo ');
     await tester.pump();
@@ -213,14 +235,14 @@ void main() {
       findsOneWidget,
     );
 
-    await tester.tap(find.text('Completar configuración'));
+    await tester.tap(find.byTooltip('Completar configuración'));
     await tester.pumpAndSettle();
     expect(
       find.text('Elige tu repositorio de especificaciones'),
       findsOneWidget,
     );
     expect(find.text('equipo/actual'), findsOneWidget);
-    await tester.tap(find.text('Cancelar'));
+    await tester.tap(find.byTooltip('Cancelar'));
     await tester.pumpAndSettle();
     expect(find.text('Este proyecto está sin configurar'), findsOneWidget);
   });
@@ -236,26 +258,12 @@ void main() {
       find.text('Tu versión de Umbrella está desactualizada.'),
       findsOneWidget,
     );
-    expect(
-      tester
-          .widget<OutlinedButton>(
-            find.widgetWithText(OutlinedButton, 'Reemplazar'),
-          )
-          .onPressed,
-      isNull,
-    );
+    expect(pressed(tester, find.byTooltip('Cambiar').first), isNull);
 
-    await tester.tap(find.text('Submódulos'));
+    await tester.tap(find.byTooltip('Submódulos'));
     await tester.pumpAndSettle();
     expect(
-      tester
-          .widget<OutlinedButton>(
-            find.widgetWithText(
-              OutlinedButton,
-              'Volver a reconocer submódulos',
-            ),
-          )
-          .onPressed,
+      pressed(tester, find.byTooltip('Actualizar lista de módulos')),
       isNull,
     );
 
@@ -272,14 +280,7 @@ void main() {
           .onPressed,
       isNull,
     );
-    expect(
-      tester
-          .widget<FilledButton>(
-            find.widgetWithText(FilledButton, 'Guardar cambios'),
-          )
-          .onPressed,
-      isNull,
-    );
+    expect(pressed(tester, find.byTooltip('Guardar cambios')), isNull);
     expect(await controller.saveConfiguration(), isFalse);
     expect(repository.savedStatuses, isNull);
   });
@@ -303,12 +304,12 @@ void main() {
       expect(
         fill,
         muted
-            ? const Color(0xFF6B6E7A).withValues(alpha: .14)
+            ? const Color(0xFF6B6E7A).withValues(alpha: .05)
             : const Color(0xFF2B3A67).withValues(alpha: .10),
       );
       expect(
         foreground,
-        muted ? const Color(0xFF50535D) : const Color(0xFF2B3A67),
+        muted ? BrandColors.mutedText : const Color(0xFF2B3A67),
       );
       final background = Color.alphaBlend(
         fill,
@@ -323,15 +324,15 @@ void main() {
     }
 
     expectPillContrast('Vinculado');
-    await tester.tap(find.text('Submódulos'));
+    await tester.tap(find.byTooltip('Submódulos'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Volver a reconocer submódulos'));
+    await tester.tap(find.byTooltip('Actualizar lista de módulos'));
     await tester.pumpAndSettle();
     expectPillContrast('1');
     expectPillContrast('Detectado automáticamente', muted: true);
-    await tester.tap(find.text('Usar como Vault'));
+    await tester.tap(find.byTooltip('Usar como base de conocimiento'));
     await tester.pumpAndSettle();
-    expectPillContrast('Vault del proyecto', muted: true);
+    expectPillContrast('Base de conocimiento del proyecto', muted: true);
 
     await openWorkflow(tester);
     expectPillContrast('2');
@@ -366,16 +367,16 @@ void main() {
   ) async {
     final repository = _Repository();
     final controller = await showScreen(tester, repository);
-    final save = find.widgetWithText(FilledButton, 'Guardar cambios');
-    expect(tester.widget<FilledButton>(save).onPressed, isNull);
+    final save = find.byTooltip('Guardar cambios');
+    expect(pressed(tester, save), isNull);
 
-    await tester.tap(find.text('Submódulos'));
+    await tester.tap(find.byTooltip('Submódulos'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Volver a reconocer submódulos'));
+    await tester.tap(find.byTooltip('Actualizar lista de módulos'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Usar como Vault'));
+    await tester.tap(find.byTooltip('Usar como base de conocimiento'));
     await tester.pumpAndSettle();
-    expect(find.text('Vault del proyecto'), findsOneWidget);
+    expect(find.text('Base de conocimiento del proyecto'), findsOneWidget);
     expect(controller.hasUnsavedChanges, isTrue);
     expect(repository.savedConfiguration, isNull);
 
@@ -393,11 +394,11 @@ void main() {
     expect(repository.savedConfiguration?.submodules, [_Repository.module]);
     expect(repository.savedStatuses?.first.name, 'En curso');
     expect(controller.hasUnsavedChanges, isFalse);
-    expect(tester.widget<FilledButton>(save).onPressed, isNull);
+    expect(pressed(tester, save), isNull);
 
-    await tester.tap(find.text('Submódulos'));
+    await tester.tap(find.byTooltip('Submódulos'));
     await tester.pumpAndSettle();
-    expect(find.text('Vault del proyecto'), findsOneWidget);
+    expect(find.text('Base de conocimiento del proyecto'), findsOneWidget);
   });
 
   testWidgets(
@@ -416,24 +417,22 @@ void main() {
         find.text('Elige tu repositorio de especificaciones'),
         findsOneWidget,
       );
-      await tester.tap(find.text('Usar este'));
+      await tester.tap(find.byTooltip('Usar este'));
       await tester.pumpAndSettle();
       expect(find.text('Elige la carpeta de destino'), findsOneWidget);
-      expect(find.text('Ruta final: ${repository.destination}'), findsOneWidget);
-      expect(tester.widget<CheckboxListTile>(
-        find.widgetWithText(CheckboxListTile, 'Clonar submódulos'),
-      ).value, isTrue);
-      await tester.tap(find.text('Clonar repositorio'));
+      expect(find.text(repository.destination), findsOneWidget);
+      expect(tester.widget<Switch>(find.byType(Switch)).value, isTrue);
+      await tester.tap(find.byTooltip('Clonar repositorio'));
       await tester.pumpAndSettle();
-      expect(find.text('Vincula un Vault'), findsOneWidget);
-      await tester.tap(find.text('Continuar sin Vault'));
+      expect(find.text('Vincula una base de conocimiento'), findsOneWidget);
+      await tester.tap(find.byTooltip('Omitir por ahora'));
       await tester.pumpAndSettle();
       expect(find.text('Revisa los submódulos'), findsOneWidget);
-      await tester.tap(find.text('Continuar al workflow'));
+      await tester.tap(find.byTooltip('Continuar al workflow'));
       await tester.pumpAndSettle();
       expect(find.text('Confirma el workflow'), findsOneWidget);
 
-      await tester.tap(find.text('Editar estados'));
+      await tester.tap(find.byTooltip('Editar estados'));
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField).first, 'En curso');
       await tester.pumpAndSettle();
@@ -441,7 +440,7 @@ void main() {
       expect(controller.configuration?.workflow, _Repository.statuses);
       expect(repository.confirmations, 0);
       expect(repository.replacement, isNull);
-      await tester.tap(find.text('Guardar configuración'));
+      await tester.tap(find.byTooltip('Guardar configuración'));
       await tester.pumpAndSettle();
       expect(finished, isTrue);
       expect(repository.confirmations, 1);
@@ -463,17 +462,17 @@ void main() {
       adding: true,
       onCancel: () => cancelled = true,
     );
-    await tester.tap(find.text('Crear repositorio nuevo', findRichText: true));
+    await tester.tap(find.byTooltip('Crear repositorio nuevo'));
     await tester.pumpAndSettle();
     await tester.enterText(
       find.widgetWithText(TextFormField, 'Nombre del repositorio'),
       'creado',
     );
-    await tester.tap(find.widgetWithText(FilledButton, 'Crear repositorio'));
+    await tester.tap(find.byTooltip('Crear repositorio'));
     await tester.pumpAndSettle();
     expect(repository.creations.single.address.fullName, 'equipo/creado');
     expect(repository.creations.single.isPrivate, isTrue);
-    await tester.tap(find.text('Cancelar'));
+    await tester.tap(find.byTooltip('Cancelar'));
     await tester.pumpAndSettle();
     expect(cancelled, isTrue);
     expect(controller.activeProjectId, '1');
@@ -483,22 +482,23 @@ void main() {
     expect(repository.savedConfiguration, isNull);
   });
 
-  testWidgets('cancelar el clonado mantiene el destino y no registra el proyecto', (
-    tester,
-  ) async {
-    final repository = _Repository()..pendingClone = Completer<String>();
-    await showScreen(tester, repository, adding: true);
-    await tester.tap(find.text('Usar este'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Clonar repositorio'));
-    await tester.pump();
-    expect(find.text('Cancelar clonado'), findsOneWidget);
-    await tester.tap(find.text('Cancelar clonado'));
-    await tester.pumpAndSettle();
-    expect(find.text('Se canceló el clonado'), findsOneWidget);
-    expect(find.text('Clonar repositorio'), findsOneWidget);
-    expect(repository.confirmations, 0);
-  });
+  testWidgets(
+    'cancelar el clonado mantiene el destino y no registra el proyecto',
+    (tester) async {
+      final repository = _Repository()..pendingClone = Completer<String>();
+      await showScreen(tester, repository, adding: true);
+      await tester.tap(find.byTooltip('Usar este'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Clonar repositorio'));
+      await tester.pump();
+      expect(find.byTooltip('Cancelar clonado'), findsOneWidget);
+      await tester.tap(find.byTooltip('Cancelar clonado'));
+      await tester.pumpAndSettle();
+      expect(find.text('Se canceló el clonado'), findsOneWidget);
+      expect(find.byTooltip('Clonar repositorio'), findsOneWidget);
+      expect(repository.confirmations, 0);
+    },
+  );
 
   testWidgets('reutilizar con submódulos permite continuar tras un fallo', (
     tester,
@@ -508,20 +508,20 @@ void main() {
       ..pendingClone = Completer<String>()
       ..failedSubmodule = 'No se pudo inicializar el submódulo «Vault».';
     await showScreen(tester, repository, adding: true);
-    await tester.tap(find.text('Usar este'));
+    await tester.tap(find.byTooltip('Usar este'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Clonar repositorio'));
+    await tester.tap(find.byTooltip('Clonar repositorio'));
     await tester.pumpAndSettle();
     expect(repository.reusedWithSubmodules, isFalse);
-    await tester.tap(find.text('Usar esta carpeta'));
+    await tester.tap(find.byTooltip('Usar esta carpeta'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 250));
     expect(repository.reusedWithSubmodules, isTrue);
     expect(find.text(repository.failedSubmodule!), findsOneWidget);
-    expect(find.text('Cancelar clonado'), findsOneWidget);
-    await tester.tap(find.text('Continuar sin el submódulo'));
+    expect(find.byTooltip('Cancelar clonado'), findsOneWidget);
+    await tester.tap(find.byTooltip('Continuar sin el submódulo'));
     await tester.pumpAndSettle();
-    expect(find.text('Vincula un Vault'), findsOneWidget);
+    expect(find.text('Vincula una base de conocimiento'), findsOneWidget);
     expect(repository.confirmations, 0);
   });
 
@@ -549,12 +549,12 @@ void main() {
         ),
       ),
     );
-    final confirm = find.widgetWithText(FilledButton, 'Crear');
-    expect(tester.widget<FilledButton>(confirm).onPressed, isNull);
+    final confirm = find.byTooltip('Crear');
+    expect(pressed(tester, confirm), isNull);
     pending.completeError(StateError('No se pudieron cargar los propietarios'));
     await tester.pumpAndSettle();
-    expect(tester.widget<FilledButton>(confirm).onPressed, isNull);
-    await tester.tap(find.text('Reintentar'));
+    expect(pressed(tester, confirm), isNull);
+    await tester.tap(find.byTooltip('Reintentar'));
     await tester.pumpAndSettle();
     expect(find.text('cuenta (tu cuenta)'), findsOneWidget);
     await tester.tap(find.byType(DropdownButtonFormField<String>));
@@ -577,22 +577,22 @@ void main() {
       adding: true,
       onCancel: () => cancelled = true,
     );
-    await tester.tap(find.text('Usar una carpeta local'));
+    await tester.tap(find.byTooltip('Usar una carpeta local'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).last, '/repos/Local');
-    await tester.tap(find.text('Continuar'));
+    await tester.tap(find.byTooltip('Continuar'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Continuar'));
+    await tester.tap(find.byTooltip('Continuar'));
     await tester.pumpAndSettle();
     expect(find.text('equipo (tu cuenta)'), findsOneWidget);
     await tester.tap(find.byType(DropdownButtonFormField<String>));
     await tester.pumpAndSettle();
     await tester.tap(find.text('organizacion').last);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Publicar repositorio'));
+    await tester.tap(find.byTooltip('Publicar repositorio'));
     await tester.pumpAndSettle();
-    expect(find.text('Vincula un Vault'), findsOneWidget);
-    await tester.tap(find.text('Cancelar'));
+    expect(find.text('Vincula una base de conocimiento'), findsOneWidget);
+    await tester.tap(find.byTooltip('Cancelar'));
     await tester.pumpAndSettle();
     expect(cancelled, isTrue);
     expect(repository.publications.single, (
@@ -626,56 +626,68 @@ void main() {
 
     await controller.load();
     await tester.pumpAndSettle();
-    expect(find.text('No pudimos cargar tus proyectos Umbrella.'), findsOneWidget);
+    expect(
+      find.text('No pudimos cargar tus proyectos Umbrella.'),
+      findsOneWidget,
+    );
     expect(
       find.textContaining(_FailingProjectConfigRepository.failure),
       findsNothing,
     );
 
     repository.fail = false;
-    await tester.tap(find.text('Reintentar'));
+    await tester.tap(find.byTooltip('Reintentar'));
     await tester.pumpAndSettle();
-    expect(find.text('Aún no tienes proyectos Umbrella agregados'), findsOneWidget);
-    expect(find.text('Reintentar'), findsNothing);
+    expect(
+      find.text('Aún no tienes proyectos Umbrella agregados'),
+      findsOneWidget,
+    );
+    expect(find.byTooltip('Reintentar'), findsNothing);
   });
 
-  testWidgets('la tarjeta lateral muestra un error legible sin detalles técnicos', (
-    tester,
-  ) async {
-    final controller = ProjectConfigController(_FailingProjectConfigRepository());
-    addTearDown(controller.dispose);
-    await controller.load();
-    expect(controller.error, contains(_FailingProjectConfigRepository.failure));
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: appTheme,
-        home: Scaffold(
-          backgroundColor: BrandColors.workspaceSurface,
-          body: ActiveProjectSidebarCard(
-            controller: controller,
-            onSelect: controller.switchProject,
-            onAdd: () {},
-            onConfig: () {},
-            configSelected: false,
+  testWidgets(
+    'la tarjeta lateral muestra un error legible sin detalles técnicos',
+    (tester) async {
+      final controller = ProjectConfigController(
+        _FailingProjectConfigRepository(),
+      );
+      addTearDown(controller.dispose);
+      await controller.load();
+      expect(
+        controller.error,
+        contains(_FailingProjectConfigRepository.failure),
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: appTheme,
+          home: Scaffold(
+            backgroundColor: BrandColors.workspaceSurface,
+            body: ActiveProjectSidebarCard(
+              controller: controller,
+              onSelect: controller.switchProject,
+              onAdd: () {},
+              onConfig: () {},
+              configSelected: false,
+            ),
           ),
         ),
-      ),
-    );
+      );
 
-    expect(
-      find.textContaining(_FailingProjectConfigRepository.failure),
-      findsNothing,
-    );
-    final message = find.text('No pudimos cargar tus proyectos Umbrella.');
-    expect(message, findsOneWidget);
-    final foreground = tester.widget<Text>(message).style!.color!;
-    final background = BrandColors.workspaceSurface.computeLuminance();
-    final luminance = foreground.computeLuminance();
-    final contrast = background >= luminance
-        ? (background + 0.05) / (luminance + 0.05)
-        : (luminance + 0.05) / (background + 0.05);
-    expect(contrast, greaterThanOrEqualTo(4.5));
-  });
+      expect(
+        find.textContaining(_FailingProjectConfigRepository.failure),
+        findsNothing,
+      );
+      final message = find.text('No pudimos cargar tus proyectos Umbrella.');
+      expect(message, findsOneWidget);
+      final foreground = tester.widget<Text>(message).style!.color!;
+      final background = BrandColors.workspaceSurface.computeLuminance();
+      final luminance = foreground.computeLuminance();
+      final contrast = background >= luminance
+          ? (background + 0.05) / (luminance + 0.05)
+          : (luminance + 0.05) / (background + 0.05);
+      expect(contrast, greaterThanOrEqualTo(4.5));
+    },
+  );
 
   testWidgets(
     'el selector marca solo las lecturas confirmadas como sin configurar',
@@ -690,7 +702,7 @@ void main() {
             body: ActiveProjectSidebarCard(
               controller: controller,
               onSelect: controller.switchProject,
-            onAdd: () {},
+              onAdd: () {},
               onConfig: () {},
               configSelected: false,
             ),
@@ -715,21 +727,21 @@ void main() {
       final repository = _Repository();
       await showScreen(tester, repository);
 
-      await tester.tap(find.text('Vincular carpeta local'));
+      await tester.tap(find.byTooltip('Vincular carpeta local'));
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField), '/repos/Local');
-      await tester.tap(find.text('Continuar'));
+      await tester.tap(find.byTooltip('Continuar'));
       await tester.pumpAndSettle();
       expect(find.textContaining('Sin remoto de GitHub'), findsOneWidget);
-      await tester.tap(find.text('Continuar'));
+      await tester.tap(find.byTooltip('Continuar'));
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Publicar y vincular'));
+      await tester.tap(find.byTooltip('Publicar y vincular'));
       await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(OutlinedButton, 'Reemplazar').last);
+      await tester.tap(find.byTooltip('Cambiar').last);
       await tester.pumpAndSettle();
       expect(find.text('No se pudo publicar la carpeta'), findsOneWidget);
-      await tester.tap(find.text('Reintentar'));
+      await tester.tap(find.byTooltip('Reintentar'));
       await tester.pumpAndSettle();
       expect(repository.publications, [
         (path: '/repos/Local', fullName: 'equipo/Local', isPrivate: true),
@@ -746,17 +758,17 @@ void main() {
     await showScreen(tester, repository);
 
     Future<void> selectReplacement() async {
-      await tester.tap(find.text('Reemplazar'));
+      await tester.tap(find.byTooltip('Cambiar'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('equipo/nuevo'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Continuar'));
+      await tester.tap(find.byTooltip('Continuar'));
       await tester.pumpAndSettle();
     }
 
     await selectReplacement();
     expect(
-      find.text('Reemplazar repositorio de especificaciones'),
+      find.text('Cambiar repositorio de especificaciones'),
       findsOneWidget,
     );
     expect(find.text('Actual'), findsOneWidget);
@@ -764,12 +776,12 @@ void main() {
     expect(find.textContaining('dejará de ser accesible'), findsOneWidget);
     expect(repository.replacement, isNull);
 
-    await tester.tap(find.text('Cancelar'));
+    await tester.tap(find.byTooltip('Cancelar'));
     await tester.pumpAndSettle();
     expect(repository.replacement, isNull);
 
     await selectReplacement();
-    await tester.tap(find.widgetWithText(OutlinedButton, 'Reemplazar').last);
+    await tester.tap(find.byTooltip('Cambiar').last);
     await tester.pumpAndSettle();
     expect(repository.replacement?.fullName, 'equipo/nuevo');
   });

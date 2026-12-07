@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 130" width="120" height="130" role="img" aria-label="Isotipo Umbrella Projects, versión para fondo oscuro">
+  <g transform="rotate(-6 60 65)">
+    <path d="M10,62 A50,56 0 0 1 60,6 L60,62 Z" fill="#F7F4EC"/>
+    <path d="M60,6 A50,56 0 0 1 110,62 L60,62 Z" fill="#B9B3A0"/>
+    <line x1="60" y1="62" x2="60" y2="104" stroke="#F7F4EC" stroke-width="6" stroke-linecap="round"/>
+    <circle cx="51" cy="121" r="4" fill="#FF3B5C" opacity="0.4"/>
+    <circle cx="60" cy="113" r="10" fill="#FF3B5C"/>
+  </g>
+</svg>

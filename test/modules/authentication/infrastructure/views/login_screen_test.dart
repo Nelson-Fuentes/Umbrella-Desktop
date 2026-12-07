@@ -2,6 +2,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:umbrella_desktop/app/theme/tokens.dart';
 import 'package:umbrella_desktop/modules/authentication/application/ports/url_launcher_port.dart';
 import 'package:umbrella_desktop/modules/authentication/application/services/login_controller.dart';
 import 'package:umbrella_desktop/modules/authentication/domain/entities/login_challenge.dart';
@@ -22,9 +23,7 @@ class _Launcher implements UrlLauncherPort {
 void main() {
   final card = find.byWidgetPredicate(
     (widget) =>
-        widget is Container &&
-        widget.padding ==
-            const EdgeInsets.symmetric(vertical: 40, horizontal: 36),
+        widget is Container && widget.padding == WorkspaceLayout.loginPadding,
   );
 
   testWidgets('device codes stay on one line inside the 420 px card', (
@@ -74,7 +73,10 @@ void main() {
         tester.getRect(text).right,
         lessThanOrEqualTo(tester.getRect(copy).left),
       );
-      expect(find.textContaining('No pudimos abrir el navegador'), findsOneWidget);
+      expect(
+        find.textContaining('No pudimos abrir el navegador'),
+        findsOneWidget,
+      );
       expect(find.text('https://github.com/login/device'), findsOneWidget);
     }
     final messenger = tester.binding.defaultBinaryMessenger;
@@ -85,7 +87,9 @@ void main() {
       }
       return null;
     });
-    addTearDown(() => messenger.setMockMethodCallHandler(SystemChannels.platform, null));
+    addTearDown(
+      () => messenger.setMockMethodCallHandler(SystemChannels.platform, null),
+    );
     await tester.tap(find.byTooltip('Copiar enlace'));
     await tester.pumpAndSettle();
     expect(copied, 'https://github.com/login/device');
@@ -111,29 +115,34 @@ void main() {
     await tester.pumpAndSettle();
 
     final lockup = find.byType(BrandLockup);
-    expect(tester.getSize(card).width, 420);
-    expect(tester.getTopLeft(card).dy - tester.getBottomLeft(lockup).dy, 40);
+    expect(tester.getSize(card).width, WorkspaceLayout.loginWidth);
+    expect(
+      tester.getTopLeft(card).dy - tester.getBottomLeft(lockup).dy,
+      WorkspaceLayout.loginLockupGap,
+    );
     final subtitle = find.text(
       'Accede con tu proveedor de identidad para entrar a tu workspace de proyectos.',
     );
     final github = find.widgetWithText(FilledButton, 'Continuar con GitHub');
     expect(
       tester.getTopLeft(github).dy - tester.getBottomLeft(subtitle).dy,
-      28,
+      WorkspaceLayout.loginContentGap,
     );
     final [umbrella, githubIcon] = tester
         .widgetList<SvgPicture>(find.byType(SvgPicture))
         .toList();
     expect(Size(umbrella.width!, umbrella.height!), const Size(40, 43));
     expect(Size(githubIcon.width!, githubIcon.height!), const Size(20, 20));
-    expect(tester.getSize(find.byType(ProviderButton).first).width, 346);
+    expect(tester.getSize(find.byType(ProviderButton).first).width, 380);
     expect(
       tester.widget<FilledButton>(github).style!.padding!.resolve({}),
       const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
     );
   });
 
-  testWidgets('login card and lockup are horizontally centered', (tester) async {
+  testWidgets('login card and lockup are horizontally centered', (
+    tester,
+  ) async {
     final repository = FakeAuthRepository();
     final controller = LoginController(
       repository,
@@ -155,7 +164,10 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(tester.getCenter(card).dx, closeTo(centerX, 1));
-      expect(tester.getCenter(find.byType(BrandLockup)).dx, closeTo(centerX, 1));
+      expect(
+        tester.getCenter(find.byType(BrandLockup)).dx,
+        closeTo(centerX, 1),
+      );
     }
   });
 
@@ -187,22 +199,29 @@ void main() {
         );
         await tester.pumpAndSettle();
         expect(find.text('Inicia sesión para continuar'), findsOneWidget);
-        expect(find.text('próximamente'), findsNothing);
-        expect(find.text('Continuar con Google'), findsNothing);
-        expect(find.text('Continuar con correo y contraseña'), findsNothing);
-
+        expect(find.text('próximamente'), findsOneWidget);
+        for (final label in ['Google', 'correo y contraseña']) {
+          expect(
+            tester
+                .widget<OutlinedButton>(
+                  find.widgetWithText(OutlinedButton, 'Continuar con $label'),
+                )
+                .onPressed,
+            isNull,
+          );
+        }
         final github = find.text('Continuar con GitHub');
         await tester.ensureVisible(github);
         await tester.pumpAndSettle();
         await tester.tap(github);
         await tester.pump();
         expect(find.text('TEST-CODE'), findsOneWidget);
-        expect(find.text('Abrir GitHub'), findsOneWidget);
-        expect(find.text('Cancelar'), findsOneWidget);
+        expect(find.byTooltip('Abrir GitHub'), findsOneWidget);
+        expect(find.byTooltip('Cancelar'), findsOneWidget);
         await tester.pump(const Duration(seconds: 1));
         await tester.pumpAndSettle();
         expect(find.text(entry.value), findsOneWidget);
-        await tester.tap(find.text('Reintentar'));
+        await tester.tap(find.byTooltip('Reintentar'));
         await tester.pumpAndSettle();
         expect(find.text('Continuar con GitHub'), findsOneWidget);
       } finally {

@@ -16,7 +16,7 @@ class BrandLockup extends StatelessWidget {
     spacing: compact ? 10 : 14,
     children: [
       SvgPicture.asset(
-        'assets/brand/isotipo.svg',
+        context.palette.logo,
         width: compact ? 22 : 40,
         height: compact ? 24 : 43,
         excludeFromSemantics: true,
@@ -24,20 +24,15 @@ class BrandLockup extends StatelessWidget {
       Text(
         'Umbrella',
         style: BrandTypography.lockup.copyWith(
-          color: BrandColors.text,
+          color: context.brand.onSurface,
           fontSize: compact ? 16 : 28,
         ),
       ),
       if (!compact)
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-          decoration: BoxDecoration(
-            color: BrandColors.accent,
-            borderRadius: BorderRadius.circular(6),
-          ),
-          child: Text(
-            'PROJECTS',
-            style: BrandTypography.chip.copyWith(color: Colors.white),
+        Text(
+          'PROJECTS',
+          style: BrandTypography.chip.copyWith(
+            color: context.brand.onSurfaceVariant,
           ),
         ),
     ],

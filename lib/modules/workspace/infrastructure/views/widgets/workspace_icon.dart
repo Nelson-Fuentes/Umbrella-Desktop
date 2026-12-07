@@ -8,12 +8,10 @@ enum WorkspaceGlyph {
     '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/>',
   ),
   info('<circle cx="12" cy="12" r="10"/><path d="M12 16v-4m0-4h.01"/>'),
-  chevron('<path stroke-width="2.4" d="m6 9 6 6 6-6"/>'),
+  chevron('<path stroke-width="1.75" d="m6 9 6 6 6-6"/>'),
   barChart('<path d="M4 4v16h16M8 16v-4m4 4V8m4 8V5"/>'),
   check('<path d="m5 12 4 4L19 6"/>'),
-  alertCircle(
-    '<circle cx="12" cy="12" r="10"/><path d="M12 8v4m0 4h.01"/>',
-  ),
+  alertCircle('<circle cx="12" cy="12" r="10"/><path d="M12 8v4m0 4h.01"/>'),
   externalLink(
     '<path d="M13 5h6v6m0-6-9 9m7-1v5a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1h5"/>',
   ),
@@ -40,7 +38,7 @@ class WorkspaceIcon extends StatelessWidget {
   @override
   Widget build(BuildContext context) => SvgPicture.string(
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" '
-    'fill="none" stroke="#000" stroke-width="2" stroke-linecap="round" '
+    'fill="none" stroke="#000" stroke-width="1.75" stroke-linecap="round" '
     'stroke-linejoin="round">${glyph.shape}</svg>',
     width: size,
     height: size,

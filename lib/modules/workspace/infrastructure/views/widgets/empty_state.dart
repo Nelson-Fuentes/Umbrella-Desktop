@@ -12,6 +12,9 @@ class EmptyState extends StatelessWidget {
   Widget build(BuildContext context) => Text(
     message,
     textAlign: TextAlign.center,
-    style: BrandTypography.workspaceLabel(15, color: BrandColors.mutedText),
+    style: BrandTypography.workspaceLabel(
+      15,
+      color: context.brand.onSurfaceVariant,
+    ),
   );
 }

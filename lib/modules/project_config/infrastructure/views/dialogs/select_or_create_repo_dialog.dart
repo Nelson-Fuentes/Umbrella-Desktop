@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'project_config_dialog.dart';
 import '../../../../../app/theme/tokens.dart';
+import '../../../../../shared/widgets/icon_action.dart';
 import '../widgets/config_pill.dart';
 
 import '../../../domain/entities/project_configuration.dart';
@@ -48,7 +49,7 @@ class _SelectOrCreateRepoDialogState extends State<SelectOrCreateRepoDialog> {
     title: Text(
       widget.role == RepositoryRole.specs
           ? 'Seleccionar repositorio de especificaciones'
-          : 'Seleccionar repositorio de Vault',
+          : 'Seleccionar repositorio de la base de conocimiento',
     ),
     content: SizedBox(
       width: 500,
@@ -89,11 +90,12 @@ class _SelectOrCreateRepoDialogState extends State<SelectOrCreateRepoDialog> {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Text(snapshot.error.toString()),
-                        TextButton(
+                        IconAction(
+                          label: 'Reintentar',
+                          icon: Icons.refresh,
                           onPressed: () => setState(
                             () => _repositories = widget.loadRepositories(),
                           ),
-                          child: const Text('Reintentar'),
                         ),
                       ],
                     ),
@@ -122,13 +124,13 @@ class _SelectOrCreateRepoDialogState extends State<SelectOrCreateRepoDialog> {
                     return ListTile(
                       enabled: !linked,
                       selected: _selected == repository,
-                      selectedTileColor: BrandColors.workspaceSelected,
+                      selectedTileColor: context.brand.primaryContainer,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),
                         side: BorderSide(
                           color: _selected == repository
-                              ? BrandColors.primary
-                              : BrandColors.border,
+                              ? context.brand.primary
+                              : context.brand.outline,
                         ),
                       ),
                       leading: Icon(
@@ -156,25 +158,28 @@ class _SelectOrCreateRepoDialogState extends State<SelectOrCreateRepoDialog> {
       ),
     ),
     actions: [
-      TextButton(
+      IconAction(
+        label: 'Cancelar',
+        icon: Icons.close,
         onPressed: () => Navigator.pop(context),
-        child: const Text('Cancelar'),
       ),
       if (widget.allowCreate)
-        OutlinedButton.icon(
+        IconAction(
+          label: 'Crear repositorio',
+          icon: Icons.add,
           onPressed: () =>
               Navigator.pop(context, const CreateRepositorySelection()),
-          icon: const Icon(Icons.add),
-          label: const Text('Crear repositorio'),
         ),
-      FilledButton(
+      IconAction(
+        label: 'Continuar',
+        icon: Icons.arrow_forward,
+        filled: true,
         onPressed: _selected == null
             ? null
             : () => Navigator.pop(
                 context,
                 ExistingRepositorySelection(_selected!),
               ),
-        child: const Text('Continuar'),
       ),
     ],
   );

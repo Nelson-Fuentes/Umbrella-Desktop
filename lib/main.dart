@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'app/app.dart';
 import 'app/config.dart';
+import 'app/theme/app_theme.dart';
 import 'app/window.dart';
 import 'src/rust/api/core.dart';
 import 'src/rust/frb_generated.dart';
@@ -24,8 +25,10 @@ Future<Widget> buildStartupApp(Future<void> Function() initializeCore) async {
     FlutterError.reportError(
       FlutterErrorDetails(exception: error, stack: stack),
     );
-    return const MaterialApp(
-      home: Scaffold(
+    return MaterialApp(
+      theme: appTheme,
+      darkTheme: darkAppTheme,
+      home: const Scaffold(
         body: Center(child: Text('No pudimos iniciar Umbrella Projects.')),
       ),
     );
