@@ -111,6 +111,7 @@ class ChatScreenState extends State<ChatScreen> {
     widget.gateway,
     onChangesUpdated: (session) => _changes?.changed(session),
     onBackgroundResponse: _notifyBackgroundResponse,
+    onResponseFinished: _notifyResponseFinished,
   );
   final _draft = TextEditingController();
   late String? _initialDraft = widget.initialDraft;
@@ -139,15 +140,30 @@ class ChatScreenState extends State<ChatScreen> {
   final _pendingBackgroundNotices = <String, Object>{};
   Object? _visibleBackgroundNotice;
 
-  void _notifyBackgroundResponse(String sessionId) {
-    if (!mounted) return;
+  String _responseNotificationMessage(String sessionId) {
     final title = _chat.sessions
         .where((session) => session.id == sessionId)
         .firstOrNull
         ?.title;
-    final message = title == null
-        ? 'Una conversación respondió'
-        : 'Respondió: $title';
+    return title == null ? 'Una conversación respondió' : 'Respondió: $title';
+  }
+
+  void _notifyResponseFinished(String sessionId, {required bool visible}) {
+    if (!mounted || !visible) return;
+    if (WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) {
+      unawaited(
+        _notifier.show(
+          title: 'Umbrella',
+          body: _responseNotificationMessage(sessionId),
+          payload: sessionId,
+        ),
+      );
+    }
+  }
+
+  void _notifyBackgroundResponse(String sessionId) {
+    if (!mounted) return;
+    final message = _responseNotificationMessage(sessionId);
     final messenger = ScaffoldMessenger.of(context);
     final pending = _pendingBackgroundNotices[sessionId];
     if (pending != null) {

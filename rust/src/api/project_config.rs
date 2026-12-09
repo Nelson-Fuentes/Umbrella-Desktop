@@ -446,14 +446,14 @@ pub async fn list_known_projects() -> anyhow::Result<KnownProjectsView> {
         .map_err(project_error)?;
     if !TITLES_BACKFILL_STARTED.swap(true, Ordering::Relaxed) {
         tokio::spawn(async move {
-            let missing = match app.project_config().projects_missing_title() {
-                Ok(missing) => missing,
+            let projects = match app.project_config().projects_with_github_node() {
+                Ok(projects) => projects,
                 Err(error) => {
-                    eprintln!("No se pudieron consultar los proyectos sin título: {error}");
+                    eprintln!("No se pudieron consultar los proyectos con nodo de GitHub: {error}");
                     return;
                 }
             };
-            for (id, node_id) in missing {
+            for (id, node_id) in projects {
                 match tokio::time::timeout(
                     Duration::from_secs(10),
                     app.project_query().get_project("", &node_id),

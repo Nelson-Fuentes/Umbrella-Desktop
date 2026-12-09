@@ -328,27 +328,27 @@ class ChangesTab extends StatelessWidget {
                 decoration: BoxDecoration(
                   border: Border(top: BorderSide(color: colors.line)),
                 ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                child: Row(
                   spacing: WorkspaceLayout.controlGap,
                   children: [
-                    FilledButton(
-                      onPressed: selected.isEmpty || controller.approving
-                          ? null
-                          : () => _approve(context, selected),
-                      child: Text(
-                        selected.isEmpty
-                            ? 'Aprobar seleccionadas'
-                            : 'Aprobar seleccionadas (${selected.length})',
+                    Expanded(
+                      child: FilledButton(
+                        onPressed: selected.isEmpty || controller.approving
+                            ? null
+                            : () => _approve(context, selected),
+                        child: Text(
+                          selected.isEmpty
+                              ? 'Aprobar seleccionadas'
+                              : 'Aprobar seleccionadas (${selected.length})',
+                        ),
                       ),
                     ),
-                    OutlinedButton(
+                    IconAction(
+                      label: 'Aprobar todas las pendientes (${drafts.length})',
+                      icon: Icons.done_all,
                       onPressed: controller.approving
                           ? null
                           : () => _approve(context, drafts.keys),
-                      child: Text(
-                        'Aprobar todas las pendientes (${drafts.length})',
-                      ),
                     ),
                   ],
                 ),

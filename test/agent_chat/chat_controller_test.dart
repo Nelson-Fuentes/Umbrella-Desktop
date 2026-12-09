@@ -195,11 +195,122 @@ void main() {
       expect(notifications, greaterThan(0));
     },
   );
+
+  test(
+    'onResponseFinished informa visible=true para sesión abierta y visible=false en fondo',
+    () async {
+      final gateway = _FakeManagedGateway();
+      addTearDown(() => unawaited(gateway.events.close()));
+      final background = <String>[];
+      final finished = <(String, bool)>[];
+      final controller = ChatController(
+        gateway,
+        onBackgroundResponse: background.add,
+        onResponseFinished: (id, {required visible}) =>
+            finished.add((id, visible)),
+      );
+      addTearDown(controller.dispose);
+
+      await controller.prepare();
+      await controller.refreshAgents();
+      controller.send('hola s1');
+      gateway.emit('s1', ChatEventKind.started);
+      gateway.emit(
+        's1',
+        ChatEventKind.finished,
+        status: ChatResponseStatus.completed,
+      );
+      await pumpEventQueue();
+
+      expect(background, isEmpty);
+      expect(finished, [('s1', true)]);
+
+      controller.send('otra s1');
+      gateway.emit('s1', ChatEventKind.started);
+      await pumpEventQueue();
+      await controller.open('s2');
+      gateway.emit(
+        's1',
+        ChatEventKind.finished,
+        status: ChatResponseStatus.completed,
+      );
+      await pumpEventQueue();
+
+      expect(controller.hasUnread('s1'), isTrue);
+      expect(background, ['s1']);
+      expect(finished, [('s1', true), ('s1', false)]);
+    },
+  );
+
+  testWidgets(
+    'sesión detached que termina en segundo plano marca unread y llama callbacks',
+    (tester) async {
+      final gateway = _FakeManagedGateway()..runningSessions.add('s1');
+      addTearDown(() => unawaited(gateway.events.close()));
+      final background = <String>[];
+      final finished = <(String, bool)>[];
+      final controller = ChatController(
+        gateway,
+        onBackgroundResponse: background.add,
+        onResponseFinished: (id, {required visible}) =>
+            finished.add((id, visible)),
+      );
+      addTearDown(controller.dispose);
+
+      await controller.prepare();
+      await controller.open('s2');
+
+      gateway.runningSessions.remove('s1');
+      gateway.messagesBySession['s1'] = [
+        {'role': 'user', 'text': 'hola'},
+        {'role': 'agent', 'text': 'listo', 'status': 'completed'},
+      ];
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump();
+
+      expect(controller.hasUnread('s1'), isTrue);
+      expect(background, ['s1']);
+      expect(finished, [('s1', false)]);
+    },
+  );
+
+  testWidgets(
+    'sesión detached abierta que termina llama onResponseFinished con visible=true',
+    (tester) async {
+      final gateway = _FakeManagedGateway()..runningSessions.add('s1');
+      addTearDown(() => unawaited(gateway.events.close()));
+      final background = <String>[];
+      final finished = <(String, bool)>[];
+      final controller = ChatController(
+        gateway,
+        onBackgroundResponse: background.add,
+        onResponseFinished: (id, {required visible}) =>
+            finished.add((id, visible)),
+      );
+      addTearDown(controller.dispose);
+
+      await controller.prepare();
+
+      gateway.runningSessions.remove('s1');
+      gateway.messagesBySession['s1'] = [
+        {'role': 'user', 'text': 'hola'},
+        {'role': 'agent', 'text': 'listo', 'status': 'completed'},
+      ];
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump();
+
+      expect(controller.hasUnread('s1'), isFalse);
+      expect(background, isEmpty);
+      expect(finished, [('s1', true)]);
+    },
+  );
 }
 
 class _FakeManagedGateway implements ManagedChatGateway {
   final operations = <String>[];
   String? deleted;
+  final runningSessions = <String>{};
+  final messagesBySession = <String, List<ChatMap>>{};
   final events = StreamController<ChatEvent>.broadcast();
 
   void emit(
@@ -273,9 +384,10 @@ class _FakeManagedGateway implements ManagedChatGateway {
       'title': 'Sesión $id',
       'agent': 'claude_code',
       'model': 'predeterminado',
+      'running': runningSessions.contains(id),
       'updated_at': 0,
     },
-    'messages': <Object?>[],
+    'messages': messagesBySession[id] ?? <Object?>[],
     'actions': <Object?>[],
     'attachments': <Object?>[],
   };

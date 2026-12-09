@@ -271,7 +271,7 @@ void main() {
       expect(find.widgetWithText(FilledButton, 'Aprobar'), findsOneWidget);
       await tester.tap(find.byTooltip('Volver a la lista'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Aprobar todas las pendientes (2)'));
+      await tester.tap(find.byTooltip('Aprobar todas las pendientes (2)'));
       await tester.pumpAndSettle();
       expect(find.textContaining('incluye notas revisadas'), findsOneWidget);
       await tester.tap(find.widgetWithText(FilledButton, 'Aprobar'));

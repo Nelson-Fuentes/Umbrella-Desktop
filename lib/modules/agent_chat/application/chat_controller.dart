@@ -101,6 +101,7 @@ class _Conversation {
   final exchanges = <ChatExchange>[];
   final actions = <String, ChatAction>{};
   StreamSubscription<ChatEvent>? events;
+  Timer? detachedRefresh;
   AgentChoice choice = const AgentChoice('claude_code');
   AgentChoice previousChoice = const AgentChoice('claude_code');
   String? pendingPrompt;
@@ -122,17 +123,19 @@ class ChatController extends ChangeNotifier {
     this._gateway, {
     this.onChangesUpdated,
     this.onBackgroundResponse,
+    this.onResponseFinished,
   });
 
   final ChatGateway _gateway;
   final void Function(String session)? onChangesUpdated;
   final void Function(String sessionId)? onBackgroundResponse;
+  final void Function(String sessionId, {required bool visible})?
+  onResponseFinished;
   final _conversations = <String, _Conversation>{};
   final _unread = <String>{};
   final _usage = <String, ChatUsage>{};
   final _empty = _Conversation();
   Timer? _usageTimer;
-  Timer? _detachedRefresh;
   bool _usageLoading = false;
   bool _disposed = false;
   String? _sessionId;
@@ -304,6 +307,9 @@ class ChatController extends ChangeNotifier {
       if (!background) _selectSession(id);
       return;
     }
+    final previous = _conversations[id];
+    final wasDetachedActive =
+        previous != null && previous.active && !_hasLiveConversation(id);
     final raw = await managed!.open(id);
     if (_disposed) return;
     if (_hasLiveConversation(id)) {
@@ -349,16 +355,20 @@ class ChatController extends ChangeNotifier {
         user = null;
       }
     }
+    previous?.detachedRefresh?.cancel();
     _conversations[id] = conversation;
     if (!background) _selectSession(id);
-    if (_sessionId == id) {
-      _detachedRefresh?.cancel();
-      _detachedRefresh = conversation.active
-          ? Timer(
-              const Duration(seconds: 1),
-              () => unawaited(_refreshDetached(id)),
-            )
-          : null;
+    if (conversation.active) {
+      conversation.detachedRefresh = Timer(
+        const Duration(seconds: 1),
+        () => unawaited(_refreshDetached(id)),
+      );
+    } else if (wasDetachedActive) {
+      final status = conversation.exchanges.lastOrNull?.status;
+      if (status == ChatResponseStatus.completed ||
+          status == ChatResponseStatus.failed) {
+        _markResponseFinished(id);
+      }
     }
   }
 
@@ -368,7 +378,7 @@ class ChatController extends ChangeNotifier {
   }
 
   Future<void> _refreshDetached(String id) async {
-    if (_disposed || _sessionId != id) return;
+    if (_disposed) return;
     try {
       await _open(id, background: true);
       await refreshSessions();
@@ -404,6 +414,7 @@ class ChatController extends ChangeNotifier {
       await gateway.delete(id);
       _unread.remove(id);
       final removed = _conversations.remove(id);
+      removed?.detachedRefresh?.cancel();
       final events = removed?.events;
       if (events != null) unawaited(events.cancel());
       await refreshSessions();
@@ -491,6 +502,8 @@ class ChatController extends ChangeNotifier {
     final id = _sessionId!;
     final project = room!.projectId!;
     final c = _selected
+      ..detachedRefresh?.cancel()
+      ..detachedRefresh = null
       ..pendingPrompt = text
       ..active = true
       ..error = null;
@@ -580,7 +593,7 @@ class ChatController extends ChangeNotifier {
         _finish(c);
         if (status == ChatResponseStatus.completed ||
             status == ChatResponseStatus.failed) {
-          _markBackground(event.sessionId);
+          _markResponseFinished(event.sessionId);
         }
         unawaited(refreshSessions());
         unawaited(refreshUsage());
@@ -596,17 +609,20 @@ class ChatController extends ChangeNotifier {
     _notify();
   }
 
-  void _markBackground(String id) {
-    if (id == _sessionId) return;
-    _unread.add(id);
-    onBackgroundResponse?.call(id);
+  void _markResponseFinished(String id) {
+    final visible = id == _sessionId;
+    if (!visible) {
+      _unread.add(id);
+      onBackgroundResponse?.call(id);
+    }
+    onResponseFinished?.call(id, visible: visible);
   }
 
   void _finishWithError(_Conversation c, String id, String code) {
     c.error = code;
     c.latest?.status = ChatResponseStatus.failed;
     _finish(c);
-    _markBackground(id);
+    _markResponseFinished(id);
     unawaited(refreshSessions());
     unawaited(refreshBranch());
     _notify();
@@ -651,8 +667,8 @@ class ChatController extends ChangeNotifier {
   void dispose() {
     _disposed = true;
     _usageTimer?.cancel();
-    _detachedRefresh?.cancel();
     for (final room in _conversations.values) {
+      room.detachedRefresh?.cancel();
       final events = room.events;
       if (events != null) unawaited(events.cancel());
     }
