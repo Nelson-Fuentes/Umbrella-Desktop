@@ -11,6 +11,14 @@ import '../modules/authentication/application/services/login_controller.dart';
 import '../modules/authentication/domain/enums/auth_status.dart';
 import '../modules/authentication/infrastructure/views/login_screen.dart';
 import '../modules/authentication/infrastructure/views/widgets/user_menu.dart';
+import '../modules/knowledge_vault/application/vault_controller.dart';
+import '../modules/knowledge_vault/application/vault_feed_gateway.dart';
+import '../modules/knowledge_vault/application/vault_removal_gateway.dart';
+import '../modules/knowledge_vault/infrastructure/core_vault_gateway.dart';
+import '../modules/knowledge_vault/infrastructure/views/remove_vault_dialog.dart';
+import '../modules/knowledge_vault/infrastructure/views/rules_editor.dart';
+import '../modules/knowledge_vault/infrastructure/views/vault_location_page.dart';
+import '../modules/knowledge_vault/infrastructure/views/vault_settings_page.dart';
 import '../modules/project_config/application/services/project_config_controller.dart';
 import '../modules/project_config/domain/repositories/project_config_repository.dart';
 import '../modules/project_config/infrastructure/repositories/core_project_config_repository.dart';
@@ -84,7 +92,8 @@ GoRouter createRouter(
             repository: projects,
             projectConfig: projectConfig,
             selectProject: selectProject,
-            configSelected: state.uri.path == '/projects/config',
+            configSelected: state.uri.path == '/projects/config' ||
+                state.uri.path.startsWith('/projects/vault'),
             onUnauthenticated: () => auth.sessionUnavailable(session.id),
             child: child,
           );
@@ -176,6 +185,7 @@ GoRouter createRouter(
                   builder: (context, _) => ChatScreen(
                     key: ValueKey((config.activeProjectId, state.uri.query)),
                     gateway: const CoreChatGateway(),
+                    noteApproval: const CoreVaultGateway(),
                     displayName: auth.session?.user.displayName,
                     onConfiguration: () => _openConfiguration(context),
                     onOverview: () => context.go('/projects/overview'),
@@ -188,9 +198,122 @@ GoRouter createRouter(
                       }
                     },
                     initialSession: state.uri.queryParameters['session'],
+                    initialDraft: switch (state.extra) {
+                      _FeedNavigation(:final prompt) => prompt,
+                      final String draft => draft,
+                      _ => null,
+                    },
+                    sendInitialDraft: state.uri.queryParameters['send'] == '1',
+                    buildSessionActions: state.uri.queryParameters['feed'] == '1'
+                        ? (sessionId, running) {
+                            final projectId = config.activeProjectId;
+                            if (projectId == null || sessionId != state.uri.queryParameters['session']) {
+                              return const SizedBox.shrink();
+                            }
+                            return VaultFeedChatActions(
+                              projectId: projectId,
+                              gateway: const CoreVaultGateway(),
+                              running: running,
+                              loadAgents: _vaultFeedAgents,
+                              loadSessions: _vaultFeedSessions,
+                              onRules: () => context.push('/projects/vault/rules'),
+                              onOpenChat: (session, prompt, baseline) =>
+                                  _openVaultFeedChat(context, session, prompt, baseline),
+                              baseline: state.extra is _FeedNavigation
+                                  ? (state.extra as _FeedNavigation).baseline
+                                  : null,
+                            );
+                          }
+                        : null,
                     startNewSession: state.uri.queryParameters['new'] == '1',
                     buildTerminal: (commands, onAttach) => TerminalPanel(commands: commands, onAttachOutput: onAttach),
                   ),
+                ),
+              );
+            },
+          ),
+          GoRoute(
+            path: '/projects/vault/rules',
+            redirect: (_, state) => refreshProtectedRoute(state.uri.path),
+            pageBuilder: (context, state) {
+              final config = _WorkspaceScope.of(context).projectConfig;
+              return NoTransitionPage(
+                key: state.pageKey,
+                child: ListenableBuilder(
+                  listenable: config,
+                  builder: (context, _) {
+                    final projectId = config.activeProjectId;
+                    if (projectId == null) {
+                      return const Center(child: Text('Selecciona un proyecto.'));
+                    }
+                    return RulesEditor(
+                      key: ValueKey(projectId),
+                      projectId: projectId,
+                      gateway: const CoreVaultGateway(),
+                      agentRulesGateway: const CoreVaultGateway(),
+                      loadAgents: () async => [
+                        for (final agent
+                            in await const CoreChatGateway().listAgents())
+                          if (agent.available)
+                            (
+                              id: agent.id,
+                              name: agent.name,
+                              models: agent.models,
+                              freeModelEntry: agent.freeModelEntry,
+                            ),
+                      ],
+                      onOpenChat: (chat) => context.push(
+                        Uri(
+                          path: '/projects/chat',
+                          queryParameters: {
+                            'session': chat.sessionId,
+                            'send': '1',
+                          },
+                        ).toString(),
+                        extra: chat.prompt,
+                      ),
+                      onClose: () {
+                        if (context.canPop()) {
+                          context.pop();
+                        } else {
+                          context.go('/projects/config');
+                        }
+                      },
+                    );
+                  },
+                ),
+              );
+            },
+          ),
+          GoRoute(
+            path: '/projects/vault',
+            redirect: (_, state) => refreshProtectedRoute(state.uri.path),
+            pageBuilder: (context, state) {
+              final config = _WorkspaceScope.of(context).projectConfig;
+              return NoTransitionPage(
+                key: state.pageKey,
+                child: ListenableBuilder(
+                  listenable: config,
+                  builder: (context, _) {
+                    final projectId = config.activeProjectId;
+                    if (projectId == null) {
+                      return const Center(
+                        child: Text('Selecciona un proyecto para configurar el Vault.'),
+                      );
+                    }
+                    return _ProjectVaultRoute(
+                      key: ValueKey(projectId),
+                      projectId: projectId,
+                      repositoryPath: config.activeProject?.localPath,
+                      onClose: () {
+                        if (context.canPop()) {
+                          context.pop();
+                        } else {
+                          context.go('/projects/config');
+                        }
+                      },
+                    );
+                  },
                 ),
               );
             },
@@ -269,6 +392,53 @@ GoRouter createRouter(
                     githubProjectNodeId: githubProject,
                     onProjectAdded: closeSetup,
                     onCancelSetup: closeSetup,
+                    onConfigureVault: () async {
+                      final id = workspace.projectConfig.activeProjectId;
+                      await context.push('/projects/vault');
+                      if (context.mounted && workspace.projectConfig.activeProjectId == id) {
+                        await workspace.projectConfig.load();
+                      }
+                    },
+                    onLinkVaultFolder: (path) async {
+                      final config = workspace.projectConfig;
+                      final id = config.activeProjectId;
+                      if (id == null) return;
+                      try {
+                        await const CoreVaultGateway().linkSameRepository(id, path);
+                        if (context.mounted && config.activeProjectId == id) {
+                          await config.load();
+                        }
+                      } catch (error) {
+                        if (!context.mounted) return;
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text(error.toString())),
+                        );
+                      }
+                    },
+                    onRemoveVault: () async {
+                      final config = workspace.projectConfig;
+                      final id = config.activeProjectId;
+                      if (id == null) return;
+                      const gateway = CoreVaultGateway();
+                      try {
+                        final vault = await gateway.removalPreview(id);
+                        if (!context.mounted || config.activeProjectId != id) return;
+                        if (vault == null || await _confirmVaultRemoval(context, gateway, id, vault)) {
+                          if (context.mounted && config.activeProjectId == id) {
+                            await config.load();
+                          }
+                        }
+                      } catch (error) {
+                        if (!context.mounted) return;
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text(error.toString())),
+                        );
+                      }
+                    },
+                    onProjectAddedForVault: () {
+                      controller.refreshProjects();
+                      context.go('/projects/vault');
+                    },
                     onBack: () {
                       if (context.canPop()) {
                         context.pop();
@@ -284,6 +454,148 @@ GoRouter createRouter(
         ],
       ),
     ],
+  );
+}
+
+class _ProjectVaultRoute extends StatefulWidget {
+  const _ProjectVaultRoute({
+    super.key,
+    required this.projectId,
+    required this.onClose,
+    this.repositoryPath,
+  });
+
+  final String projectId;
+  final VoidCallback onClose;
+  final String? repositoryPath;
+
+  @override
+  State<_ProjectVaultRoute> createState() => _ProjectVaultRouteState();
+}
+
+class _FeedNavigation {
+  const _FeedNavigation(this.prompt, this.baseline);
+
+  final String? prompt;
+  final Map<String, String>? baseline;
+}
+
+Future<List<FeedAgent>> _vaultFeedAgents() async => [
+  for (final agent in await const CoreChatGateway().listAgents())
+    if (agent.available)
+      (
+        id: agent.id,
+        name: agent.name,
+        models: agent.models,
+        freeModelEntry: agent.freeModelEntry,
+        efforts: (model) => {
+          for (final effort in agent.efforts(model)) effort: effortName(effort),
+        },
+      ),
+];
+
+Future<List<FeedSession>> _vaultFeedSessions() async => [
+  for (final session in await const CoreChatGateway().sessions(
+    'Alimentación del Vault',
+  ))
+    (id: session.id, title: session.title),
+];
+
+void _openVaultFeedChat(
+  BuildContext context,
+  String session,
+  String? prompt,
+  Map<String, String>? baseline,
+) => context.push(
+  Uri(
+    path: '/projects/chat',
+    queryParameters: {
+      'session': session,
+      'feed': '1',
+      if (prompt != null) 'send': '1',
+    },
+  ).toString(),
+  extra: _FeedNavigation(prompt, baseline),
+);
+
+Future<bool> _confirmVaultRemoval(
+  BuildContext context,
+  VaultRemovalGateway gateway,
+  String projectId,
+  VaultRemoval vault, {
+  bool replace = false,
+}) async =>
+    await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => RemoveVaultDialog(
+        vault: vault,
+        replace: replace,
+        unlink: () => gateway.unlink(projectId, vault),
+      ),
+    ) ?? false;
+
+class _ProjectVaultRouteState extends State<_ProjectVaultRoute> {
+  static const _gateway = CoreVaultGateway();
+  late final _controller = VaultController(_gateway, widget.projectId);
+  late Future<VaultRemoval?> _linked = _loadVault();
+
+  Future<VaultRemoval?> _loadVault() => _gateway.removalPreview(widget.projectId);
+
+  Future<void> _remove(VaultRemoval vault, bool replace) async {
+    final removed = await _confirmVaultRemoval(
+      context, _gateway, widget.projectId, vault, replace: replace,
+    );
+    if (!mounted || !removed) return;
+    if (replace) {
+      setState(() => _linked = _loadVault());
+    } else {
+      widget.onClose();
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder(
+    future: _linked,
+    builder: (context, linked) {
+      if (linked.connectionState != ConnectionState.done) {
+        return const Center(child: CircularProgressIndicator());
+      }
+      if (linked.hasError) {
+        return Scaffold(
+          appBar: AppBar(title: const Text('Configuración del Vault')),
+          body: Center(child: Text(linked.error.toString())),
+        );
+      }
+      final vault = linked.data;
+      if (vault == null) {
+        return VaultLocationPage(
+          controller: _controller,
+          onClose: widget.onClose,
+          repositoryPath: widget.repositoryPath,
+          scanGateway: const CoreVaultGateway(),
+          templateGateway: const CoreVaultGateway(),
+          onRules: () => setState(() => _linked = _loadVault()),
+        );
+      }
+      return VaultSettingsPage(
+        projectId: widget.projectId,
+        gateway: const CoreVaultGateway(),
+        onClose: widget.onClose,
+        onRemove: (replace) => _remove(vault, replace),
+        onRules: () => context.push('/projects/vault/rules'),
+        loadAgents: _vaultFeedAgents,
+        loadSessions: _vaultFeedSessions,
+        onOpenChat: (session, prompt, baseline) =>
+            _openVaultFeedChat(context, session, prompt, baseline),
+      );
+    },
   );
 }
 

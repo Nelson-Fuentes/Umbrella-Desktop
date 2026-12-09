@@ -20,6 +20,8 @@ class RepositoriesTab extends StatelessWidget {
     this.onSetupSelection,
     this.setupSpecs,
     this.allowKnownSpecs = false,
+    this.onConfigureVault,
+    this.onRemoveVault,
   });
 
   final ProjectConfigController controller;
@@ -29,12 +31,16 @@ class RepositoriesTab extends StatelessWidget {
   final Future<void> Function(RepositoryAddress, String?)? onSetupSelection;
   final RepositoryRef? setupSpecs;
   final bool allowKnownSpecs;
+  final VoidCallback? onConfigureVault;
+  final VoidCallback? onRemoveVault;
 
   @override
   Widget build(BuildContext context) {
     final config = controller.configuration;
     final currentSpecs = controller.activeProject?.fullName;
-    final vault = config?.vaultRepository;
+    final vault = config?.vault;
+    // Proyectos que solo guardan la referencia antigua `vault_repository`.
+    final legacy = vault == null ? config?.vaultRepository : null;
     final canWrite = controller.canWrite;
     if (addingProject) return _setupChoices(context, canWrite);
     return Column(
@@ -65,39 +71,61 @@ class RepositoriesTab extends StatelessWidget {
         RepositoryLinkCard(
           title: 'Base de conocimiento',
           optional: true,
-          repository: vault,
+          vault: vault,
+          repository: vault?.submodule == true
+              ? config?.vaultRepository
+              : legacy,
           actions: [
             IconAction(
-              label: vault == null
-                  ? 'Vincular base de conocimiento'
-                  : 'Cambiar',
-              icon: vault == null ? Icons.link : Icons.swap_horiz,
-              onPressed: canWrite && config != null
-                  ? () =>
-                        _select(context, RepositoryRole.vault, vault?.fullName)
+              label: vault != null
+                  ? 'Abrir configuración del Vault'
+                  : legacy != null
+                  ? 'Cambiar'
+                  : 'Vincular base de conocimiento',
+              icon: vault != null
+                  ? Icons.settings_outlined
+                  : legacy != null
+                  ? Icons.swap_horiz
+                  : Icons.link,
+              onPressed: config != null && (vault != null || canWrite)
+                  ? onConfigureVault ??
+                        (vault != null
+                            ? null
+                            : () => _select(
+                                context,
+                                RepositoryRole.vault,
+                                legacy?.fullName,
+                              ))
                   : null,
             ),
-            IconAction(
-              label: 'Vincular carpeta local de la base de conocimiento',
-              icon: Icons.folder_open_outlined,
-              onPressed: canWrite && config != null
-                  ? () => _local(context, RepositoryRole.vault, vault?.fullName)
-                  : null,
-            ),
-            if (vault != null)
+            if (legacy != null)
+              IconAction(
+                label: 'Vincular carpeta local de la base de conocimiento',
+                icon: Icons.folder_open_outlined,
+                onPressed: canWrite
+                    ? () => _local(
+                        context,
+                        RepositoryRole.vault,
+                        legacy.fullName,
+                      )
+                    : null,
+              ),
+            if (vault != null || legacy != null)
               DestructiveAction(
                 label: 'Quitar',
                 icon: Icons.link_off,
-                onPressed: canWrite
-                    ? () async {
+                onPressed: !canWrite
+                    ? null
+                    : vault != null
+                    ? onRemoveVault
+                    : () async {
                         final activeId = controller.activeProjectId;
-                        if (await _confirm(context, vault.fullName, null) &&
+                        if (await _confirm(context, legacy!.fullName, null) &&
                             context.mounted &&
                             controller.activeProjectId == activeId) {
                           await controller.replace(RepositoryRole.vault, null);
                         }
-                      }
-                    : null,
+                      },
               ),
           ],
         ),

@@ -306,6 +306,14 @@ class CoreProjectConfigRepository implements ProjectConfigRepository {
           vaultRepository: view.vaultRepository == null
               ? null
               : _repository(view.vaultRepository!),
+          vault: switch (view.vault) {
+            final vault? => (
+              location: vault.location,
+              submodule: vault.submodule,
+              repositoryUrl: vault.repositoryUrl,
+            ),
+            null => null,
+          },
           submodules: view.submodules.map(_submodule).toList(),
           workflow: view.workflow.statuses.map(_status).toList(),
           updatedAt: view.updatedAt,

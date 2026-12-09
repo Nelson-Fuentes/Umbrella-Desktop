@@ -13,6 +13,7 @@ class RepositoryLinkCard extends StatelessWidget {
     this.optional = false,
     this.repository,
     this.knownName,
+    this.vault,
     required this.actions,
   });
 
@@ -20,11 +21,16 @@ class RepositoryLinkCard extends StatelessWidget {
   final bool optional;
   final RepositoryRef? repository;
   final String? knownName;
+  final VaultLink? vault;
   final List<Widget> actions;
 
   @override
   Widget build(BuildContext context) {
     final repo = repository;
+    final location = vault?.location == '.'
+        ? '. (raíz del repositorio)'
+        : vault?.location;
+    final vaultRepository = vault?.repositoryUrl ?? repo?.fullName;
     final origin = switch (repo?.origin) {
       RepositoryOrigin.existingRemote => 'existente en GitHub',
       RepositoryOrigin.createdRemote => 'creado en GitHub',
@@ -69,10 +75,17 @@ class RepositoryLinkCard extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            repo?.name ?? knownName ?? 'Sin vincular',
+                            location ?? repo?.name ?? knownName ?? 'Sin vincular',
                             style: BrandTypography.sectionTitle,
                           ),
-                          if (repo != null)
+                          if (vault case final link?)
+                            Text(
+                              link.submodule
+                                  ? ['Submódulo', ?vaultRepository].join(' · ')
+                                  : 'Carpeta en el repositorio de especificaciones',
+                              style: BrandTypography.caption,
+                            )
+                          else if (repo != null)
                             Text(
                               '${repo.owner} · ${repo.isPrivate ? 'Privado' : 'Público'} · $origin',
                               style: BrandTypography.caption,
@@ -87,7 +100,7 @@ class RepositoryLinkCard extends StatelessWidget {
                   runSpacing: 8,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    if (repo != null && title != null)
+                    if ((vault != null || repo != null) && title != null)
                       const ConfigPill('Vinculado'),
                     ...actions,
                   ],

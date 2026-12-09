@@ -8,8 +8,11 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../app/theme/app_theme.dart';
 import '../../../../app/theme/tokens.dart';
 import '../../../../shared/widgets/icon_action.dart';
+import '../../../../shared/session_note_approval.dart';
 import '../../../../app/theme/typography.dart';
 import '../../application/chat_controller.dart';
+import '../../application/changes_controller.dart';
+import 'changes_tab.dart';
 import 'widgets/agent_action.dart';
 import 'widgets/chat_markdown.dart';
 import 'widgets/composer.dart';
@@ -31,15 +34,23 @@ class ChatScreen extends StatefulWidget {
     this.onBack,
     this.onProjects,
     this.initialSession,
+    this.initialDraft,
+    this.sendInitialDraft = false,
+    this.buildSessionActions,
     this.startNewSession = false,
+    this.noteApproval,
   });
 
   final ChatGateway gateway;
+  final SessionNoteApproval? noteApproval;
   final VoidCallback onConfiguration;
   final VoidCallback? onOverview;
   final VoidCallback? onBack;
   final VoidCallback? onProjects;
   final String? initialSession;
+  final String? initialDraft;
+  final bool sendInitialDraft;
+  final Widget Function(String? sessionId, bool running)? buildSessionActions;
   final bool startNewSession;
   final String? displayName;
   final DateTime Function(int seconds)? localDateTime;
@@ -55,14 +66,21 @@ class ChatScreen extends StatefulWidget {
 }
 
 class _ChatScreenState extends State<ChatScreen> {
-  late final _chat = ChatController(widget.gateway);
+  late final _changes = switch (widget.gateway) {
+    final SessionChangesGateway gateway => ChangesController(gateway, widget.noteApproval),
+    _ => null,
+  };
+  late final _chat = ChatController(widget.gateway, onChangesUpdated: (session) => _changes?.changed(session));
   final _draft = TextEditingController();
+  late String? _initialDraft = widget.initialDraft;
+  late bool _autoSend = widget.sendInitialDraft;
   final _focus = FocusNode();
   final _scroll = ScrollController();
   final _files = <String>[];
   final _visibleDiff = GlobalKey();
   final _terminalCommand = ValueNotifier<String?>(null);
   bool _showTerminal = false;
+  bool _sessionChangesVisible = false;
   bool _terminalOpened = false;
   String? _expandedAction;
   bool? _darkOverride;
@@ -164,6 +182,7 @@ class _ChatScreenState extends State<ChatScreen> {
   void dispose() {
     _chat.removeListener(_conversationChanged);
     _chat.dispose();
+    _changes?.dispose();
     _draft.dispose();
     _focus.dispose();
     _scroll.dispose();
@@ -176,6 +195,7 @@ class _ChatScreenState extends State<ChatScreen> {
     setState(() {
       _showEnvironment = true;
       _showTerminal = true;
+      _sessionChangesVisible = false;
       _terminalOpened = true;
     });
     if (command != null) _terminalCommand.value = command;
@@ -193,12 +213,28 @@ class _ChatScreenState extends State<ChatScreen> {
   }
 
   void _conversationChanged() {
+    _changes?.scope(_chat.room?.projectId, _chat.sessionId);
     final count = _chat.exchanges.length;
     final switched = _visibleRoom != _chat.sessionId;
     _visibleRoom = _chat.sessionId;
     final accepted = count > _acceptedPrompts;
-    if (switched || (accepted && _draft.text == _chat.exchanges.last.prompt)) {
+    if (switched && _visibleRoom == widget.initialSession && _initialDraft != null) {
+      _draft.text = _initialDraft!;
+      _initialDraft = null;
+    } else if (switched || (accepted && _draft.text == _chat.exchanges.last.prompt)) {
       _draft.clear();
+    }
+    if (_autoSend &&
+        _visibleRoom == widget.initialSession &&
+        _initialDraft == null &&
+        _chat.canSend) {
+      _autoSend = false;
+      // Una sesión con historial ya recibió el mensaje.
+      if (count == 0) {
+        scheduleMicrotask(() {
+          if (mounted) _sendDraft();
+        });
+      }
     }
     if (switched || accepted) _files.clear();
     if (switched) _expandedAction = null;
@@ -449,6 +485,7 @@ class _ChatScreenState extends State<ChatScreen> {
                         _chat.setUsageVisible(
                           _showEnvironment &&
                               !terminalVisible &&
+                              !_sessionChangesVisible &&
                               environmentVisible &&
                               _chat.room?.projectId != null,
                         );
@@ -474,6 +511,8 @@ class _ChatScreenState extends State<ChatScreen> {
                                 showPanelToggle: environmentVisible,
                               ),
                               _divider(),
+                              if (widget.buildSessionActions case final actions?)
+                                actions(_visibleRoom, _chat.running),
                               Expanded(child: _conversation()),
                               _composer(),
                             ],
@@ -490,7 +529,7 @@ class _ChatScreenState extends State<ChatScreen> {
                                       .clamp(0.0, constraints.maxWidth / 2)
                                       .toDouble()
                                 : panelWidth,
-                            child: widget.buildTerminal == null
+                            child: widget.buildTerminal == null && _changes == null
                                 ? _environment()
                                 : _rightPanel(),
                           ),
@@ -853,6 +892,26 @@ class _ChatScreenState extends State<ChatScreen> {
               selected: _expandedAction != null,
               onPressed: _showChanges,
             ),
+          if ((_changes, _chat.sessionId) case (final controller?, final session?) when !showPanelToggle)
+            _iconButton(
+              tooltip: 'Cambios de la sesión',
+              glyph: _ChatGlyph.changes,
+              onPressed: () => unawaited(showDialog<void>(
+                context: context,
+                builder: (_) => Dialog(
+                  child: SizedBox(
+                    width: ChatLayout.environmentWidth,
+                    height: 500,
+                    child: ChangesTab(
+                      controller: controller,
+                      colors: _colors,
+                      session: session,
+                      repository: _chat.room?.repositoryPath,
+                    ),
+                  ),
+                ),
+              )),
+            ),
           if (showPanelToggle)
             _iconButton(
               tooltip: 'Mostrar u ocultar panel derecho',
@@ -955,25 +1014,47 @@ class _ChatScreenState extends State<ChatScreen> {
           _iconButton(
             tooltip: 'Uso de modelos',
             glyph: _ChatGlyph.usage,
-            selected: !_showTerminal,
-            onPressed: () => setState(() => _showTerminal = false),
+            selected: !_showTerminal && !_sessionChangesVisible,
+            onPressed: () => setState(() {
+              _showTerminal = false;
+              _sessionChangesVisible = false;
+            }),
           ),
-          _iconButton(
+          if (widget.buildTerminal != null) _iconButton(
             tooltip: 'Terminal',
             glyph: _ChatGlyph.terminal,
             selected: _showTerminal,
             onPressed: _openTerminal,
           ),
+          if (_changes != null)
+            IconAction(
+              label: 'Cambios', icon: Icons.difference_outlined, compact: true,
+              selected: _sessionChangesVisible,
+              onPressed: () {
+                setState(() {
+                  _sessionChangesVisible = true;
+                  _showTerminal = false;
+                });
+                unawaited(_changes.refresh());
+              },
+            ),
         ],
       ),
       Expanded(
         child: IndexedStack(
-          index: _showTerminal ? 1 : 0,
+          index: _sessionChangesVisible ? 2 : _showTerminal ? 1 : 0,
           sizing: StackFit.expand,
           children: [
             _environment(),
             if (_terminalOpened)
               widget.buildTerminal!(_terminalCommand, _attachTerminalOutput)
+            else
+              const SizedBox.shrink(),
+            if ((_changes, _chat.sessionId) case (final controller?, final session?))
+              ChangesTab(
+                key: ValueKey(session), controller: controller, colors: _colors, session: session,
+                repository: _chat.room?.repositoryPath,
+              )
             else
               const SizedBox.shrink(),
           ],
@@ -1593,7 +1674,7 @@ class _ChatScreenState extends State<ChatScreen> {
           Padding(
             padding: ChatLayout.captionPadding,
             child: Text(
-              'Permisos según la configuración de cada agente',
+              'Los agentes actúan con todos los permisos, sin pedir aprobación',
               style: ChatTypography.caption.copyWith(color: _colors.muted),
             ),
           ),

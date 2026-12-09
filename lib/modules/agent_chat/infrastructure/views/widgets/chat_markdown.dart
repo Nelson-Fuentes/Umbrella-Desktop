@@ -25,9 +25,13 @@ class ChatMarkdown extends StatelessWidget {
     required this.colors,
     this.onTerminal,
     this.diagramExecutor,
+    this.preview = false,
+    this.imageBuilder,
   });
 
   final ChatDiagramExecutor? diagramExecutor;
+  final bool preview;
+  final MarkdownImageBuilder? imageBuilder;
   final String text;
   final ChatColors colors;
   final ValueChanged<String>? onTerminal;
@@ -84,7 +88,7 @@ class ChatMarkdown extends StatelessWidget {
         extensionSet: md.ExtensionSet.gitHubFlavored,
         blockSyntaxes: const [ChatDisplayMathSyntax(), _TrackedCodeFence()],
         inlineSyntaxes: [ChatInlineMathSyntax()],
-        imageBuilder: (_, _, alt) => Text(
+        imageBuilder: imageBuilder ?? (_, _, alt) => Text(
           alt?.isNotEmpty == true ? 'Imagen: $alt' : 'Imagen omitida',
           style: ChatTypography.caption.copyWith(color: colors.muted),
         ),
@@ -127,7 +131,7 @@ class ChatMarkdown extends StatelessWidget {
           tableBody: ChatTypography.caption.copyWith(color: colors.ink),
         ),
         builders: {
-          'pre': _CodeBlockBuilder(colors, onTerminal, diagramExecutor),
+          'pre': _CodeBlockBuilder(colors, onTerminal, diagramExecutor, preview),
           'chat-inline-math': ChatMathBuilder(body, display: false),
           'chat-display-math': ChatMathBuilder(body, display: true),
         },
@@ -167,9 +171,10 @@ class _TrackedCodeFence extends md.FencedCodeBlockSyntax {
 }
 
 class _CodeBlockBuilder extends MarkdownElementBuilder {
-  _CodeBlockBuilder(this.colors, this.onTerminal, this.diagramExecutor);
+  _CodeBlockBuilder(this.colors, this.onTerminal, this.diagramExecutor, this.preview);
 
   final ChatDiagramExecutor? diagramExecutor;
+  final bool preview;
 
   final ChatColors colors;
   final ValueChanged<String>? onTerminal;
@@ -219,7 +224,9 @@ class _CodeBlockBuilder extends MarkdownElementBuilder {
         ? child.attributes['class']?.replaceFirst('language-', '').toLowerCase()
         : null;
     final code = element.textContent.replaceFirst(RegExp(r'\n$'), '');
-    if (language == 'mermaid') return ChatDiagram(source: code, colors: colors);
+    if (language == 'mermaid') {
+      return ChatDiagram(source: code, colors: colors, preview: preview);
+    }
     if (language == 'svg') return ChatSvg(source: code, colors: colors);
     if (const {'latex', 'tex', 'math'}.contains(language)) {
       return ChatMath(
@@ -235,7 +242,7 @@ class _CodeBlockBuilder extends MarkdownElementBuilder {
       'plantuml' || 'puml' || 'uml' => ChatDiagramTool.plantuml,
       _ => null,
     };
-    if (tool != null &&
+    if (!preview && tool != null &&
         language != null &&
         element.attributes['closed'] == 'true') {
       return ChatExternalDiagram(

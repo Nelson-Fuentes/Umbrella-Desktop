@@ -30,11 +30,13 @@ class ChatDiagram extends StatefulWidget {
     this.label = 'Mermaid',
     this.code,
     this.fallback,
+    this.preview = false,
   });
 
   final String label;
   final String? code;
   final Widget? fallback;
+  final bool preview;
 
   final String source;
   final ChatColors colors;
@@ -47,6 +49,13 @@ class _ChatDiagramState extends State<ChatDiagram> {
   mermaid.RenderScene? _scene;
   mermaid.FlowGraph? _repositoryGraph;
   bool _showCode = false;
+  String? _failure;
+
+  static const _previewTypes = {
+    mermaid.DiagramType.flowchart,
+    mermaid.DiagramType.sequence,
+    mermaid.DiagramType.stateDiagram,
+  };
 
   static const _supported = {
     mermaid.DiagramType.flowchart,
@@ -71,7 +80,7 @@ class _ChatDiagramState extends State<ChatDiagram> {
   void didUpdateWidget(covariant ChatDiagram oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.source != widget.source ||
-        oldWidget.colors != widget.colors) {
+        oldWidget.colors != widget.colors || oldWidget.preview != widget.preview) {
       _parse();
     }
   }
@@ -79,10 +88,17 @@ class _ChatDiagramState extends State<ChatDiagram> {
   void _parse() {
     _scene = null;
     _repositoryGraph = null;
+    _failure = 'La sintaxis Mermaid no se pudo interpretar.';
     final source = widget.source;
-    if (source.length > 8000 || '\n'.allMatches(source).length > 120) return;
+    if (source.length > 8000 || '\n'.allMatches(source).length > 120) {
+      _failure = 'El diagrama supera el tamaño admitido.';
+      return;
+    }
     final type = mermaid.detectDiagramType(source);
-    if (!_supported.contains(type)) return;
+    if (!(widget.preview ? _previewTypes : _supported).contains(type)) {
+      _failure = 'Tipo de diagrama no admitido.';
+      return;
+    }
     try {
       if (type == mermaid.DiagramType.flowchart) {
         final graph = mermaid.parseFlowchart(source);
@@ -173,7 +189,7 @@ class _ChatDiagramState extends State<ChatDiagram> {
             else ...[
               if (!canDraw)
                 Text(
-                  'No se pudo dibujar este diagrama Mermaid.',
+                  widget.preview ? _failure! : 'No se pudo dibujar este diagrama Mermaid.',
                   style: ChatTypography.caption.copyWith(color: colors.muted),
                 ),
               ChatCode(

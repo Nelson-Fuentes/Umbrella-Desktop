@@ -262,6 +262,29 @@ void main() {
       expect(gateway.sentAttachments[2], ['/tmp/imagen.png']);
     },
   );
+
+  testWidgets('La ayuda con las reglas envía el mensaje una sola vez', (
+    tester,
+  ) async {
+    final gateway = _ManagedFakeGateway(available: true);
+    addTearDown(() => unawaited(gateway.events.close()));
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ChatScreen(
+          gateway: gateway,
+          onConfiguration: () {},
+          initialSession: 'room',
+          initialDraft: 'Ayúdame con las reglas',
+          sendInitialDraft: true,
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+
+    expect(gateway.prompts, ['Ayúdame con las reglas']);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
 }
 
 class _FakeGateway implements ChatGateway {

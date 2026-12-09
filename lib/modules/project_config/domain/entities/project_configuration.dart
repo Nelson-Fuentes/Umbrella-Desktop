@@ -79,11 +79,14 @@ extension SubmoduleRepository on RecognizedSubmodule {
 
 typedef WorkflowStatus = ({String name, int order, String? colorHex});
 
+typedef VaultLink = ({String location, bool submodule, String? repositoryUrl});
+
 class ProjectConfiguration {
   const ProjectConfiguration({
     required this.schemaVersion,
     required this.specsRepository,
     this.vaultRepository,
+    this.vault,
     this.submodules = const [],
     this.workflow = const [],
     this.updatedAt,
@@ -92,6 +95,7 @@ class ProjectConfiguration {
   final int schemaVersion;
   final RepositoryRef specsRepository;
   final RepositoryRef? vaultRepository;
+  final VaultLink? vault;
   final List<RecognizedSubmodule> submodules;
   final List<WorkflowStatus> workflow;
   final String? updatedAt;
@@ -104,6 +108,7 @@ class ProjectConfiguration {
     schemaVersion: schemaVersion,
     specsRepository: specsRepository,
     vaultRepository: vaultRepository,
+    vault: vault,
     submodules: submodules ?? this.submodules,
     workflow: workflow ?? this.workflow,
     updatedAt: updatedAt,

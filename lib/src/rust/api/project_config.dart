@@ -7,7 +7,7 @@ import '../frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 // These functions are ignored because they are not marked as `pub`: `project_error`, `repository_ref`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`
 
 Future<List<String>> listDestinationOwners() =>
     RustLib.instance.api.crateApiProjectConfigListDestinationOwners();
@@ -261,6 +261,7 @@ class ConfigurationView {
   final int schemaVersion;
   final RepositoryRefView specsRepository;
   final RepositoryRefView? vaultRepository;
+  final VaultView? vault;
   final List<RecognizedSubmoduleView> submodules;
   final WorkflowView workflow;
   final String updatedAt;
@@ -269,6 +270,7 @@ class ConfigurationView {
     required this.schemaVersion,
     required this.specsRepository,
     this.vaultRepository,
+    this.vault,
     required this.submodules,
     required this.workflow,
     required this.updatedAt,
@@ -279,6 +281,7 @@ class ConfigurationView {
       schemaVersion.hashCode ^
       specsRepository.hashCode ^
       vaultRepository.hashCode ^
+      vault.hashCode ^
       submodules.hashCode ^
       workflow.hashCode ^
       updatedAt.hashCode;
@@ -291,6 +294,7 @@ class ConfigurationView {
           schemaVersion == other.schemaVersion &&
           specsRepository == other.specsRepository &&
           vaultRepository == other.vaultRepository &&
+          vault == other.vault &&
           submodules == other.submodules &&
           workflow == other.workflow &&
           updatedAt == other.updatedAt;
@@ -572,6 +576,31 @@ class RescanSubmodulesView {
 }
 
 enum SchemaCompatibility { unconfigured, upToDate, needsUpgrade, toolOutdated }
+
+class VaultView {
+  final String location;
+  final bool submodule;
+  final String? repositoryUrl;
+
+  const VaultView({
+    required this.location,
+    required this.submodule,
+    this.repositoryUrl,
+  });
+
+  @override
+  int get hashCode =>
+      location.hashCode ^ submodule.hashCode ^ repositoryUrl.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is VaultView &&
+          runtimeType == other.runtimeType &&
+          location == other.location &&
+          submodule == other.submodule &&
+          repositoryUrl == other.repositoryUrl;
+}
 
 class WorkflowStatusInput {
   final String name;

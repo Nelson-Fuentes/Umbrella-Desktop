@@ -11,6 +11,7 @@ import 'tabs/workflow_tab.dart';
 import '../../domain/entities/project_configuration.dart';
 import '../../application/usecases/save_workflow.dart';
 import 'widgets/project_config_card.dart';
+import 'widgets/repository_link_card.dart';
 import 'widgets/clone_destination.dart';
 import 'widgets/schema_version_banner.dart';
 
@@ -24,6 +25,10 @@ class ProjectConfigScreen extends StatelessWidget {
     required this.onProjectAdded,
     required this.onCancelSetup,
     this.onBack,
+    this.onConfigureVault,
+    this.onRemoveVault,
+    this.onLinkVaultFolder,
+    this.onProjectAddedForVault,
   });
 
   final ProjectConfigController controller;
@@ -33,6 +38,10 @@ class ProjectConfigScreen extends StatelessWidget {
   final VoidCallback onProjectAdded;
   final VoidCallback onCancelSetup;
   final VoidCallback? onBack;
+  final VoidCallback? onConfigureVault;
+  final VoidCallback? onRemoveVault;
+  final Future<void> Function(String)? onLinkVaultFolder;
+  final VoidCallback? onProjectAddedForVault;
 
   @override
   Widget build(BuildContext context) => DefaultTabController(
@@ -76,6 +85,7 @@ class ProjectConfigScreen extends StatelessWidget {
                               owner: owner,
                               githubProjectNodeId: githubProjectNodeId,
                               onFinish: onProjectAdded,
+                              onFinishForVault: onProjectAddedForVault,
                               onCancel: onCancelSetup,
                             ),
                           ),
@@ -87,12 +97,15 @@ class ProjectConfigScreen extends StatelessWidget {
                         return _UnconfiguredProject(
                           controller: controller,
                           owner: owner,
+                          onConfigureVault: onConfigureVault,
                         );
                       }
                       final enabled = controller.canWrite;
                       final repositories = RepositoriesTab(
                         controller: controller,
                         owner: owner,
+                        onConfigureVault: onConfigureVault,
+                        onRemoveVault: onRemoveVault,
                       );
                       return Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -206,8 +219,12 @@ class ProjectConfigScreen extends StatelessWidget {
                                     child: SubmodulesTab(
                                       submodules: config.submodules,
                                       specs: config.specsRepository,
-                                      vault: config.vaultRepository,
-                                      onUseAsVault: enabled
+                                      vault: config.vault == null ? config.vaultRepository : null,
+                                      vaultLink: config.vault,
+                                      onLinkVaultFolder: enabled && config.vault == null
+                                          ? onLinkVaultFolder
+                                          : null,
+                                      onUseAsVault: enabled && config.vault == null && onLinkVaultFolder == null
                                           ? controller.useSubmoduleAsVault
                                           : null,
                                       onRescan: enabled
@@ -303,10 +320,15 @@ class _TabContent extends StatelessWidget {
 }
 
 class _UnconfiguredProject extends StatelessWidget {
-  const _UnconfiguredProject({required this.controller, required this.owner});
+  const _UnconfiguredProject({
+    required this.controller,
+    required this.owner,
+    this.onConfigureVault,
+  });
 
   final ProjectConfigController controller;
   final String owner;
+  final VoidCallback? onConfigureVault;
 
   @override
   Widget build(BuildContext context) {
@@ -365,6 +387,12 @@ class _UnconfiguredProject extends StatelessWidget {
                                       project.name,
                                     ),
                               onFinish: () => Navigator.pop(dialogContext),
+                              onFinishForVault: onConfigureVault == null
+                                  ? null
+                                  : () {
+                                      Navigator.pop(dialogContext);
+                                      onConfigureVault!();
+                                    },
                               onCancel: () => Navigator.pop(dialogContext),
                             ),
                           ),
@@ -388,6 +416,7 @@ class _ProjectSetup extends StatefulWidget {
     this.existingSpecs,
     this.githubProjectNodeId,
     required this.onFinish,
+    this.onFinishForVault,
     required this.onCancel,
   });
 
@@ -396,6 +425,7 @@ class _ProjectSetup extends StatefulWidget {
   final RepositoryAddress? existingSpecs;
   final String? githubProjectNodeId;
   final VoidCallback onFinish;
+  final VoidCallback? onFinishForVault;
   final VoidCallback onCancel;
 
   @override
@@ -406,6 +436,7 @@ class _ProjectSetupState extends State<_ProjectSetup> {
   int _step = 0;
   bool _editing = false;
   bool _submodulesReady = false;
+  bool _configureVaultAfterSetup = false;
   ProjectConfiguration? _draft;
   String? _localPath;
   String? _selectionError;
@@ -426,6 +457,7 @@ class _ProjectSetupState extends State<_ProjectSetup> {
             ? repository
             : preview.specsRepository,
         vaultRepository: preview.vaultRepository,
+        vault: preview.vault,
         submodules: preview.submodules,
         workflow: preview.workflow,
       );
@@ -593,6 +625,27 @@ class _ProjectSetupState extends State<_ProjectSetup> {
                   onCancel: widget.onCancel,
                   onBack: () => setState(() => _step = 0),
                 ),
+                2 when _draft?.vault != null => RepositoryLinkCard(
+                  title: 'Base de conocimiento',
+                  vault: _draft!.vault,
+                  repository: _draft!.vault!.submodule ? _draft!.vaultRepository : null,
+                  actions: const [],
+                ),
+                2 when widget.onFinishForVault != null => ProjectConfigCard(
+                  child: ListTile(
+                    leading: const Icon(Icons.account_tree_outlined),
+                    title: const Text('Configurar la base de conocimiento'),
+                    subtitle: const Text('Elige dónde vive el Vault después de guardar el proyecto.'),
+                    trailing: IconAction(
+                      label: 'Configurar al guardar',
+                      icon: Icons.arrow_forward,
+                      onPressed: controller.busy ? null : () {
+                        _configureVaultAfterSetup = true;
+                        _reviewSubmodules();
+                      },
+                    ),
+                  ),
+                ),
                 0 || 2 => RepositoriesTab(
                   controller: controller,
                   owner: widget.owner,
@@ -607,7 +660,8 @@ class _ProjectSetupState extends State<_ProjectSetup> {
                 3 when _submodulesReady => SubmodulesTab(
                   submodules: _draft!.submodules,
                   specs: _draft!.specsRepository,
-                  vault: _draft!.vaultRepository,
+                  vault: _draft!.vault == null ? _draft!.vaultRepository : null,
+                  vaultLink: _draft!.vault,
                   onRescan: controller.busy ? null : _reviewSubmodules,
                 ),
                 3 => Column(
@@ -669,7 +723,7 @@ class _ProjectSetupState extends State<_ProjectSetup> {
                   onPressed: controller.busy ? null : widget.onCancel,
                 ),
                 if (step == 2)
-                  if (_draft?.vaultRepository != null)
+                  if (_draft?.vault == null && _draft?.vaultRepository != null)
                     IconAction(
                       label: 'Omitir por ahora',
                       icon: Icons.skip_next,
@@ -682,14 +736,17 @@ class _ProjectSetupState extends State<_ProjectSetup> {
                     ),
                 if (step == 2)
                   IconAction(
-                    label: _draft?.vaultRepository == null
+                    label: _draft?.vault == null && _draft?.vaultRepository == null
                         ? 'Omitir por ahora'
                         : 'Conservar base de conocimiento',
-                    icon: _draft?.vaultRepository == null
+                    icon: _draft?.vault == null && _draft?.vaultRepository == null
                         ? Icons.skip_next
                         : Icons.check,
                     filled: true,
-                    onPressed: controller.busy ? null : _reviewSubmodules,
+                    onPressed: controller.busy ? null : () {
+                      _configureVaultAfterSetup = false;
+                      _reviewSubmodules();
+                    },
                   ),
                 if (step == 3)
                   IconAction(
@@ -744,7 +801,12 @@ class _ProjectSetupState extends State<_ProjectSetup> {
                                 ),
                               );
                             }
-                            if (mounted) widget.onFinish();
+                            if (!mounted) return;
+                            if (_configureVaultAfterSetup && widget.onFinishForVault != null) {
+                              widget.onFinishForVault!();
+                            } else {
+                              widget.onFinish();
+                            }
                           }
                         : null,
                   ),
