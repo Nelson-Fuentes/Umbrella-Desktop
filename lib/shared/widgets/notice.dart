@@ -22,14 +22,16 @@ class Notice extends StatelessWidget {
   final StatusTone tone;
   final List<Widget> actions;
 
-  static void show(
+  static ScaffoldFeatureController<SnackBar, SnackBarClosedReason> show(
     BuildContext context, {
     required String title,
     StatusTone tone = StatusTone.error,
     List<Widget> actions = const [],
+    VoidCallback? onVisible,
   }) {
-    ScaffoldMessenger.of(context).showSnackBar(
+    return ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
+        onVisible: onVisible,
         backgroundColor: Colors.transparent,
         elevation: 0,
         content: Center(

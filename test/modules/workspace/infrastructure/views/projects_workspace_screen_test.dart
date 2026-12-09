@@ -11,6 +11,7 @@ import 'package:umbrella_desktop/modules/workspace/domain/repositories/project_r
 import 'package:umbrella_desktop/modules/workspace/infrastructure/views/create_project_dialog.dart';
 import 'package:umbrella_desktop/modules/workspace/infrastructure/views/projects_workspace_screen.dart';
 import 'package:umbrella_desktop/modules/workspace/infrastructure/views/widgets/project_card.dart';
+import 'package:umbrella_desktop/shared/widgets/icon_action.dart';
 import 'package:umbrella_desktop/shared/widgets/project_list_card.dart';
 import 'package:umbrella_desktop/shared/widgets/sidebar_navigation.dart';
 import 'package:umbrella_desktop/shared/widgets/workspace_shell.dart';
@@ -31,8 +32,8 @@ void main() {
               title: title,
               detail: 'umbrella',
               actions: [
-                ProjectListCardAction(
-                  tooltip: 'Configurar',
+                IconAction(
+                  label: 'Configurar',
                   icon: Icons.settings_outlined,
                   onPressed: () {},
                   filled: true,

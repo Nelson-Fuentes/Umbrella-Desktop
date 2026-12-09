@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:umbrella_desktop/modules/authentication/application/ports/url_launcher_port.dart';
@@ -22,7 +23,45 @@ class RecordingLauncher implements UrlLauncherPort {
   }
 }
 
+class _OfflineRepository extends FakeAuthRepository {
+  @override
+  Future<LoginOutcome> pollLogin(String attemptId) async {
+    pollCount++;
+    throw const SocketException('offline');
+  }
+}
+
 void main() {
+  testWidgets('acota reintentos de red y cancela el intento al disponer', (
+    tester,
+  ) async {
+    final repository = _OfflineRepository();
+    final login = LoginController(
+      repository,
+      RecordingLauncher(),
+      (_) => fail('Unexpected login'),
+    );
+    addTearDown(repository.events.close);
+    await login.start('github');
+    await tester.pump();
+
+    await tester.pump(const Duration(seconds: 1));
+    expect(repository.pollCount, 1);
+    await tester.pump(const Duration(seconds: 2));
+    expect(repository.pollCount, 1);
+    await tester.pump(const Duration(seconds: 1));
+    expect(repository.pollCount, 2);
+    await tester.pump(const Duration(seconds: 4));
+    expect(repository.pollCount, 2);
+    await tester.pump(const Duration(seconds: 1));
+    expect(repository.pollCount, 3);
+
+    login.dispose();
+    await tester.pump(const Duration(seconds: 30));
+    expect(repository.cancelCount, 1);
+    expect(repository.pollCount, 3);
+  });
+
   testWidgets('opens the device URI, reports a failure and resets on retry', (
     tester,
   ) async {
@@ -157,6 +196,7 @@ void main() {
     expect(login.challenge, isNotNull);
     expect(login.failure, isNull);
     expect(repository.cancelCount, 0);
+    await tester.pump(const Duration(seconds: 2));
     await tester.pump(const Duration(seconds: 1));
     expect(repository.pollCount, 2);
     expect(authenticated, same(session));

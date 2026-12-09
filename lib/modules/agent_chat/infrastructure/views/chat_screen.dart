@@ -23,7 +23,7 @@ import '../../application/chat_controller.dart';
 import '../../application/changes_controller.dart';
 import 'changes_tab.dart';
 import 'widgets/agent_action.dart';
-import 'widgets/chat_markdown.dart';
+import '../../../../shared/widgets/markdown/chat_markdown.dart';
 import 'widgets/chat_search_dialog.dart';
 import 'widgets/composer.dart';
 import 'widgets/model_selector.dart';
@@ -93,14 +93,13 @@ class ChatScreen extends StatefulWidget {
 
 class ChatScreenState extends State<ChatScreen> {
   late final SystemNotifier _notifier =
-      widget.notifier ??
-      LocalSystemNotifier(
-        onSelected: (sessionId) {
-          if (mounted && sessionId != null) {
-            sidebarHistory.onOpen(sessionId);
-          }
-        },
-      );
+      widget.notifier ?? LocalSystemNotifier();
+  void _notificationSelected(String? sessionId) {
+    if (mounted && sessionId != null) {
+      sidebarHistory.onOpen(sessionId);
+    }
+  }
+
   late final _changes = switch (widget.gateway) {
     final SessionChangesGateway gateway => ChangesController(
       gateway,
@@ -137,6 +136,9 @@ class ChatScreenState extends State<ChatScreen> {
 
   Listenable get sidebarChanges => _chat;
 
+  final _pendingBackgroundNotices = <String, Object>{};
+  Object? _visibleBackgroundNotice;
+
   void _notifyBackgroundResponse(String sessionId) {
     if (!mounted) return;
     final title = _chat.sessions
@@ -146,19 +148,40 @@ class ChatScreenState extends State<ChatScreen> {
     final message = title == null
         ? 'Una conversación respondió'
         : 'Respondió: $title';
-    Notice.show(
+    final messenger = ScaffoldMessenger.of(context);
+    final pending = _pendingBackgroundNotices[sessionId];
+    if (pending != null) {
+      if (!identical(pending, _visibleBackgroundNotice)) return;
+      messenger.hideCurrentSnackBar();
+      _visibleBackgroundNotice = null;
+    }
+    final notice = Object();
+    _pendingBackgroundNotices[sessionId] = notice;
+    final snackbar = Notice.show(
       context,
+      onVisible: () => _visibleBackgroundNotice = notice,
       title: message,
       tone: StatusTone.success,
       actions: [
-        OutlinedButton(
+        IconAction(
+          label: 'Abrir',
+          icon: Icons.open_in_new,
           onPressed: () {
-            ScaffoldMessenger.of(context).hideCurrentSnackBar();
-            sidebarHistory.onOpen(sessionId);
+            messenger.hideCurrentSnackBar();
+            if (mounted) sidebarHistory.onOpen(sessionId);
           },
-          child: const Text('Abrir'),
         ),
       ],
+    );
+    unawaited(
+      snackbar.closed.then((_) {
+        if (identical(_pendingBackgroundNotices[sessionId], notice)) {
+          _pendingBackgroundNotices.remove(sessionId);
+        }
+        if (identical(_visibleBackgroundNotice, notice)) {
+          _visibleBackgroundNotice = null;
+        }
+      }),
     );
     if (WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) {
       unawaited(
@@ -276,6 +299,7 @@ class ChatScreenState extends State<ChatScreen> {
   @override
   void initState() {
     super.initState();
+    _notifier.setOnSelected(_notificationSelected);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) widget.onSidebarConnection?.call(this, true);
     });
@@ -297,6 +321,7 @@ class ChatScreenState extends State<ChatScreen> {
       );
     }
     _chat.removeListener(_conversationChanged);
+    _notifier.clearOnSelected(_notificationSelected);
     _chat.dispose();
     _changes?.dispose();
     _draft.dispose();
@@ -757,12 +782,13 @@ class ChatScreenState extends State<ChatScreen> {
           icon: Icons.settings_outlined,
         ),
       if (showNavigation) ...[
-        OutlinedButton.icon(
+        IconAction(
+          compact: true,
+          label: 'Nueva sesión',
+          icon: Icons.add,
           onPressed: _chat.loading || (!_managed && _chat.running)
               ? null
               : _newSession,
-          label: const Text('Nueva sesión'),
-          icon: const Icon(Icons.add, size: 16),
         ),
         _themeButton(),
       ],
@@ -1004,9 +1030,10 @@ class ChatScreenState extends State<ChatScreen> {
         message: 'No se reintenta ni se cambia de agente automáticamente.',
         actions: [
           if (_managed)
-            OutlinedButton(
+            IconAction(
+              label: 'Elegir otro agente',
+              icon: Icons.swap_horiz,
               onPressed: _showSelector,
-              child: const Text('Elegir otro agente'),
             ),
           if (_chat.canSend && _draft.text.trim().isNotEmpty)
             FilledButton(

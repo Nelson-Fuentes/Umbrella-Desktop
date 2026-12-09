@@ -1,3 +1,5 @@
+import '../../../../../shared/errors/user_message.dart';
+
 import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -84,7 +86,7 @@ class _LocalRepositoryDialogState extends State<LocalRepositoryDialog> {
         setState(() => _result = repository);
       }
     } catch (error) {
-      if (mounted) setState(() => _error = error.toString());
+      if (mounted) setState(() => _error = userMessage(error));
     } finally {
       if (mounted) setState(() => _busy = false);
     }

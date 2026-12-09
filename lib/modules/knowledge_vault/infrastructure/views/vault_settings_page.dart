@@ -1,3 +1,5 @@
+import '../../../../shared/errors/user_message.dart';
+
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
@@ -12,7 +14,7 @@ import '../../../../shared/widgets/state_card.dart';
 import '../../../../shared/widgets/status_chip.dart';
 import '../../../../shared/widgets/surface_card.dart';
 import '../../../../shared/widgets/surface_row.dart';
-import '../../../agent_chat/agent_chat.dart';
+import '../../../../shared/widgets/markdown/markdown_preview.dart';
 import '../../application/vault_feed_gateway.dart';
 import '../../application/vault_rules_gateway.dart';
 import 'commit_dialog.dart';
@@ -130,7 +132,7 @@ class _VaultSettingsPageState extends State<VaultSettingsPage> {
         if (note == null) _showReader = false;
       });
     } catch (error) {
-      if (mounted) setState(() => _error = error.toString());
+      if (mounted) setState(() => _error = userMessage(error));
     } finally {
       if (mounted && _loading) setState(() => _loading = false);
     }
@@ -217,7 +219,7 @@ class _VaultSettingsPageState extends State<VaultSettingsPage> {
         widget.onOpenChat?.call(chat.sessionId, chat.prompt, baseline);
       }
     } catch (error) {
-      if (mounted) _notice(error.toString());
+      if (mounted) _notice(userMessage(error));
     }
   }
 
@@ -254,7 +256,7 @@ class _VaultSettingsPageState extends State<VaultSettingsPage> {
         widget.onOpenChat?.call(session, null, null);
       }
     } catch (error) {
-      if (mounted) _notice(error.toString());
+      if (mounted) _notice(userMessage(error));
     }
   }
 
@@ -337,7 +339,7 @@ class _VaultSettingsPageState extends State<VaultSettingsPage> {
       if (!mounted) return;
       _notice('$label$skipped', canUndo: approving && result.count > 0);
     } catch (error) {
-      if (mounted) _notice(error.toString());
+      if (mounted) _notice(userMessage(error));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -959,7 +961,7 @@ class VaultFeedChatActions extends StatelessWidget {
       if (context.mounted) {
         ScaffoldMessenger.of(
           context,
-        ).showSnackBar(SnackBar(content: Text(error.toString())));
+        ).showSnackBar(SnackBar(content: Text(userMessage(error))));
       }
     }
   }

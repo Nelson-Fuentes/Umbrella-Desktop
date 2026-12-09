@@ -1,3 +1,5 @@
+import '../../../shared/errors/user_message.dart';
+
 import 'package:flutter/foundation.dart';
 
 import '../domain/vault_location.dart';
@@ -33,7 +35,7 @@ class VaultController extends ChangeNotifier {
       await operation();
       return true;
     } catch (failure) {
-      error = failure.toString();
+      error = userMessage(failure);
       return false;
     } finally {
       busy = false;

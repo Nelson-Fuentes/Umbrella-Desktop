@@ -9,7 +9,7 @@ import '../../../../shared/widgets/notice.dart';
 import '../../../../shared/widgets/state_card.dart';
 import '../../../../shared/widgets/status_chip.dart';
 import '../../application/changes_controller.dart';
-import 'markdown_preview.dart';
+import '../../../../shared/widgets/markdown/markdown_preview.dart';
 
 enum DiffMode { inline, split, preview, source }
 
@@ -315,9 +315,10 @@ class _DiffViewerState extends State<DiffViewer> {
                       child: StateCard.error(
                         title: 'No se pudo cargar el archivo',
                         actions: [
-                          OutlinedButton(
+                          IconAction(
+                            label: 'Reintentar la carga',
+                            icon: Icons.refresh,
                             onPressed: () => _load(_mode, _chunk),
-                            child: const Text('Reintentar la carga'),
                           ),
                         ],
                       ),

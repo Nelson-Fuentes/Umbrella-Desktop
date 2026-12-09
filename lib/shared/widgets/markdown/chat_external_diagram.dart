@@ -5,8 +5,8 @@ import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../../app/theme/tokens.dart';
-import '../../../../../app/theme/typography.dart';
+import '../../../app/theme/tokens.dart';
+import '../../../app/theme/typography.dart';
 import 'chat_diagram.dart';
 import 'chat_svg.dart';
 

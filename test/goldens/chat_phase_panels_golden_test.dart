@@ -7,7 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:umbrella_desktop/modules/agent_chat/infrastructure/views/widgets/agent_action.dart';
-import 'package:umbrella_desktop/modules/agent_chat/infrastructure/views/widgets/chat_diagram.dart';
+import 'package:umbrella_desktop/shared/widgets/markdown/chat_diagram.dart';
 import 'package:umbrella_desktop/app/theme/app_theme.dart';
 import 'package:umbrella_desktop/modules/authentication/infrastructure/views/widgets/user_menu.dart';
 import 'package:umbrella_desktop/modules/agent_chat/application/chat_controller.dart';

@@ -1,3 +1,5 @@
+import '../../../../shared/errors/user_message.dart';
+
 import 'package:flutter_rust_bridge/flutter_rust_bridge.dart'
     show AnyhowException;
 
@@ -278,7 +280,7 @@ class CoreProjectConfigRepository implements ProjectConfigRepository {
     try {
       return await action();
     } on AnyhowException catch (error) {
-      throw ProjectConfigFailure(error.message);
+      throw ProjectConfigFailure(userMessage(error));
     }
   }
 

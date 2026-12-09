@@ -1,3 +1,5 @@
+import '../../../../shared/errors/user_message.dart';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../app/theme/tokens.dart';
@@ -67,7 +69,7 @@ class _CommitDialogState extends State<CommitDialog> {
       );
       if (mounted) Navigator.of(context).pop(true);
     } catch (error) {
-      if (mounted) setState(() => _error = error.toString());
+      if (mounted) setState(() => _error = userMessage(error));
     } finally {
       if (mounted) setState(() => _busy = false);
     }

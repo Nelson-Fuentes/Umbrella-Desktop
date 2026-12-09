@@ -268,6 +268,7 @@ class ChatController extends ChangeNotifier {
   }
 
   Future<void> refreshSessions() async {
+    if (_disposed) return;
     final gateway = managed;
     if (gateway == null || room?.projectId == null) return;
     try {
@@ -299,13 +300,16 @@ class ChatController extends ChangeNotifier {
   }
 
   Future<void> _open(String id, {bool background = false}) async {
-    final cached = _conversations[id];
-    if (cached != null && (cached.events != null || cached.compacting)) {
+    if (_hasLiveConversation(id)) {
       if (!background) _selectSession(id);
       return;
     }
     final raw = await managed!.open(id);
     if (_disposed) return;
+    if (_hasLiveConversation(id)) {
+      if (!background) _selectSession(id);
+      return;
+    }
     final session = ChatSessionSummary(raw['session']! as ChatMap);
     final conversation = _Conversation()
       ..choice = session.choice
@@ -358,6 +362,11 @@ class ChatController extends ChangeNotifier {
     }
   }
 
+  bool _hasLiveConversation(String id) {
+    final cached = _conversations[id];
+    return cached != null && (cached.events != null || cached.compacting);
+  }
+
   Future<void> _refreshDetached(String id) async {
     if (_disposed || _sessionId != id) return;
     try {
@@ -381,7 +390,18 @@ class ChatController extends ChangeNotifier {
 
   Future<void> delete(String id) async {
     try {
-      await managed!.delete(id);
+      final gateway = managed!;
+      final active =
+          _conversations[id]?.active ??
+          sessions.any((session) => session.id == id && session.running);
+      if (active) {
+        try {
+          await _gateway.stop(id);
+        } catch (error) {
+          debugPrint('No se pudo detener la sesión antes de borrarla: $error');
+        }
+      }
+      await gateway.delete(id);
       _unread.remove(id);
       final removed = _conversations.remove(id);
       final events = removed?.events;
@@ -391,13 +411,15 @@ class ChatController extends ChangeNotifier {
         _sessionId = null;
         final remaining = sessions.firstOrNull;
         if (remaining == null) {
-          await prepare(newSession: true);
+          await _open(await gateway.create());
+          await refreshSessions();
         } else {
-          await open(remaining.id);
+          await _open(remaining.id);
         }
       }
     } catch (_) {
       _error = 'chat_storage_error';
+    } finally {
       _notify();
     }
   }
@@ -427,6 +449,7 @@ class ChatController extends ChangeNotifier {
   }
 
   void setUsageVisible(bool visible) {
+    if (_disposed) return;
     if (!visible) {
       _usageTimer?.cancel();
       _usageTimer = null;
@@ -440,6 +463,7 @@ class ChatController extends ChangeNotifier {
   }
 
   Future<void> refreshUsage() async {
+    if (_disposed) return;
     final gateway = managed;
     if (gateway == null || room?.projectId == null || _usageLoading) return;
     _usageLoading = true;
@@ -484,13 +508,24 @@ class ChatController extends ChangeNotifier {
         _gateway.send(id, project, text);
     c.events = stream.listen(
       (event) {
-        if (!_disposed && c.active && event.sessionId == id) _receive(c, event);
+        if (_disposed || !c.active || event.sessionId != id) return;
+        try {
+          _receive(c, event);
+        } catch (error) {
+          if (!c.active) rethrow;
+          debugPrint('Evento de chat inválido: $error');
+          _finishWithError(c, id, 'agent_start_failed');
+        }
       },
       onError: (Object _) {
-        if (!_disposed && c.active) _finishWithError(c, 'agent_start_failed');
+        if (!_disposed && c.active) {
+          _finishWithError(c, id, 'agent_start_failed');
+        }
       },
       onDone: () {
-        if (!_disposed && c.active) _finishWithError(c, 'agent_start_failed');
+        if (!_disposed && c.active) {
+          _finishWithError(c, id, 'agent_start_failed');
+        }
       },
     );
   }
@@ -543,26 +578,35 @@ class ChatController extends ChangeNotifier {
           ..authenticationRequired = event.authenticationRequired
           ..unknownSession = event.unknownSession;
         _finish(c);
-        if ((status == ChatResponseStatus.completed ||
-                status == ChatResponseStatus.failed) &&
-            event.sessionId != _sessionId) {
-          _unread.add(event.sessionId);
-          onBackgroundResponse?.call(event.sessionId);
+        if (status == ChatResponseStatus.completed ||
+            status == ChatResponseStatus.failed) {
+          _markBackground(event.sessionId);
         }
         unawaited(refreshSessions());
         unawaited(refreshUsage());
         unawaited(refreshBranch());
       case ChatEventKind.error:
-        _finishWithError(c, event.text ?? 'agent_start_failed');
+        _finishWithError(
+          c,
+          event.sessionId,
+          event.text ?? 'agent_start_failed',
+        );
         return;
     }
     _notify();
   }
 
-  void _finishWithError(_Conversation c, String code) {
+  void _markBackground(String id) {
+    if (id == _sessionId) return;
+    _unread.add(id);
+    onBackgroundResponse?.call(id);
+  }
+
+  void _finishWithError(_Conversation c, String id, String code) {
     c.error = code;
     c.latest?.status = ChatResponseStatus.failed;
     _finish(c);
+    _markBackground(id);
     unawaited(refreshSessions());
     unawaited(refreshBranch());
     _notify();

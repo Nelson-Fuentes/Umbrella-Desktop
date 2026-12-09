@@ -18,6 +18,12 @@ class ProjectListCard extends StatelessWidget {
     this.inline = false,
   });
 
+  static const double _iconGap = 10;
+  static const double _iconSize = 18;
+  static const double _actionSpacing = WorkspaceLayout.gap;
+  static const double _destructiveActionWidth = 154;
+  static const double _minSummaryWidth = 200;
+
   final String title;
   final String detail;
   final List<Widget> actions;
@@ -30,9 +36,13 @@ class ProjectListCard extends StatelessWidget {
   Widget build(BuildContext context) {
     const radius = WorkspaceLayout.cardRadius;
     final summary = Row(
-      spacing: 10,
+      spacing: _iconGap,
       children: [
-        Icon(Icons.folder_outlined, color: context.brand.primary, size: 18),
+        Icon(
+          Icons.folder_outlined,
+          color: context.brand.primary,
+          size: _iconSize,
+        ),
         Expanded(
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -70,64 +80,65 @@ class ProjectListCard extends StatelessWidget {
     );
     final buttons = Wrap(
       alignment: WrapAlignment.end,
-      spacing: ProjectListCardAction.spacing,
-      runSpacing: ProjectListCardAction.spacing,
+      spacing: _actionSpacing,
+      runSpacing: _actionSpacing,
       children: actions,
     );
-    final selectableSummary = onTap == null && tapKey == null
-        ? summary
-        : InkWell(
-            key: tapKey,
-            borderRadius: radius,
-            focusColor: Theme.of(context).focusColor,
-            onTap: onTap,
-            child: summary,
-          );
     final content = Padding(
       padding: inline
           ? WorkspaceLayout.listPadding
           : WorkspaceLayout.cardPadding,
       child: LayoutBuilder(
         builder: (_, constraints) {
-          if (actions.isEmpty) return selectableSummary;
+          if (actions.isEmpty) return summary;
           final actionsWidth =
               actions.fold<double>(
                 0,
                 (width, action) =>
                     width +
-                    (action is DestructiveAction ? 154 : IconAction.extent),
+                    (action is DestructiveAction
+                        ? _destructiveActionWidth
+                        : IconAction.extent),
               ) +
-              (actions.length - 1) * ProjectListCardAction.spacing;
-          if (constraints.maxWidth < 200 + actionsWidth) {
+              (actions.length - 1) * _actionSpacing;
+          if (constraints.maxWidth < _minSummaryWidth + actionsWidth) {
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: 8,
-              children: [selectableSummary, buttons],
+              spacing: WorkspaceLayout.controlGap,
+              children: [summary, buttons],
             );
           }
           return Row(
-            spacing: 8,
+            spacing: WorkspaceLayout.controlGap,
             children: [
-              Expanded(child: selectableSummary),
+              Expanded(child: summary),
               buttons,
             ],
           );
         },
       ),
     );
-    final row = GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      excludeFromSemantics: true,
-      onTap: onTap,
-      child: ConstrainedBox(
-        constraints: BoxConstraints(
-          minHeight: inline
-              ? WorkspaceLayout.projectRowMinHeight
-              : WorkspaceLayout.rowMinHeight,
-        ),
-        child: content,
+    final rowBox = ConstrainedBox(
+      constraints: BoxConstraints(
+        minHeight: inline
+            ? WorkspaceLayout.projectRowMinHeight
+            : WorkspaceLayout.rowMinHeight,
       ),
+      child: content,
     );
+    final row = onTap == null && tapKey == null
+        ? rowBox
+        : Semantics(
+            button: true,
+            enabled: onTap != null,
+            child: InkWell(
+              key: tapKey,
+              borderRadius: inline ? null : radius,
+              focusColor: Theme.of(context).focusColor,
+              onTap: onTap,
+              child: rowBox,
+            ),
+          );
     if (inline) {
       return Material(
         color: active ? context.palette.selected : context.brand.surface,
@@ -145,30 +156,4 @@ class ProjectListCard extends StatelessWidget {
       child: row,
     );
   }
-}
-
-class ProjectListCardAction extends StatelessWidget {
-  const ProjectListCardAction({
-    super.key,
-    required this.tooltip,
-    required this.icon,
-    required this.onPressed,
-    this.filled = false,
-  });
-
-  static const double extent = 36;
-  static const double spacing = 6;
-
-  final String tooltip;
-  final IconData icon;
-  final VoidCallback? onPressed;
-  final bool filled;
-
-  @override
-  Widget build(BuildContext context) => IconAction(
-    label: tooltip,
-    onPressed: onPressed,
-    icon: icon,
-    filled: filled,
-  );
 }

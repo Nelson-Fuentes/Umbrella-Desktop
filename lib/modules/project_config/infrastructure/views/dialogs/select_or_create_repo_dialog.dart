@@ -1,3 +1,5 @@
+import '../../../../../shared/errors/user_message.dart';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../../app/theme/tokens.dart';
@@ -87,7 +89,7 @@ class _SelectOrCreateRepoDialogState extends State<SelectOrCreateRepoDialog> {
                 if (snapshot.hasError) {
                   return SingleChildScrollView(
                     child: StateCard.error(
-                      title: snapshot.error.toString(),
+                      title: userMessage(snapshot.error!),
                       actions: [
                         IconAction(
                           label: 'Reintentar',

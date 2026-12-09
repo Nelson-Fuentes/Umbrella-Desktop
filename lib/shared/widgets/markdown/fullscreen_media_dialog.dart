@@ -3,11 +3,11 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../../app/theme/tokens.dart';
-import '../../../../../app/theme/typography.dart';
-import '../../../../../shared/widgets/icon_action.dart';
-import '../../../../../shared/widgets/screen_header.dart';
-import '../../../../../shared/widgets/surface_card.dart';
+import '../../../app/theme/tokens.dart';
+import '../../../app/theme/typography.dart';
+import '../icon_action.dart';
+import '../screen_header.dart';
+import '../surface_card.dart';
 
 void showFullscreenMediaDialog(
   BuildContext context, {

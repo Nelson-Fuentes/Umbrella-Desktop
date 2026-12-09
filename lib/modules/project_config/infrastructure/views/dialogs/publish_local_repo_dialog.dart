@@ -1,3 +1,5 @@
+import '../../../../../shared/errors/user_message.dart';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../../shared/widgets/icon_action.dart';
@@ -109,9 +111,9 @@ class _RepositoryDraftDialogState extends State<RepositoryDraftDialog> {
                     )
                   else if (owner == null)
                     Notice(
-                      title:
-                          snapshot.error?.toString() ??
-                          'No hay propietarios disponibles.',
+                      title: snapshot.hasError
+                          ? userMessage(snapshot.error!)
+                          : 'No hay propietarios disponibles.',
                       tone: snapshot.hasError
                           ? StatusTone.error
                           : StatusTone.warning,

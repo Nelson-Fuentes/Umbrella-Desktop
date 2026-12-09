@@ -1,3 +1,6 @@
+import '../../../../shared/errors/user_message.dart';
+
+import '../../domain/vault_failure.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../app/theme/tokens.dart';
@@ -70,8 +73,9 @@ class _VaultTemplatePageState extends State<VaultTemplatePage> {
         _busy = false;
         _unavailable =
             starter == _Starter.karpathy &&
-            failure.toString().contains('template_unavailable:');
-        if (!_unavailable) _error = failure.toString();
+            failure is VaultFailure &&
+            failure.code == 'template_unavailable';
+        if (!_unavailable) _error = userMessage(failure);
       });
       return;
     }

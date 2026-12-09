@@ -1,3 +1,5 @@
+import '../../../../shared/errors/user_facing_failure.dart';
+
 import '../entities/known_project.dart';
 import '../entities/project_configuration.dart';
 import '../enums/schema_compatibility_status.dart';
@@ -17,9 +19,10 @@ typedef RepositoryClone = ({
   void Function() skipSubmodule,
 });
 
-class ProjectConfigFailure implements Exception {
+class ProjectConfigFailure implements UserFacingFailure {
   const ProjectConfigFailure(this.message);
 
+  @override
   final String message;
 
   @override

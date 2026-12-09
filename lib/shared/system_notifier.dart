@@ -10,17 +10,33 @@ abstract class SystemNotifier {
     required String body,
     String? payload,
   });
+
+  void setOnSelected(void Function(String? payload)? callback) {}
+
+  void clearOnSelected(void Function(String? payload) callback) {}
 }
 
 class LocalSystemNotifier implements SystemNotifier {
   LocalSystemNotifier({
-    this.onSelected,
+    this._onSelected,
     LinuxFlutterLocalNotificationsPlugin Function()? createPlugin,
   }) : _createPlugin = createPlugin ?? LinuxFlutterLocalNotificationsPlugin.new;
 
-  final void Function(String? payload)? onSelected;
+  void Function(String? payload)? _onSelected;
   final LinuxFlutterLocalNotificationsPlugin Function() _createPlugin;
   Future<LinuxFlutterLocalNotificationsPlugin>? _initFuture;
+
+  @override
+  void setOnSelected(void Function(String? payload)? callback) {
+    _onSelected = callback;
+  }
+
+  @override
+  void clearOnSelected(void Function(String? payload) callback) {
+    if (identical(_onSelected, callback)) {
+      _onSelected = null;
+    }
+  }
 
   Future<LinuxFlutterLocalNotificationsPlugin> _ensureInitialized() {
     return _initFuture ??= _initialize().catchError((
@@ -39,7 +55,7 @@ class LocalSystemNotifier implements SystemNotifier {
       settings: const LinuxInitializationSettings(defaultActionName: 'Abrir'),
       onDidReceiveNotificationResponse: (response) async {
         try {
-          onSelected?.call(response.payload);
+          _onSelected?.call(response.payload);
         } catch (error) {
           debugPrint('Error al abrir la sesión desde la notificación: $error');
         }

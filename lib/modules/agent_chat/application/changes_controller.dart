@@ -30,6 +30,7 @@ class ChangesController extends ChangeNotifier {
   String? _project;
   bool _disposed = false;
   bool _pending = false;
+  int _generation = 0;
   bool loading = false;
   bool approving = false;
   String? error;
@@ -40,6 +41,9 @@ class ChangesController extends ChangeNotifier {
 
   void scope(String? project, String? session) {
     if ((_project, _session) == (project, session)) return;
+    _generation++;
+    loading = false;
+    _pending = false;
     _project = project;
     _session = session;
     changes = const [];
@@ -66,12 +70,14 @@ class ChangesController extends ChangeNotifier {
       notifyListeners();
       return;
     }
+    final generation = _generation;
     loading = true;
     notifyListeners();
     try {
       final files = (await gateway.changes(
         session,
       )).map(SessionFileChange.new).toList();
+      if (_disposed || generation != _generation) return;
       List<SessionDraft> available = const [];
       final candidates = files
           .where((file) => file.markdown && file.state != 'deleted')
@@ -84,19 +90,19 @@ class ChangesController extends ChangeNotifier {
           // A project can have chat changes without a configured Vault.
         }
       }
-      if (!_disposed && (_project, _session) == (project, session)) {
+      if (!_disposed && generation == _generation) {
         changes = files;
         drafts = {for (final note in available) note.path: note};
         selected.retainAll(drafts.keys);
         error = null;
       }
     } catch (_) {
-      if (!_disposed && (_project, _session) == (project, session)) {
+      if (!_disposed && generation == _generation) {
         error = 'No se pudieron cargar los cambios.';
       }
     } finally {
-      loading = false;
-      if (!_disposed) {
+      if (!_disposed && generation == _generation) {
+        loading = false;
         notifyListeners();
         if (_pending) {
           _pending = false;

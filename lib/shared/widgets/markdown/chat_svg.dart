@@ -4,10 +4,10 @@ import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../../app/theme/tokens.dart';
-import '../../../../../app/theme/typography.dart';
-import '../../../../../shared/widgets/icon_action.dart';
-import '../../../../../shared/widgets/surface_card.dart';
+import '../../../app/theme/tokens.dart';
+import '../../../app/theme/typography.dart';
+import '../icon_action.dart';
+import '../surface_card.dart';
 import 'chat_code.dart';
 import 'fullscreen_media_dialog.dart';
 

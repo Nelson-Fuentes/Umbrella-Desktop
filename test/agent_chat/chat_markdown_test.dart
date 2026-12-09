@@ -2,8 +2,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mermaid_flutter/mermaid_flutter.dart';
 import 'package:umbrella_desktop/app/theme/tokens.dart';
-import 'package:umbrella_desktop/modules/agent_chat/infrastructure/views/widgets/chat_diagram.dart';
-import 'package:umbrella_desktop/modules/agent_chat/infrastructure/views/widgets/chat_markdown.dart';
+import 'package:umbrella_desktop/shared/widgets/markdown/chat_diagram.dart';
+import 'package:umbrella_desktop/shared/widgets/markdown/chat_markdown.dart';
 
 void main() {
   testWidgets('Markdown con tabla, cita, enlaces e imagen sin carga remota', (

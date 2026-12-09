@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:umbrella_desktop/app/theme/app_theme.dart';
 import 'package:umbrella_desktop/modules/knowledge_vault/application/vault_template_gateway.dart';
+import 'package:umbrella_desktop/modules/knowledge_vault/domain/vault_failure.dart';
 import 'package:umbrella_desktop/modules/knowledge_vault/infrastructure/views/vault_template_page.dart';
 
 import '../goldens/golden_setup.dart';
@@ -74,7 +75,9 @@ class _Gateway implements VaultTemplateGateway {
     expect(projectId, 'project');
     expect(path, '.umbrella/.vault');
     requests.add(useTemplate);
-    if (useTemplate) throw StateError('template_unavailable: Sin conexión.');
+    if (useTemplate) {
+      throw const VaultFailure('template_unavailable', 'Sin conexión.');
+    }
   }
 
   @override

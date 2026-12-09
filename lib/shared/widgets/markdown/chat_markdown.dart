@@ -9,12 +9,12 @@ import 'package:markdown/markdown.dart' as md;
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../../../../../app/theme/tokens.dart';
-import '../../../../../app/theme/typography.dart';
-import '../../../../../shared/widgets/icon_action.dart';
-import '../../../../../shared/widgets/notice.dart';
-import '../../../../../shared/widgets/screen_header.dart';
-import '../../../../../shared/widgets/surface_card.dart';
+import '../../../app/theme/tokens.dart';
+import '../../../app/theme/typography.dart';
+import '../icon_action.dart';
+import '../notice.dart';
+import '../screen_header.dart';
+import '../surface_card.dart';
 import 'chat_code.dart';
 import 'chat_diagram.dart';
 import 'chat_external_diagram.dart';

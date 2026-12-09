@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../../shared/widgets/icon_action.dart';
 import '../../../../../shared/widgets/dialog_frame.dart';
 import '../../../../../shared/widgets/notice.dart';
-import '../../../../../shared/widgets/state_card.dart';
+import '../../../../../shared/widgets/searchable_repository_list.dart';
 import '../../../../../shared/widgets/status_chip.dart';
 import '../../../application/services/project_config_controller.dart';
 import '../../../domain/entities/project_configuration.dart';
@@ -143,15 +143,48 @@ class RepositoriesTab extends StatelessWidget {
     );
   }
 
-  Widget _setupChoices(BuildContext context, bool enabled) =>
-      _SetupRepositories(
+  Widget _setupChoices(BuildContext context, bool enabled) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    spacing: 12,
+    children: [
+      Wrap(
+        spacing: 12,
+        runSpacing: 8,
+        children: [
+          IconAction(
+            label: 'Crear repositorio nuevo',
+            icon: Icons.add,
+            onPressed: enabled ? () => _create(context, setupRole, null) : null,
+          ),
+          IconAction(
+            label: 'Usar una carpeta local',
+            icon: Icons.folder_outlined,
+            onPressed: enabled ? () => _local(context, setupRole, null) : null,
+          ),
+        ],
+      ),
+      SearchableRepositoryList<AdminRepository>(
         key: ValueKey(setupRole),
         load: _setupRepositories,
-        enabled: enabled,
-        select: (repository) async => onSetupSelection?.call(repository, null),
-        create: () => _create(context, setupRole, null),
-        useFolder: () => _local(context, setupRole, null),
-      );
+        labelOf: (entry) => entry.repository.fullName,
+        itemBuilder: (_, entry) => RepositoryLinkCard(
+          repository: entry.repository,
+          actions: [
+            if (entry.linkedAs != null)
+              const StatusChip(label: 'Ya vinculado')
+            else
+              IconAction(
+                label: 'Usar este',
+                icon: Icons.check,
+                onPressed: enabled
+                    ? () => onSetupSelection?.call(entry.repository, null)
+                    : null,
+              ),
+          ],
+        ),
+      ),
+    ],
+  );
 
   Future<List<AdminRepository>> _setupRepositories() async {
     final entries = await controller.adminRepositories();
@@ -398,122 +431,4 @@ class RepositoriesTab extends StatelessWidget {
       }
     }
   }
-}
-
-class _SetupRepositories extends StatefulWidget {
-  const _SetupRepositories({
-    super.key,
-    required this.load,
-    required this.enabled,
-    required this.select,
-    required this.create,
-    required this.useFolder,
-  });
-  final Future<List<AdminRepository>> Function() load;
-  final bool enabled;
-  final ValueChanged<RepositoryRef> select;
-  final VoidCallback create;
-  final VoidCallback useFolder;
-
-  @override
-  State<_SetupRepositories> createState() => _SetupRepositoriesState();
-}
-
-class _SetupRepositoriesState extends State<_SetupRepositories> {
-  late var _repos = widget.load();
-  int _visible = 10;
-  String _search = '';
-
-  @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    spacing: 12,
-    children: [
-      Wrap(
-        spacing: 12,
-        runSpacing: 8,
-        children: [
-          IconAction(
-            label: 'Crear repositorio nuevo',
-            icon: Icons.add,
-            onPressed: widget.enabled ? widget.create : null,
-          ),
-          IconAction(
-            label: 'Usar una carpeta local',
-            icon: Icons.folder_outlined,
-            onPressed: widget.enabled ? widget.useFolder : null,
-          ),
-        ],
-      ),
-      TextField(
-        decoration: const InputDecoration(
-          prefixIcon: Icon(Icons.search),
-          labelText: 'Buscar repositorio…',
-        ),
-        onChanged: (value) => setState(() {
-          _search = value.trim().toLowerCase();
-          _visible = 10;
-        }),
-      ),
-      FutureBuilder(
-        future: _repos,
-        builder: (context, snapshot) {
-          if (snapshot.hasError) {
-            return StateCard.error(
-              title: snapshot.error.toString(),
-              actions: [
-                IconAction(
-                  label: 'Reintentar',
-                  icon: Icons.refresh,
-                  onPressed: () => setState(() => _repos = widget.load()),
-                ),
-              ],
-            );
-          }
-          if (!snapshot.hasData) {
-            return const StateCard.loading(title: 'Cargando repositorios…');
-          }
-          final entries = [
-            for (final entry in snapshot.requireData)
-              if (entry.repository.fullName.toLowerCase().contains(_search))
-                entry,
-          ];
-          if (entries.isEmpty) {
-            return StateCard.empty(
-              title: _search.isEmpty
-                  ? 'No hay repositorios disponibles.'
-                  : 'Sin repositorios para esta búsqueda',
-            );
-          }
-          return Column(
-            spacing: 10,
-            children: [
-              for (final entry in entries.take(_visible))
-                RepositoryLinkCard(
-                  repository: entry.repository,
-                  actions: [
-                    if (entry.linkedAs != null)
-                      const StatusChip(label: 'Ya vinculado')
-                    else
-                      IconAction(
-                        label: 'Usar este',
-                        icon: Icons.check,
-                        onPressed: widget.enabled
-                            ? () => widget.select(entry.repository)
-                            : null,
-                      ),
-                  ],
-                ),
-              if (entries.length > _visible)
-                IconAction(
-                  label: 'Cargar más repositorios',
-                  icon: Icons.expand_more,
-                  onPressed: () => setState(() => _visible += 10),
-                ),
-            ],
-          );
-        },
-      ),
-    ],
-  );
 }

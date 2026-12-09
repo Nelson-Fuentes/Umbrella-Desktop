@@ -8,7 +8,7 @@ import 'package:umbrella_desktop/app/theme/tokens.dart';
 import 'package:umbrella_desktop/modules/agent_chat/application/changes_controller.dart';
 import 'package:umbrella_desktop/modules/agent_chat/infrastructure/views/changes_tab.dart';
 import 'package:umbrella_desktop/modules/agent_chat/infrastructure/views/diff_viewer.dart';
-import 'package:umbrella_desktop/modules/agent_chat/infrastructure/views/markdown_preview.dart';
+import 'package:umbrella_desktop/shared/widgets/markdown/markdown_preview.dart';
 import 'package:umbrella_desktop/shared/session_note_approval.dart';
 
 import '../goldens/golden_setup.dart';
@@ -176,7 +176,8 @@ void main() {
         ),
       ),
     );
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
   }
 
   for (final dark in [false, true]) {
@@ -194,7 +195,7 @@ void main() {
         dark,
       );
       controller.select(_note, true);
-      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 100));
       await expectLater(
         find.byKey(goldenWindowKey),
         matchesGoldenFile('goldens/session_changes$fileSuffix.png'),

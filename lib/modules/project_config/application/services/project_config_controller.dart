@@ -1,3 +1,5 @@
+import '../../../../shared/errors/user_message.dart';
+
 import 'package:flutter/foundation.dart';
 
 import '../../domain/entities/known_project.dart';
@@ -339,7 +341,7 @@ class ProjectConfigController extends ChangeNotifier {
       await operation();
       return true;
     } catch (failure) {
-      error = failure.toString();
+      error = userMessage(failure);
       return false;
     } finally {
       busy = false;

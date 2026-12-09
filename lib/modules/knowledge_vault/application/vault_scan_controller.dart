@@ -1,7 +1,10 @@
+import '../../../shared/errors/user_message.dart';
+
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
+import '../domain/vault_failure.dart';
 import '../domain/vault_location.dart';
 import '../domain/vault_structure.dart';
 import 'vault_scan_gateway.dart';
@@ -31,7 +34,7 @@ class VaultScanController extends ChangeNotifier {
         .scan(projectId, location)
         .listen(
           _receive,
-          onError: (Object failure) => _finish(failure.toString()),
+          onError: (Object failure) => _finish(userMessage(failure)),
           onDone: () {
             if (scanning) {
               _finish('El reconocimiento terminó sin un resultado.');
@@ -58,7 +61,13 @@ class VaultScanController extends ChangeNotifier {
         scanning = false;
         cancelled = true;
       case 'scan_failed':
-        _finish(event.error ?? 'No se pudo reconocer el Vault.');
+        _finish(
+          userMessage(
+            VaultFailure.fromCore(
+              event.error ?? 'No se pudo reconocer el Vault.',
+            ),
+          ),
+        );
         return;
     }
     if (!_disposed) notifyListeners();
@@ -85,7 +94,7 @@ class VaultScanController extends ChangeNotifier {
       );
       return true;
     } catch (failure) {
-      error = failure.toString();
+      error = userMessage(failure);
       return false;
     } finally {
       saving = false;
@@ -110,7 +119,7 @@ class VaultScanController extends ChangeNotifier {
     } catch (failure) {
       if (!_disposed) {
         cancelling = false;
-        error = failure.toString();
+        error = userMessage(failure);
         notifyListeners();
       }
     } finally {

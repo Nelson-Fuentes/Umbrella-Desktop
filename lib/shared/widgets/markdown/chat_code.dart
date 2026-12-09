@@ -1,8 +1,8 @@
 import 'package:highlight/highlight.dart' as syntax;
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../../app/theme/tokens.dart';
-import '../../../../../app/theme/typography.dart';
+import '../../../app/theme/tokens.dart';
+import '../../../app/theme/typography.dart';
 
 class ChatCode extends StatelessWidget {
   const ChatCode({

@@ -383,6 +383,7 @@ class _ProjectSetup extends StatefulWidget {
 class _ProjectSetupState extends State<_ProjectSetup> {
   int _step = 0;
   bool _editing = false;
+  int _selectionToken = 0;
   bool _submodulesReady = false;
   bool _configureVaultAfterSetup = false;
   ProjectConfiguration? _draft;
@@ -391,8 +392,9 @@ class _ProjectSetupState extends State<_ProjectSetup> {
   ({RepositoryAddress repository, String? path})? _pendingSpecs;
 
   Future<void> _selectSpecs(RepositoryAddress repository, String? path) async {
+    final selection = ++_selectionToken;
     final preview = await widget.controller.previewSetup(repository);
-    if (!mounted) return;
+    if (!mounted || selection != _selectionToken) return;
     if (preview == null) {
       setState(() => _pendingSpecs = (repository: repository, path: path));
       return;
@@ -589,7 +591,13 @@ class _ProjectSetupState extends State<_ProjectSetup> {
                     });
                   },
                   onCancel: widget.onCancel,
-                  onBack: () => setState(() => _step = 0),
+                  onBack: () => setState(() {
+                    _selectionToken++;
+                    _draft = null;
+                    _localPath = null;
+                    _pendingSpecs = null;
+                    _step = 0;
+                  }),
                 ),
                 2 when _draft?.vault != null => RepositoryLinkCard(
                   title: 'Base de conocimiento',
@@ -683,7 +691,9 @@ class _ProjectSetupState extends State<_ProjectSetup> {
                       onPressed: controller.busy
                           ? null
                           : () {
-                              _draft = _draft!.edit(vaultRepository: null);
+                              setState(() {
+                                _draft = _draft!.edit(vaultRepository: null);
+                              });
                               _reviewSubmodules();
                             },
                     ),
@@ -724,6 +734,17 @@ class _ProjectSetupState extends State<_ProjectSetup> {
                     onPressed: _submodulesReady
                         ? () => setState(() => _step = 4)
                         : null,
+                  ),
+                if (step == 4)
+                  IconAction(
+                    label: 'Atrás',
+                    icon: Icons.arrow_back,
+                    onPressed: controller.busy
+                        ? null
+                        : () => setState(() {
+                            _editing = false;
+                            _step = 3;
+                          }),
                   ),
                 if (step == 4)
                   IconAction(

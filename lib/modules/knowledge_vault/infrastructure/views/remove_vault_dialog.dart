@@ -1,3 +1,5 @@
+import '../../../../shared/errors/user_message.dart';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../app/theme/tokens.dart';
@@ -37,7 +39,7 @@ class _RemoveVaultDialogState extends State<RemoveVaultDialog> {
     } catch (error) {
       if (mounted) {
         setState(() {
-          _error = error.toString();
+          _error = userMessage(error);
           _busy = false;
         });
       }

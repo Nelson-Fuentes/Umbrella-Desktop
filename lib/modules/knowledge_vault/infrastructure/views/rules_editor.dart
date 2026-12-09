@@ -1,3 +1,5 @@
+import '../../../../shared/errors/user_message.dart';
+
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
@@ -153,7 +155,7 @@ class _RulesEditorState extends State<RulesEditor> {
               );
               if (mounted) widget.onOpenChat(chat);
             } catch (error) {
-              if (mounted) Notice.show(context, title: error.toString());
+              if (mounted) Notice.show(context, title: userMessage(error));
             }
           },
         ),
@@ -177,7 +179,7 @@ class _RulesEditorState extends State<RulesEditor> {
     try {
       await action();
     } catch (error) {
-      if (mounted) setState(() => _error = error.toString());
+      if (mounted) setState(() => _error = userMessage(error));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -257,7 +259,7 @@ class _RulesEditorState extends State<RulesEditor> {
                       padding: WorkspaceLayout.pagePadding,
                       child: StateCard.error(
                         title: 'No se pudieron leer las reglas.',
-                        message: snapshot.error.toString(),
+                        message: userMessage(snapshot.error!),
                         actions: [
                           FilledButton(
                             onPressed: () => setState(() => _loading = _read()),

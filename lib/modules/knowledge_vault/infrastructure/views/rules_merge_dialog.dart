@@ -1,3 +1,5 @@
+import '../../../../shared/errors/user_message.dart';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../app/theme/tokens.dart';
@@ -74,7 +76,7 @@ class _RulesMergeDialogState extends State<RulesMergeDialog> {
       }
       if (mounted) Navigator.of(context).pop(result);
     } catch (error) {
-      if (mounted) setState(() => _error = error.toString());
+      if (mounted) setState(() => _error = userMessage(error));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -92,7 +94,7 @@ class _RulesMergeDialogState extends State<RulesMergeDialog> {
           title: 'Mezclar las reglas del Vault',
           content: merge == null
               ? snapshot.hasError
-                    ? Notice(compact: true, title: snapshot.error.toString())
+                    ? Notice(compact: true, title: userMessage(snapshot.error!))
                     : const StateCard.loading(
                         title: 'Cargando propuesta de mezcla…',
                         compact: true,

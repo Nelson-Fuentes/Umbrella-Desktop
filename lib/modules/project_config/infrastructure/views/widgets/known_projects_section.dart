@@ -165,8 +165,8 @@ class _KnownProjectTile extends StatelessWidget {
           onPressed: onRemove,
           foreground: context.brand.error,
         ),
-      ProjectListCardAction(
-        tooltip: 'Configurar',
+      IconAction(
+        label: 'Configurar',
         icon: Icons.settings_outlined,
         onPressed: onConfigure,
       ),

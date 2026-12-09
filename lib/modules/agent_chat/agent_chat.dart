@@ -1,1 +1,2 @@
-export 'infrastructure/views/markdown_preview.dart' show MarkdownPreview;
+export '../../shared/widgets/markdown/markdown_preview.dart'
+    show MarkdownPreview;

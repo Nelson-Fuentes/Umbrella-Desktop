@@ -17,11 +17,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mermaid_core/mermaid_core.dart' as mermaid;
 import 'package:mermaid_flutter/mermaid_flutter.dart';
 
-import '../../../../../app/theme/tokens.dart';
-import '../../../../../app/theme/typography.dart';
-import '../../../../../shared/widgets/icon_action.dart';
-import '../../../../../shared/widgets/screen_header.dart';
-import '../../../../../shared/widgets/surface_card.dart';
+import '../../../app/theme/tokens.dart';
+import '../../../app/theme/typography.dart';
+import '../icon_action.dart';
+import '../screen_header.dart';
+import '../surface_card.dart';
 import 'chat_code.dart';
 
 class ChatDiagram extends StatefulWidget {

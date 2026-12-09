@@ -32,6 +32,26 @@ void main() {
     expect(dependencyViolation(domain, '../../../shared/a.dart'), isNull);
     expect(dependencyViolation(application, '../domain/a.dart'), isNull);
     expect(
+      dependencyViolation(application, '../../../app/providers.dart'),
+      isNotNull,
+    );
+    expect(
+      dependencyViolation(domain, '../../../shared/widgets/notice.dart'),
+      isNotNull,
+    );
+    expect(
+      dependencyViolation(domain, '../../../shared/errors/user_message.dart'),
+      isNull,
+    );
+    expect(
+      dependencyViolation([
+        'lib',
+        'shared',
+        'a.dart',
+      ], '../modules/auth/auth.dart'),
+      isNotNull,
+    );
+    expect(
       dependencyViolation([
         'lib',
         'modules',
@@ -54,18 +74,14 @@ void main() {
   });
 
   test('Los módulos respetan los límites de capa y de módulo', () {
-    final modules = Directory('lib/modules');
+    final roots = [Directory('lib/modules'), Directory('lib/shared')];
     final violations = <String>[];
 
     // Setup precede a la creación de los módulos funcionales.
-    if (modules.existsSync()) {
-      for (final file in modules.listSync(
-        recursive: true,
-        followLinks: false,
-      )) {
+    for (final root in roots.where((root) => root.existsSync())) {
+      for (final file in root.listSync(recursive: true, followLinks: false)) {
         if (file is! File || !file.path.endsWith('.dart')) continue;
         final source = p.split(p.normalize(file.path));
-        if (source.length < 4) continue;
 
         final unit = parseString(
           content: file.readAsStringSync(),
@@ -94,8 +110,10 @@ void main() {
 
 String? dependencyViolation(List<String> source, String dependency) {
   final uri = Uri.parse(dependency);
-  final inDomain = source.length >= 5 && source[3] == 'domain';
-  final inApplication = source.length >= 5 && source[3] == 'application';
+  final inShared = source[1] == 'shared';
+  final inModuleLayer = source[1] == 'modules' && source.length >= 5;
+  final inDomain = inModuleLayer && source[3] == 'domain';
+  final inApplication = inModuleLayer && source[3] == 'application';
 
   if (inDomain &&
       uri.scheme == 'package' &&
@@ -124,14 +142,17 @@ String? dependencyViolation(List<String> source, String dependency) {
       target[2] == 'rust') {
     return 'domain depende del puente Rust';
   }
+  // Los contratos y utilidades sin UI de shared se permiten en ambas capas.
+  if ((inDomain || inApplication) &&
+      target.length >= 3 &&
+      target.first == 'lib' &&
+      (target[1] == 'app' ||
+          (target[1] == 'shared' && target[2] == 'widgets'))) {
+    return 'dependencia hacia la interfaz o la composición de la app';
+  }
   if (target.length >= 4 && target[0] == 'lib' && target[1] == 'modules') {
+    if (inShared) return 'shared depende de un módulo';
     if (source[2] != target[2]) {
-      if (!inDomain &&
-          !inApplication &&
-          target.length == 4 &&
-          target[3] == '${target[2]}.dart') {
-        return null;
-      }
       return 'dependencia entre módulos';
     }
     if (target.length >= 5 &&

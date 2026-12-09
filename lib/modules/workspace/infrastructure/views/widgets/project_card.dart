@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../../../shared/widgets/icon_action.dart';
 import '../../../../../shared/widgets/project_list_card.dart';
 import '../../../../../shared/widgets/notice.dart';
 import '../../../domain/entities/project.dart';
@@ -39,13 +40,13 @@ class ProjectCard extends StatelessWidget {
     title: project.title,
     detail: _metadata(),
     actions: [
-      ProjectListCardAction(
-        tooltip: 'Abrir ${project.title} en GitHub',
+      IconAction(
+        label: 'Abrir ${project.title} en GitHub',
         icon: Icons.open_in_new,
         onPressed: () => _openGitHub(context),
       ),
-      ProjectListCardAction(
-        tooltip: 'Agregar a Umbrella',
+      IconAction(
+        label: 'Agregar a Umbrella',
         icon: Icons.add,
         onPressed: onAdd,
       ),

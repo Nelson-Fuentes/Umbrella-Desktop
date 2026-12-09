@@ -1,5 +1,11 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
+import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart'
+    show AnyhowException;
+
+import '../domain/vault_failure.dart';
+
 import '../../../src/rust/api/knowledge_vault.dart' as native;
 import '../../../shared/session_note_approval.dart';
 import '../application/agent_rules_gateway.dart';
@@ -24,8 +30,31 @@ class CoreVaultGateway
         VaultRemovalGateway {
   const CoreVaultGateway();
 
+  Future<T> _call<T>(Future<T> Function() action) async {
+    try {
+      return await action();
+    } catch (error, stackTrace) {
+      _translate(error, stackTrace);
+    }
+  }
+
+  Never _translate(Object error, StackTrace stackTrace) {
+    final failure = switch (error) {
+      AnyhowException(:final message) => VaultFailure.fromCore(message),
+      TypeError() || FormatException() || RangeError() => const VaultFailure(
+        'respuesta_invalida',
+        'El Vault devolvió una respuesta no válida.',
+      ),
+      _ => error,
+    };
+    if (failure != error && error is! AnyhowException) {
+      debugPrint('Vault: $error\n$stackTrace');
+    }
+    Error.throwWithStackTrace(failure, stackTrace);
+  }
+
   @override
-  Future<VaultRemoval?> removalPreview(String projectId) async {
+  Future<VaultRemoval?> removalPreview(String projectId) => _call(() async {
     final raw = await native.vaultRemovalPreview(projectId: projectId);
     if (raw == null) return null;
     final data = _map(raw);
@@ -33,35 +62,39 @@ class CoreVaultGateway
       location: data['location'] as String,
       submodule: data['submodule'] as bool,
     );
-  }
+  });
 
   @override
-  Future<void> unlink(String projectId, VaultRemoval confirmed) =>
-      native.unlinkVault(
-        projectId: projectId,
-        confirmed: jsonEncode({
-          'location': confirmed.location,
-          'submodule': confirmed.submodule,
-        }),
+  Future<void> unlink(String projectId, VaultRemoval confirmed) => _call(
+    () => native.unlinkVault(
+      projectId: projectId,
+      confirmed: jsonEncode({
+        'location': confirmed.location,
+        'submodule': confirmed.submodule,
+      }),
+    ),
+  );
+
+  @override
+  Future<List<SessionDraft>> drafts(String project, List<String> paths) =>
+      _call(
+        () async => [
+          for (final note
+              in jsonDecode(
+                    await native.sessionDraftNotes(
+                      projectId: project,
+                      paths: paths,
+                    ),
+                  )
+                  as List)
+            (
+              path: note[0] as String,
+              id: note[1] as String,
+              reviewed: note[2] as bool,
+              pending: note[3] as String,
+            ),
+        ],
       );
-
-  @override
-  Future<List<SessionDraft>> drafts(
-    String project,
-    List<String> paths,
-  ) async => [
-    for (final note
-        in jsonDecode(
-              await native.sessionDraftNotes(projectId: project, paths: paths),
-            )
-            as List)
-      (
-        path: note[0] as String,
-        id: note[1] as String,
-        reviewed: note[2] as bool,
-        pending: note[3] as String,
-      ),
-  ];
 
   @override
   Future<int> approve(
@@ -79,10 +112,12 @@ class CoreVaultGateway
     String projectId,
     String path, {
     required bool useTemplate,
-  }) => native.applyTemplate(
-    projectId: projectId,
-    location: path,
-    useTemplate: useTemplate,
+  }) => _call(
+    () => native.applyTemplate(
+      projectId: projectId,
+      location: path,
+      useTemplate: useTemplate,
+    ),
   );
 
   @override
@@ -91,26 +126,28 @@ class CoreVaultGateway
     String repositoryUrl,
     String path, {
     required bool useTemplate,
-  }) => native.applyTemplateToNewRepository(
-    projectId: projectId,
-    repositoryUrl: repositoryUrl,
-    location: path,
-    useTemplate: useTemplate,
+  }) => _call(
+    () => native.applyTemplateToNewRepository(
+      projectId: projectId,
+      repositoryUrl: repositoryUrl,
+      location: path,
+      useTemplate: useTemplate,
+    ),
   );
 
   @override
-  Future<FeedPreview> prepareFeed(String projectId) async {
+  Future<FeedPreview> prepareFeed(String projectId) => _call(() async {
     final data = _map(await native.feedPreview(projectId: projectId));
     return (
       areas: [
         for (final area in data['areas'] as List)
           (path: area[0] as String, count: area[1] as int),
       ],
-      warnings: (data['warnings'] as List).cast<String>(),
+      warnings: List<String>.from(data['warnings'] as List),
       defaultRules: data['default_rules'] as bool,
       revision: data['revision'] as String,
     );
-  }
+  });
 
   @override
   Future<RulesChat> startFeed(
@@ -120,7 +157,7 @@ class CoreVaultGateway
     String? effort, {
     required String expected,
     required bool confirmed,
-  }) async {
+  }) => _call(() async {
     final data = _map(
       await native.startFeed(
         projectId: projectId,
@@ -135,10 +172,10 @@ class CoreVaultGateway
       sessionId: data['session_id'] as String,
       prompt: data['prompt'] as String,
     );
-  }
+  });
 
   @override
-  Future<VaultNoteListing> listNotes(String projectId) async {
+  Future<VaultNoteListing> listNotes(String projectId) => _call(() async {
     final listing = _map(await native.listNotes(projectId: projectId));
     final workflow = listing['workflow'] as Map<String, dynamic>;
     return (
@@ -165,43 +202,49 @@ class CoreVaultGateway
           ),
       ],
     );
-  }
+  });
 
   @override
   Future<VaultNoteResult> approveNotes(
     String projectId,
     List<String> paths, {
     required bool confirmReviewed,
-  }) async => _noteResult(
-    await native.approveNotes(
-      projectId: projectId,
-      ids: paths,
-      confirmReviewed: confirmReviewed,
+  }) => _call(
+    () async => _noteResult(
+      await native.approveNotes(
+        projectId: projectId,
+        ids: paths,
+        confirmReviewed: confirmReviewed,
+      ),
     ),
   );
 
   @override
   Future<String> readNote(String projectId, String path) =>
-      native.readVaultNote(projectId: projectId, path: path);
+      _call(() => native.readVaultNote(projectId: projectId, path: path));
 
   @override
-  Future<VaultNoteResult> undoApproval(String projectId) async =>
-      _noteResult(await native.undoLastApproval(projectId: projectId));
+  Future<VaultNoteResult> undoApproval(String projectId) => _call(
+    () async =>
+        _noteResult(await native.undoLastApproval(projectId: projectId)),
+  );
 
   @override
   Future<bool> isSubmodule(String projectId) =>
-      native.vaultIsSubmodule(projectId: projectId);
+      _call(() => native.vaultIsSubmodule(projectId: projectId));
 
   @override
   Future<void> commitVault(
     String projectId,
     String message, {
     required bool confirmPointer,
-  }) => native.commitVault(
-    projectId: projectId,
-    message: message,
-    approved: true,
-    confirmPointer: confirmPointer,
+  }) => _call(
+    () => native.commitVault(
+      projectId: projectId,
+      message: message,
+      approved: true,
+      confirmPointer: confirmPointer,
+    ),
   );
 
   Map<String, dynamic> _map(String encoded) =>
@@ -211,12 +254,12 @@ class CoreVaultGateway
     final data = _map(encoded);
     return (
       count: data['count'] as int,
-      skipped: (data['skipped'] as List).cast<String>(),
+      skipped: List<String>.from(data['skipped'] as List),
     );
   }
 
   @override
-  Future<RulesMerge> proposeRulesMerge(String projectId) async {
+  Future<RulesMerge> proposeRulesMerge(String projectId) => _call(() async {
     final snapshot = await native.proposeRulesMerge(projectId: projectId);
     final result = jsonDecode(snapshot) as Map<String, dynamic>;
     final existing = result['existing'] as List<dynamic>;
@@ -230,7 +273,7 @@ class CoreVaultGateway
       secondary: result['secondary'] as String,
       diverged: result['diverged'] as bool,
     );
-  }
+  });
 
   @override
   Future<RulesLinkOutcome> linkRuleFiles(
@@ -238,20 +281,22 @@ class CoreVaultGateway
     RulesMerge expected,
     String content, {
     required bool synchronized,
-  }) async => switch (await native.linkRuleFiles(
-    projectId: projectId,
-    expected: expected.snapshot,
-    content: content,
-    approved: true,
-    synchronized: synchronized,
-  )) {
-    'linked' => RulesLinkOutcome.linked,
-    'synchronized' => RulesLinkOutcome.synchronized,
-    'symlink_unsupported' => RulesLinkOutcome.symlinkUnsupported,
-    final outcome => throw StateError(
-      'Resultado de vinculación desconocido: $outcome',
-    ),
-  };
+  }) => _call(
+    () async => switch (await native.linkRuleFiles(
+      projectId: projectId,
+      expected: expected.snapshot,
+      content: content,
+      approved: true,
+      synchronized: synchronized,
+    )) {
+      'linked' => RulesLinkOutcome.linked,
+      'synchronized' => RulesLinkOutcome.synchronized,
+      'symlink_unsupported' => RulesLinkOutcome.symlinkUnsupported,
+      final outcome => throw FormatException(
+        'Resultado de vinculación desconocido: $outcome',
+      ),
+    },
+  );
 
   @override
   Future<RulesChat> startAgentRulesChat(
@@ -259,7 +304,7 @@ class CoreVaultGateway
     String agent,
     String? model,
     String proposal,
-  ) async {
+  ) => _call(() async {
     final result =
         jsonDecode(
               await native.startAgentRulesChat(
@@ -274,13 +319,13 @@ class CoreVaultGateway
       sessionId: result['session_id'] as String,
       prompt: result['prompt'] as String,
     );
-  }
+  });
 
   @override
-  Future<VaultRules?> readRules(String projectId) async {
+  Future<VaultRules?> readRules(String projectId) => _call(() async {
     final rules = await native.readRules(projectId: projectId);
     return rules == null ? null : _rules(rules);
-  }
+  });
 
   @override
   Future<VaultRules> saveRules(
@@ -288,19 +333,21 @@ class CoreVaultGateway
     VaultRules expected,
     String content, {
     required bool confirmReviewed,
-  }) async => _rules(
-    await native.saveRules(
-      projectId: projectId,
-      expected: jsonEncode({
-        'content': expected.content,
-        'path': expected.path,
-        'is_default': expected.isDefault,
-        'reviewed': expected.reviewed,
-        'draft': expected.draft,
-      }),
-      content: content,
-      approved: true,
-      confirmReviewed: confirmReviewed,
+  }) => _call(
+    () async => _rules(
+      await native.saveRules(
+        projectId: projectId,
+        expected: jsonEncode({
+          'content': expected.content,
+          'path': expected.path,
+          'is_default': expected.isDefault,
+          'reviewed': expected.reviewed,
+          'draft': expected.draft,
+        }),
+        content: content,
+        approved: true,
+        confirmReviewed: confirmReviewed,
+      ),
     ),
   );
 
@@ -310,7 +357,7 @@ class CoreVaultGateway
     String agent,
     String? model,
     String proposal,
-  ) async {
+  ) => _call(() async {
     final result =
         jsonDecode(
               await native.startRulesChat(
@@ -325,7 +372,7 @@ class CoreVaultGateway
       sessionId: result['session_id'] as String,
       prompt: result['prompt'] as String,
     );
-  }
+  });
 
   VaultRules _rules(String encoded) {
     final rules = jsonDecode(encoded) as Map<String, dynamic>;
@@ -339,31 +386,36 @@ class CoreVaultGateway
   }
 
   @override
-  Stream<VaultScanEvent> scan(String projectId, VaultLocation location) =>
-      native
-          .scanStructure(
-            projectId: projectId,
-            location: location.path,
-            repositoryUrl: location.repositoryUrl,
-          )
-          .map(
-            (event) => VaultScanEvent(
-              kind: event.kind,
-              id: event.scanId,
-              read: event.read,
-              total: event.total,
-              structure: _structure(event.structure),
-              error: event.error,
-            ),
-          );
+  Stream<VaultScanEvent> scan(String projectId, VaultLocation location) async* {
+    try {
+      await for (final event in native.scanStructure(
+        projectId: projectId,
+        location: location.path,
+        repositoryUrl: location.repositoryUrl,
+      )) {
+        yield VaultScanEvent(
+          kind: event.kind,
+          id: event.scanId,
+          read: event.read,
+          total: event.total,
+          structure: _structure(event.structure),
+          error: event.error,
+        );
+      }
+    } catch (error, stackTrace) {
+      _translate(error, stackTrace);
+    }
+  }
 
   @override
-  Future<VaultStructure?> cancelScan(String scanId) async =>
-      _structure(await native.cancelScan(scanId: scanId));
+  Future<VaultStructure?> cancelScan(String scanId) =>
+      _call(() async => _structure(await native.cancelScan(scanId: scanId)));
 
   @override
-  Future<VaultStructure?> getSavedStructure(String projectId) async =>
-      _structure(await native.getSavedStructure(projectId: projectId));
+  Future<VaultStructure?> getSavedStructure(String projectId) => _call(
+    () async =>
+        _structure(await native.getSavedStructure(projectId: projectId)),
+  );
 
   @override
   Future<void> confirmStructure(
@@ -371,12 +423,14 @@ class CoreVaultGateway
     VaultLocation location,
     VaultStructure structure, {
     required bool draftRules,
-  }) => native.linkRecognizedVault(
-    projectId: projectId,
-    repositoryUrl: location.repositoryUrl,
-    location: location.path,
-    structure: jsonEncode(structure.values),
-    draftRules: draftRules,
+  }) => _call(
+    () => native.linkRecognizedVault(
+      projectId: projectId,
+      repositoryUrl: location.repositoryUrl,
+      location: location.path,
+      structure: jsonEncode(structure.values),
+      draftRules: draftRules,
+    ),
   );
 
   VaultStructure? _structure(String? encoded) => encoded == null
@@ -384,14 +438,15 @@ class CoreVaultGateway
       : VaultStructure(jsonDecode(encoded) as Map<String, dynamic>);
 
   @override
-  Future<void> linkSameRepository(String projectId, String path) =>
-      native.linkSameRepoVault(projectId: projectId, location: path);
+  Future<void> linkSameRepository(String projectId, String path) => _call(
+    () => native.linkSameRepoVault(projectId: projectId, location: path),
+  );
 
   @override
   Future<void> linkExistingRepository(
     String projectId,
     VaultLocation location,
-  ) async {
+  ) => _call(() async {
     final result = await native
         .linkExistingVaultWithEvents(
           projectId: projectId,
@@ -400,16 +455,10 @@ class CoreVaultGateway
         )
         .first;
     if (result.kind != 'vault_linked') {
-      throw VaultLinkException(result.error ?? 'No se pudo vincular el Vault.');
+      throw VaultFailure(
+        'link_failed',
+        result.error ?? 'No se pudo vincular el Vault.',
+      );
     }
-  }
-}
-
-class VaultLinkException implements Exception {
-  const VaultLinkException(this.message);
-
-  final String message;
-
-  @override
-  String toString() => message;
+  });
 }

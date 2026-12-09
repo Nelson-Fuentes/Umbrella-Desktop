@@ -36,7 +36,12 @@ import '../modules/workspace/application/services/workspace_controller.dart';
 import '../modules/workspace/domain/enums/project_status.dart';
 import '../modules/workspace/domain/repositories/project_repository.dart';
 import '../modules/workspace/infrastructure/views/projects_workspace_screen.dart';
+import '../shared/errors/user_message.dart';
+import '../shared/system_notifier.dart';
+import '../shared/widgets/error_message.dart';
+import '../shared/widgets/notice.dart';
 import '../shared/widgets/sidebar_navigation.dart';
+import '../shared/widgets/state_card.dart';
 import '../shared/widgets/workspace_shell.dart';
 import 'splash_screen.dart';
 import 'theme/app_theme.dart';
@@ -49,6 +54,22 @@ String? authRedirect(AuthStatus status, String path) => switch (status) {
     path == '/login' || path == '/splash' ? '/projects' : null,
 };
 
+final _validQueryIdPattern = RegExp(r'^[A-Za-z0-9._:=-]+$');
+
+String? _validatedQueryId(String? value) {
+  final trimmed = value?.trim();
+  if (trimmed == null || trimmed.isEmpty) return null;
+  return _validQueryIdPattern.hasMatch(trimmed) ? trimmed : null;
+}
+
+void _back(BuildContext context, String fallback) {
+  if (context.canPop()) {
+    context.pop();
+  } else {
+    context.go(fallback);
+  }
+}
+
 Future<void> _selectProject(
   BuildContext context,
   ProjectConfigController config,
@@ -56,9 +77,10 @@ Future<void> _selectProject(
   bool configure = false,
 }) async {
   final delegate = GoRouter.of(context).routerDelegate;
-  final page = delegate.currentConfiguration.last.pageKey;
+  final page = delegate.currentConfiguration.lastOrNull?.pageKey;
   await config.switchProject(id);
   if (context.mounted &&
+      page != null &&
       delegate.currentConfiguration.lastOrNull?.pageKey == page &&
       config.activeProjectId == id) {
     if (configure) {
@@ -74,10 +96,27 @@ GoRouter createRouter(
   LoginController login,
   ProjectRepository projects, {
   ProjectConfigRepository projectConfig = const CoreProjectConfigRepository(),
+  CoreChatGateway chatGateway = const CoreChatGateway(),
+  CoreVaultGateway vaultGateway = const CoreVaultGateway(),
+  SystemNotifier? notifier,
 }) {
   Future<String?> refreshProtectedRoute(String path) async {
     await auth.refresh();
     return authRedirect(auth.status, path);
+  }
+
+  Future<String?> refreshVaultRoute(
+    BuildContext context,
+    GoRouterState state,
+  ) async {
+    final target = await refreshProtectedRoute(state.uri.path);
+    if (target != null) return target;
+    if (context.mounted &&
+        _WorkspaceScope.maybeOf(context)?.projectConfig.activeProjectId ==
+            null) {
+      return '/projects';
+    }
+    return null;
   }
 
   return GoRouter(
@@ -102,10 +141,14 @@ GoRouter createRouter(
             key: ValueKey(session.id),
             repository: projects,
             projectConfig: projectConfig,
+            chatGateway: chatGateway,
+            vaultGateway: vaultGateway,
             path: state.uri.path,
-            activePage: GoRouter.of(
-              context,
-            ).routerDelegate.currentConfiguration.last.pageKey,
+            activePage:
+                GoRouter.of(
+                  context,
+                ).routerDelegate.currentConfiguration.lastOrNull?.pageKey ??
+                state.pageKey,
             footer: UserMenu(
               displayName: session.user.displayName,
               avatarUrl: session.user.avatarUrl,
@@ -177,7 +220,7 @@ GoRouter createRouter(
                 key: state.pageKey,
                 child: ProjectOverviewScreen(
                   controller: workspace.projectConfig,
-                  data: _overviewData(context),
+                  data: workspace.overviewData(state.pageKey),
                   onProjects: () => context.go('/projects'),
                   onConfigure: () => _openConfiguration(context),
                   onChat: () => context.push('/projects/chat'),
@@ -192,14 +235,27 @@ GoRouter createRouter(
             pageBuilder: (context, state) {
               final workspace = _WorkspaceScope.of(context);
               final config = workspace.projectConfig;
+              final sessionParam = _validatedQueryId(
+                state.uri.queryParameters['session'],
+              );
+              final initialDraft = switch (state.extra) {
+                _FeedNavigation(:final prompt) => prompt,
+                final String draft => draft,
+                _ => null,
+              };
+              final sendInitialDraft =
+                  initialDraft != null &&
+                  initialDraft.trim().isNotEmpty &&
+                  state.uri.queryParameters['send'] == '1';
               return NoTransitionPage(
                 key: state.pageKey,
                 child: ListenableBuilder(
                   listenable: config,
                   builder: (context, _) => ChatScreen(
                     key: ValueKey((config.activeProjectId, state.uri.query)),
-                    gateway: const CoreChatGateway(),
-                    noteApproval: const CoreVaultGateway(),
+                    gateway: chatGateway,
+                    noteApproval: vaultGateway,
+                    notifier: notifier,
                     onSidebarConnection: (chat, connected) =>
                         workspace.connectChat(state.pageKey, chat, connected),
                     sidebarVisible:
@@ -209,35 +265,25 @@ GoRouter createRouter(
                     onConfiguration: () => _openConfiguration(context),
                     onOverview: () => context.go('/projects/overview'),
                     onProjects: () => context.go('/projects'),
-                    onBack: () {
-                      if (context.canPop()) {
-                        context.pop();
-                      } else {
-                        context.go('/projects/overview');
-                      }
-                    },
-                    initialSession: state.uri.queryParameters['session'],
-                    initialDraft: switch (state.extra) {
-                      _FeedNavigation(:final prompt) => prompt,
-                      final String draft => draft,
-                      _ => null,
-                    },
-                    sendInitialDraft: state.uri.queryParameters['send'] == '1',
+                    onBack: () => _back(context, '/projects/overview'),
+                    initialSession: sessionParam,
+                    initialDraft: initialDraft,
+                    sendInitialDraft: sendInitialDraft,
                     buildSessionActions:
                         state.uri.queryParameters['feed'] == '1'
                         ? (sessionId, running) {
                             final projectId = config.activeProjectId;
                             if (projectId == null ||
-                                sessionId !=
-                                    state.uri.queryParameters['session']) {
+                                sessionId != sessionParam) {
                               return const SizedBox.shrink();
                             }
                             return VaultFeedChatActions(
                               projectId: projectId,
-                              gateway: const CoreVaultGateway(),
+                              gateway: vaultGateway,
                               running: running,
-                              loadAgents: _vaultFeedAgents,
-                              loadSessions: _vaultFeedSessions,
+                              loadAgents: () => _vaultFeedAgents(chatGateway),
+                              loadSessions: () =>
+                                  _vaultFeedSessions(chatGateway),
                               onRules: () =>
                                   context.push('/projects/vault/rules'),
                               onOpenChat: (session, prompt, baseline) =>
@@ -265,7 +311,7 @@ GoRouter createRouter(
           ),
           GoRoute(
             path: '/projects/vault/rules',
-            redirect: (_, state) => refreshProtectedRoute(state.uri.path),
+            redirect: refreshVaultRoute,
             pageBuilder: (context, state) {
               final config = _WorkspaceScope.of(context).projectConfig;
               return NoTransitionPage(
@@ -276,24 +322,24 @@ GoRouter createRouter(
                     final projectId = config.activeProjectId;
                     if (projectId == null) {
                       return const Center(
-                        child: Text('Selecciona un proyecto.'),
+                        child: StateCard.empty(
+                          title: 'Selecciona un proyecto.',
+                        ),
                       );
                     }
                     return RulesEditor(
                       key: ValueKey(projectId),
                       projectId: projectId,
-                      gateway: const CoreVaultGateway(),
-                      agentRulesGateway: const CoreVaultGateway(),
+                      gateway: vaultGateway,
+                      agentRulesGateway: vaultGateway,
                       loadAgents: () async => [
-                        for (final agent
-                            in await const CoreChatGateway().listAgents())
-                          if (agent.available)
-                            (
-                              id: agent.id,
-                              name: agent.name,
-                              models: agent.models,
-                              freeModelEntry: agent.freeModelEntry,
-                            ),
+                        for (final agent in await _availableAgents(chatGateway))
+                          (
+                            id: agent.id,
+                            name: agent.name,
+                            models: agent.models,
+                            freeModelEntry: agent.freeModelEntry,
+                          ),
                       ],
                       onOpenChat: (chat) => context.push(
                         Uri(
@@ -305,13 +351,7 @@ GoRouter createRouter(
                         ).toString(),
                         extra: chat.prompt,
                       ),
-                      onClose: () {
-                        if (context.canPop()) {
-                          context.pop();
-                        } else {
-                          context.go('/projects/config');
-                        }
-                      },
+                      onClose: () => _back(context, '/projects/config'),
                     );
                   },
                 ),
@@ -320,7 +360,7 @@ GoRouter createRouter(
           ),
           GoRoute(
             path: '/projects/vault',
-            redirect: (_, state) => refreshProtectedRoute(state.uri.path),
+            redirect: refreshVaultRoute,
             pageBuilder: (context, state) {
               final config = _WorkspaceScope.of(context).projectConfig;
               return NoTransitionPage(
@@ -331,14 +371,17 @@ GoRouter createRouter(
                     final projectId = config.activeProjectId;
                     if (projectId == null) {
                       return const Center(
-                        child: Text(
-                          'Selecciona un proyecto para configurar el Vault.',
+                        child: StateCard.empty(
+                          title:
+                              'Selecciona un proyecto para configurar el Vault.',
                         ),
                       );
                     }
                     return _ProjectVaultRoute(
                       key: ValueKey(projectId),
                       projectId: projectId,
+                      vaultGateway: vaultGateway,
+                      chatGateway: chatGateway,
                       repositoryPath: config.activeProject?.localPath,
                       submodules: config.configuration?.submodules ?? const [],
                       onCreateRepository: () =>
@@ -352,13 +395,7 @@ GoRouter createRouter(
                                 'https://github.com/${entry.repository.fullName}.git',
                           ),
                       ],
-                      onClose: () {
-                        if (context.canPop()) {
-                          context.pop();
-                        } else {
-                          context.go('/projects/config');
-                        }
-                      },
+                      onClose: () => _back(context, '/projects/config'),
                     );
                   },
                 ),
@@ -378,7 +415,9 @@ GoRouter createRouter(
               }
               final workspace = _WorkspaceScope.of(context);
               final controller = workspace.controller;
-              final githubProject = state.uri.queryParameters['project'];
+              final githubProject = _validatedQueryId(
+                state.uri.queryParameters['project'],
+              );
               void closeSetup() {
                 if (githubProject == null) {
                   context.go('/projects/config');
@@ -417,34 +456,28 @@ GoRouter createRouter(
                     final id = config.activeProjectId;
                     if (id == null) return;
                     try {
-                      await const CoreVaultGateway().linkSameRepository(
-                        id,
-                        path,
-                      );
+                      await vaultGateway.linkSameRepository(id, path);
                       if (context.mounted && config.activeProjectId == id) {
                         await config.load();
                       }
                     } catch (error) {
                       if (!context.mounted) return;
-                      ScaffoldMessenger.of(
-                        context,
-                      ).showSnackBar(SnackBar(content: Text(error.toString())));
+                      Notice.show(context, title: userMessage(error));
                     }
                   },
                   onRemoveVault: () async {
                     final config = workspace.projectConfig;
                     final id = config.activeProjectId;
                     if (id == null) return;
-                    const gateway = CoreVaultGateway();
                     try {
-                      final vault = await gateway.removalPreview(id);
+                      final vault = await vaultGateway.removalPreview(id);
                       if (!context.mounted || config.activeProjectId != id) {
                         return;
                       }
                       if (vault == null ||
                           await _confirmVaultRemoval(
                             context,
-                            gateway,
+                            vaultGateway,
                             id,
                             vault,
                           )) {
@@ -454,22 +487,14 @@ GoRouter createRouter(
                       }
                     } catch (error) {
                       if (!context.mounted) return;
-                      ScaffoldMessenger.of(
-                        context,
-                      ).showSnackBar(SnackBar(content: Text(error.toString())));
+                      Notice.show(context, title: userMessage(error));
                     }
                   },
                   onProjectAddedForVault: () {
                     controller.refreshProjects();
                     context.go('/projects/vault');
                   },
-                  onBack: () {
-                    if (context.canPop()) {
-                      context.pop();
-                    } else {
-                      context.go('/projects/overview');
-                    }
-                  },
+                  onBack: () => _back(context, '/projects/overview'),
                 ),
               );
             },
@@ -515,6 +540,8 @@ class _ProjectVaultRoute extends StatefulWidget {
   const _ProjectVaultRoute({
     super.key,
     required this.projectId,
+    required this.vaultGateway,
+    required this.chatGateway,
     required this.onClose,
     this.repositoryPath,
     this.submodules = const [],
@@ -525,6 +552,8 @@ class _ProjectVaultRoute extends StatefulWidget {
   final Future<List<VaultSubmodule>> Function()? loadRepositories;
   final Future<VaultSubmodule?> Function()? onCreateRepository;
   final String projectId;
+  final CoreVaultGateway vaultGateway;
+  final CoreChatGateway chatGateway;
   final VoidCallback onClose;
   final String? repositoryPath;
   final List<VaultSubmodule> submodules;
@@ -540,24 +569,28 @@ class _FeedNavigation {
   final Map<String, String>? baseline;
 }
 
-Future<List<FeedAgent>> _vaultFeedAgents() async => [
-  for (final agent in await const CoreChatGateway().listAgents())
-    if (agent.available)
-      (
-        id: agent.id,
-        name: agent.name,
-        models: agent.models,
-        freeModelEntry: agent.freeModelEntry,
-        efforts: (model) => {
-          for (final effort in agent.efforts(model)) effort: effortName(effort),
-        },
-      ),
+Future<List<ChatAgent>> _availableAgents(CoreChatGateway chatGateway) async => [
+  for (final agent in await chatGateway.listAgents())
+    if (agent.available) agent,
 ];
 
-Future<List<FeedSession>> _vaultFeedSessions() async => [
-  for (final session in await const CoreChatGateway().sessions(
-    'Alimentación del Vault',
-  ))
+Future<List<FeedAgent>> _vaultFeedAgents(CoreChatGateway chatGateway) async => [
+  for (final agent in await _availableAgents(chatGateway))
+    (
+      id: agent.id,
+      name: agent.name,
+      models: agent.models,
+      freeModelEntry: agent.freeModelEntry,
+      efforts: (model) => {
+        for (final effort in agent.efforts(model)) effort: effortName(effort),
+      },
+    ),
+];
+
+Future<List<FeedSession>> _vaultFeedSessions(
+  CoreChatGateway chatGateway,
+) async => [
+  for (final session in await chatGateway.sessions('Alimentación del Vault'))
     (id: session.id, title: session.title),
 ];
 
@@ -597,17 +630,19 @@ Future<bool> _confirmVaultRemoval(
     false;
 
 class _ProjectVaultRouteState extends State<_ProjectVaultRoute> {
-  static const _gateway = CoreVaultGateway();
-  late final _controller = VaultController(_gateway, widget.projectId);
+  late final _controller = VaultController(
+    widget.vaultGateway,
+    widget.projectId,
+  );
   late Future<VaultRemoval?> _linked = _loadVault();
 
   Future<VaultRemoval?> _loadVault() =>
-      _gateway.removalPreview(widget.projectId);
+      widget.vaultGateway.removalPreview(widget.projectId);
 
   Future<void> _remove(VaultRemoval vault, bool replace) async {
     final removed = await _confirmVaultRemoval(
       context,
-      _gateway,
+      widget.vaultGateway,
       widget.projectId,
       vault,
       replace: replace,
@@ -631,12 +666,24 @@ class _ProjectVaultRouteState extends State<_ProjectVaultRoute> {
     future: _linked,
     builder: (context, linked) {
       if (linked.connectionState != ConnectionState.done) {
-        return const Center(child: CircularProgressIndicator());
+        return const Center(
+          child: StateCard.loading(title: 'Cargando configuración del Vault…'),
+        );
       }
       if (linked.hasError) {
-        return Scaffold(
-          appBar: AppBar(title: const Text('Configuración del Vault')),
-          body: Center(child: Text(linked.error.toString())),
+        return Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(
+              maxWidth: WorkspaceLayout.maxWidth,
+            ),
+            child: Padding(
+              padding: WorkspaceLayout.pagePadding,
+              child: ErrorMessage(
+                message: userMessage(linked.error!),
+                onRetry: () => setState(() => _linked = _loadVault()),
+              ),
+            ),
+          ),
         );
       }
       final vault = linked.data;
@@ -648,19 +695,19 @@ class _ProjectVaultRouteState extends State<_ProjectVaultRoute> {
           submodules: widget.submodules,
           onCreateRepository: widget.onCreateRepository,
           loadRepositories: widget.loadRepositories,
-          scanGateway: const CoreVaultGateway(),
-          templateGateway: const CoreVaultGateway(),
+          scanGateway: widget.vaultGateway,
+          templateGateway: widget.vaultGateway,
           onRules: () => setState(() => _linked = _loadVault()),
         );
       }
       return VaultSettingsPage(
         projectId: widget.projectId,
-        gateway: const CoreVaultGateway(),
+        gateway: widget.vaultGateway,
         onClose: widget.onClose,
         onRemove: (replace) => _remove(vault, replace),
         onRules: () => context.push('/projects/vault/rules'),
-        loadAgents: _vaultFeedAgents,
-        loadSessions: _vaultFeedSessions,
+        loadAgents: () => _vaultFeedAgents(widget.chatGateway),
+        loadSessions: () => _vaultFeedSessions(widget.chatGateway),
         onOpenChat: (session, prompt, baseline) =>
             _openVaultFeedChat(context, session, prompt, baseline),
       );
@@ -671,8 +718,8 @@ class _ProjectVaultRouteState extends State<_ProjectVaultRoute> {
 void _openConfiguration(BuildContext context) {
   final route = GoRouter.of(
     context,
-  ).routerDelegate.currentConfiguration.last.route;
-  if (route.path != '/projects/config') {
+  ).routerDelegate.currentConfiguration.lastOrNull?.route;
+  if (route?.path != '/projects/config') {
     context.push('/projects/config');
   }
 }
@@ -681,10 +728,13 @@ void _openSession(BuildContext context, String id) => context.push(
   Uri(path: '/projects/chat', queryParameters: {'session': id}).toString(),
 );
 
-Future<List<ChatSessionSummary>> _projectSessions(String? projectId) async {
+Future<List<ChatSessionSummary>> _projectSessions(
+  CoreChatGateway chatGateway,
+  String? projectId,
+) async {
   if (projectId == null) return [];
   try {
-    return await const CoreChatGateway().sessions('');
+    return await chatGateway.sessions('');
   } catch (_) {
     return [];
   }
@@ -693,11 +743,12 @@ Future<List<ChatSessionSummary>> _projectSessions(String? projectId) async {
 Future<void> _showProjectSearch(
   BuildContext context,
   ProjectConfigController config,
+  CoreChatGateway chatGateway,
   VoidCallback toggleTheme, [
   bool? dark,
 ]) async {
   final projectId = config.activeProjectId;
-  final sessions = await _projectSessions(projectId);
+  final sessions = await _projectSessions(chatGateway, projectId);
   if (!context.mounted || config.activeProjectId != projectId) return;
   final isDark = dark ?? Theme.of(context).brightness == Brightness.dark;
   final colors = isDark ? ChatColors.dark : ChatColors.light;
@@ -723,8 +774,10 @@ Future<void> _showProjectSearch(
   );
 }
 
-Future<OverviewData> _overviewData(BuildContext context) async {
-  const gateway = CoreChatGateway();
+Future<OverviewData> _overviewData(
+  BuildContext context,
+  CoreChatGateway gateway,
+) async {
   Future<List<T>> available<T>(Future<List<T>> Function() read) async {
     try {
       return await read();
@@ -794,6 +847,8 @@ class _WorkspaceSession extends StatefulWidget {
     super.key,
     required this.repository,
     required this.projectConfig,
+    required this.chatGateway,
+    required this.vaultGateway,
     required this.path,
     required this.activePage,
     required this.footer,
@@ -803,6 +858,8 @@ class _WorkspaceSession extends StatefulWidget {
 
   final ProjectRepository repository;
   final ProjectConfigRepository projectConfig;
+  final CoreChatGateway chatGateway;
+  final CoreVaultGateway vaultGateway;
   final String path;
   final LocalKey activePage;
   final Widget footer;
@@ -819,6 +876,21 @@ class _WorkspaceSessionState extends State<_WorkspaceSession> {
   final _chats = <LocalKey, ChatScreenState>{};
   String? _historyProject;
   Future<List<ChatSessionSummary>>? _history;
+  LocalKey? _overviewPageKey;
+  String? _overviewProject;
+  Future<OverviewData>? _overviewFuture;
+
+  Future<OverviewData> _cachedOverviewData(LocalKey pageKey) {
+    final projectId = _projectConfig.activeProjectId;
+    if (_overviewFuture == null ||
+        _overviewPageKey != pageKey ||
+        _overviewProject != projectId) {
+      _overviewPageKey = pageKey;
+      _overviewProject = projectId;
+      _overviewFuture = _overviewData(context, widget.chatGateway);
+    }
+    return _overviewFuture!;
+  }
 
   ChatScreenState? get _activeChat {
     if (widget.path != '/projects/chat') return null;
@@ -846,7 +918,13 @@ class _WorkspaceSessionState extends State<_WorkspaceSession> {
   void _activeProjectChanged() {
     if (_historyProject != _projectConfig.activeProjectId) _reloadHistory();
     unawaited(
-      _controller.setActiveUmbrellaProject(_projectConfig.activeProjectId),
+      _controller
+          .setActiveUmbrellaProject(_projectConfig.activeProjectId)
+          .catchError((Object error) {
+            if (mounted) {
+              Notice.show(context, title: userMessage(error));
+            }
+          }),
     );
   }
 
@@ -861,7 +939,7 @@ class _WorkspaceSessionState extends State<_WorkspaceSession> {
 
   void _reloadHistory() {
     _historyProject = _projectConfig.activeProjectId;
-    _history = _projectSessions(_historyProject);
+    _history = _projectSessions(widget.chatGateway, _historyProject);
   }
 
   void _connectChat(LocalKey page, ChatScreenState chat, bool connected) {
@@ -878,16 +956,15 @@ class _WorkspaceSessionState extends State<_WorkspaceSession> {
   Future<void> _editHistory(Future<void> Function(CoreChatGateway) edit) async {
     final project = _projectConfig.activeProjectId;
     try {
-      await edit(const CoreChatGateway());
+      await edit(widget.chatGateway);
       if (mounted && _projectConfig.activeProjectId == project) {
         setState(_reloadHistory);
       }
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('No se pudo actualizar el historial de sesiones.'),
-          ),
+        Notice.show(
+          context,
+          title: 'No se pudo actualizar el historial de sesiones.',
         );
       }
     }
@@ -903,7 +980,13 @@ class _WorkspaceSessionState extends State<_WorkspaceSession> {
 
   VoidCallback? get _searchAction => _section == SidebarSection.chat
       ? _activeChat?.searchAction
-      : () => _showProjectSearch(context, _projectConfig, _toggleTheme, _dark);
+      : () => _showProjectSearch(
+          context,
+          _projectConfig,
+          widget.chatGateway,
+          _toggleTheme,
+          _dark,
+        );
 
   Widget _buildSidebar(BuildContext context) {
     final chat = _activeChat;
@@ -997,6 +1080,7 @@ class _WorkspaceSessionState extends State<_WorkspaceSession> {
       projectConfig: _projectConfig,
       onToggleTheme: _toggleTheme,
       connectChat: _connectChat,
+      overviewData: _cachedOverviewData,
       child: CallbackShortcuts(
         bindings: {
           const SingleActivator(LogicalKeyboardKey.keyN, control: true):
@@ -1041,6 +1125,7 @@ class _WorkspaceScope extends InheritedWidget {
     required this.projectConfig,
     required this.onToggleTheme,
     required this.connectChat,
+    required this.overviewData,
     required super.child,
   });
 
@@ -1048,9 +1133,13 @@ class _WorkspaceScope extends InheritedWidget {
   final ProjectConfigController projectConfig;
   final VoidCallback onToggleTheme;
   final void Function(LocalKey, ChatScreenState, bool) connectChat;
+  final Future<OverviewData> Function(LocalKey) overviewData;
 
   static _WorkspaceScope of(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<_WorkspaceScope>()!;
+
+  static _WorkspaceScope? maybeOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_WorkspaceScope>();
 
   @override
   bool updateShouldNotify(_WorkspaceScope oldWidget) =>

@@ -1,3 +1,5 @@
+import '../../../../shared/errors/user_message.dart';
+
 import 'package:flutter_rust_bridge/flutter_rust_bridge.dart'
     show AnyhowException;
 
@@ -102,9 +104,7 @@ class CoreProjectRepository implements ProjectRepository {
         _ => ProjectFailureKind.unavailable,
       };
       if (includeDiagnostic && kind == ProjectFailureKind.unavailable) {
-        final detail = error.message == 'internal'
-            ? 'internal'
-            : 'AnyhowException';
+        final detail = userMessage(error);
         Error.throwWithStackTrace(ProjectErrorDiagnostic(detail), stackTrace);
       }
       Error.throwWithStackTrace(kind, stackTrace);

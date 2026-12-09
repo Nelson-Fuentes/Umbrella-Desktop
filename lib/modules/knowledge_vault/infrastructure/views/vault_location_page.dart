@@ -5,7 +5,7 @@ import '../../../../app/theme/typography.dart';
 import '../../../../shared/widgets/icon_action.dart';
 import '../../../../shared/widgets/notice.dart';
 import '../../../../shared/widgets/screen_header.dart';
-import '../../../../shared/widgets/state_card.dart';
+import '../../../../shared/widgets/searchable_repository_list.dart';
 import '../../../../shared/widgets/status_chip.dart';
 import '../../../../shared/widgets/surface_card.dart';
 import '../../application/vault_controller.dart';
@@ -162,13 +162,15 @@ class _VaultLocationPageState extends State<VaultLocationPage> {
                 ],
                 actions: [
                   if (widget.onRules != null)
-                    OutlinedButton(
+                    IconAction(
+                      label: 'Reglas del Vault',
+                      icon: Icons.rule,
                       onPressed: busy ? null : widget.onRules,
-                      child: const Text('Reglas del Vault'),
                     ),
-                  TextButton(
+                  IconAction(
+                    label: 'Omitir',
+                    icon: Icons.skip_next,
                     onPressed: busy ? null : widget.onClose,
-                    child: const Text('Omitir'),
                   ),
                 ],
               ),
@@ -279,12 +281,25 @@ class _VaultLocationPageState extends State<VaultLocationPage> {
                             ),
                           if (_showRepository &&
                               widget.loadRepositories != null)
-                            _RepositoryPicker(
+                            SearchableRepositoryList<VaultSubmodule>(
                               load: widget.loadRepositories!,
-                              selected: _submodule,
-                              enabled: !busy,
-                              onSelect: (module) =>
-                                  setState(() => _submodule = module),
+                              labelOf: _repositoryLabel,
+                              wrapResults: (child) => SurfaceCard(
+                                padding: EdgeInsets.zero,
+                                child: child,
+                              ),
+                              itemBuilder: (_, entry) => ListTile(
+                                selected: _submodule == entry,
+                                onTap: !busy
+                                    ? () => setState(() => _submodule = entry)
+                                    : null,
+                                leading: Icon(
+                                  _submodule == entry
+                                      ? Icons.radio_button_checked
+                                      : Icons.radio_button_unchecked,
+                                ),
+                                title: Text(_repositoryLabel(entry)),
+                              ),
                             ),
                           if (_showRepository &&
                               widget.loadRepositories == null)
@@ -373,101 +388,23 @@ class _VaultLocationPageState extends State<VaultLocationPage> {
       value == null || value.trim().isEmpty ? 'Completa este campo.' : null;
 }
 
-class _RepositoryPicker extends StatefulWidget {
-  const _RepositoryPicker({
-    required this.load,
-    required this.selected,
-    required this.enabled,
-    required this.onSelect,
-  });
-
-  final Future<List<VaultSubmodule>> Function() load;
-  final VaultSubmodule? selected;
-  final bool enabled;
-  final ValueChanged<VaultSubmodule> onSelect;
-
-  @override
-  State<_RepositoryPicker> createState() => _RepositoryPickerState();
-}
-
-class _RepositoryPickerState extends State<_RepositoryPicker> {
-  late var _repositories = widget.load();
-  String _search = '';
-  int _visible = 10;
-
-  @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    spacing: 12,
-    children: [
-      TextField(
-        decoration: const InputDecoration(
-          prefixIcon: Icon(Icons.search),
-          labelText: 'Buscar repositorio…',
-        ),
-        onChanged: (value) => setState(() {
-          _search = value.trim().toLowerCase();
-          _visible = 10;
-        }),
-      ),
-      FutureBuilder(
-        future: _repositories,
-        builder: (context, snapshot) {
-          if (snapshot.hasError) {
-            return StateCard.error(
-              title: snapshot.error.toString(),
-              actions: [
-                IconAction(
-                  label: 'Reintentar',
-                  icon: Icons.refresh,
-                  onPressed: () =>
-                      setState(() => _repositories = widget.load()),
-                ),
-              ],
-            );
-          }
-          if (!snapshot.hasData) {
-            return const StateCard.loading(title: 'Cargando repositorios…');
-          }
-          final entries = [
-            for (final entry in snapshot.requireData)
-              if (entry.name.toLowerCase().contains(_search)) entry,
-          ];
-          if (entries.isEmpty) {
-            return StateCard.empty(
-              title: _search.isEmpty
-                  ? 'No hay repositorios disponibles.'
-                  : 'Sin repositorios para esta búsqueda',
-            );
-          }
-          return SurfaceCard(
-            padding: EdgeInsets.zero,
-            child: Column(
-              children: [
-                for (final entry in entries.take(_visible))
-                  ListTile(
-                    selected: widget.selected == entry,
-                    onTap: widget.enabled ? () => widget.onSelect(entry) : null,
-                    leading: Icon(
-                      widget.selected == entry
-                          ? Icons.radio_button_checked
-                          : Icons.radio_button_unchecked,
-                    ),
-                    title: Text(entry.name),
-                  ),
-                if (entries.length > _visible)
-                  IconAction(
-                    label: 'Cargar más repositorios',
-                    icon: Icons.expand_more,
-                    onPressed: () => setState(() => _visible += 10),
-                  ),
-              ],
-            ),
-          );
-        },
-      ),
-    ],
-  );
+String _repositoryLabel(VaultSubmodule entry) {
+  if (entry.name.contains('/')) return entry.name;
+  final url = entry.url;
+  if (url != null) {
+    final uri = Uri.tryParse(url);
+    final segments = uri?.pathSegments
+        .where((segment) => segment.isNotEmpty)
+        .toList();
+    if (segments != null && segments.length >= 2) {
+      final repo = segments.last.endsWith('.git')
+          ? segments.last.substring(0, segments.last.length - 4)
+          : segments.last;
+      final owner = segments[segments.length - 2];
+      if (owner.isNotEmpty && repo.isNotEmpty) return '$owner/$repo';
+    }
+  }
+  return entry.name;
 }
 
 class _LocationOption extends StatelessWidget {

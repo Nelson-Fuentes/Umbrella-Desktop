@@ -4,6 +4,72 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:umbrella_desktop/modules/agent_chat/application/chat_controller.dart';
 
 void main() {
+  for (final kind in ['event', 'stream error', 'stream closed']) {
+    test('un fallo de fondo marca la sesión no leída ($kind)', () async {
+      final gateway = _FakeManagedGateway();
+      final background = <String>[];
+      final controller = ChatController(
+        gateway,
+        onBackgroundResponse: background.add,
+      );
+      addTearDown(() => unawaited(gateway.events.close()));
+      addTearDown(controller.dispose);
+      await controller.prepare();
+      await controller.refreshAgents();
+      controller.send('hola');
+      await controller.open('s2');
+
+      switch (kind) {
+        case 'event':
+          gateway.emit('s1', ChatEventKind.error);
+        case 'stream error':
+          gateway.events.addError(StateError('stream failed'));
+        case 'stream closed':
+          await gateway.events.close();
+      }
+      await pumpEventQueue();
+
+      expect(controller.hasUnread('s1'), isTrue);
+      expect(background, ['s1']);
+      expect(gateway.events.hasListener, isFalse);
+    });
+  }
+
+  test('detiene una sesión activa antes de borrarla y abre otra', () async {
+    final gateway = _FakeManagedGateway();
+    final controller = ChatController(gateway);
+    addTearDown(() => unawaited(gateway.events.close()));
+    addTearDown(controller.dispose);
+    await controller.prepare();
+    await controller.refreshAgents();
+    controller.send('hola');
+    controller.loading = true;
+
+    await controller.delete('s1');
+
+    expect(gateway.operations, ['stop:s1', 'delete:s1']);
+    expect(controller.sessionId, 's2');
+    expect(gateway.events.hasListener, isFalse);
+  });
+
+  test('termina el turno y cancela el stream ante JSON inválido', () async {
+    final gateway = _FakeManagedGateway();
+    final controller = ChatController(gateway);
+    addTearDown(() => unawaited(gateway.events.close()));
+    addTearDown(controller.dispose);
+    await controller.prepare();
+    await controller.refreshAgents();
+    controller.send('hola');
+    gateway.emit('s1', ChatEventKind.started);
+    gateway.emit('s1', ChatEventKind.action, text: '{');
+    await pumpEventQueue();
+
+    expect(controller.running, isFalse);
+    expect(controller.error, 'agent_start_failed');
+    expect(controller.exchanges.single.status, ChatResponseStatus.failed);
+    expect(gateway.events.hasListener, isFalse);
+  });
+
   test(
     'finished en sesión no abierta marca unread y llama a onBackgroundResponse',
     () async {
@@ -20,7 +86,7 @@ void main() {
       await controller.refreshAgents();
       controller.send('hola s1');
       gateway.emit('s1', ChatEventKind.started);
-      await Future<void>.delayed(Duration.zero);
+      await pumpEventQueue();
 
       await controller.open('s2');
       expect(controller.sessionId, 's2');
@@ -30,7 +96,7 @@ void main() {
         ChatEventKind.finished,
         status: ChatResponseStatus.completed,
       );
-      await Future<void>.delayed(Duration.zero);
+      await pumpEventQueue();
 
       expect(controller.hasUnread('s1'), isTrue);
       expect(controller.hasUnread('s2'), isFalse);
@@ -54,7 +120,7 @@ void main() {
       await controller.refreshAgents();
       controller.send('hola s1');
       gateway.emit('s1', ChatEventKind.started);
-      await Future<void>.delayed(Duration.zero);
+      await pumpEventQueue();
 
       await controller.open('s2');
       gateway.emit(
@@ -62,7 +128,7 @@ void main() {
         ChatEventKind.finished,
         status: ChatResponseStatus.failed,
       );
-      await Future<void>.delayed(Duration.zero);
+      await pumpEventQueue();
 
       expect(controller.hasUnread('s1'), isTrue);
       expect(background, ['s1']);
@@ -90,7 +156,7 @@ void main() {
         ChatEventKind.finished,
         status: ChatResponseStatus.completed,
       );
-      await Future<void>.delayed(Duration.zero);
+      await pumpEventQueue();
 
       expect(controller.hasUnread('s1'), isFalse);
       expect(background, isEmpty);
@@ -109,7 +175,7 @@ void main() {
       await controller.refreshAgents();
       controller.send('hola s1');
       gateway.emit('s1', ChatEventKind.started);
-      await Future<void>.delayed(Duration.zero);
+      await pumpEventQueue();
 
       await controller.open('s2');
       gateway.emit(
@@ -117,7 +183,7 @@ void main() {
         ChatEventKind.finished,
         status: ChatResponseStatus.completed,
       );
-      await Future<void>.delayed(Duration.zero);
+      await pumpEventQueue();
       expect(controller.hasUnread('s1'), isTrue);
 
       var notifications = 0;
@@ -132,13 +198,18 @@ void main() {
 }
 
 class _FakeManagedGateway implements ManagedChatGateway {
+  final operations = <String>[];
+  String? deleted;
   final events = StreamController<ChatEvent>.broadcast();
 
   void emit(
     String sessionId,
     ChatEventKind kind, {
     ChatResponseStatus? status,
-  }) => events.add(ChatEvent(sessionId: sessionId, kind: kind, status: status));
+    String? text,
+  }) => events.add(
+    ChatEvent(sessionId: sessionId, kind: kind, status: status, text: text),
+  );
 
   @override
   Future<ChatRoom> prepare() async => const ChatRoom(
@@ -164,7 +235,9 @@ class _FakeManagedGateway implements ManagedChatGateway {
   }) => events.stream;
 
   @override
-  Future<void> stop(String sessionId) async {}
+  Future<void> stop(String sessionId) async {
+    operations.add('stop:$sessionId');
+  }
 
   @override
   Future<String?> branch(String projectId) async => 'main';
@@ -176,7 +249,10 @@ class _FakeManagedGateway implements ManagedChatGateway {
   Future<String> create() async => 's3';
 
   @override
-  Future<void> delete(String id) async {}
+  Future<void> delete(String id) async {
+    operations.add('delete:$id');
+    deleted = id;
+  }
 
   @override
   Future<List<ChatAgent>> listAgents() async => [
@@ -208,15 +284,16 @@ class _FakeManagedGateway implements ManagedChatGateway {
   Future<void> rename(String id, String title) async {}
 
   @override
-  Future<List<ChatSessionSummary>> sessions(String search) async => const [
-    ChatSessionSummary({
-      'id': 's1',
-      'title': 'Sesión s1',
-      'agent': 'claude_code',
-      'model': 'predeterminado',
-      'updated_at': 1,
-    }),
-    ChatSessionSummary({
+  Future<List<ChatSessionSummary>> sessions(String search) async => [
+    if (deleted != 's1')
+      const ChatSessionSummary({
+        'id': 's1',
+        'title': 'Sesión s1',
+        'agent': 'claude_code',
+        'model': 'predeterminado',
+        'updated_at': 1,
+      }),
+    const ChatSessionSummary({
       'id': 's2',
       'title': 'Sesión s2',
       'agent': 'claude_code',

@@ -4,11 +4,11 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
-import '../../../../app/theme/tokens.dart';
-import '../../../../shared/widgets/notice.dart';
-import '../../../../shared/widgets/status_chip.dart';
-import 'widgets/chat_markdown.dart';
-import 'widgets/fullscreen_media_dialog.dart';
+import '../../../app/theme/tokens.dart';
+import '../notice.dart';
+import '../status_chip.dart';
+import 'chat_markdown.dart';
+import 'fullscreen_media_dialog.dart';
 
 class MarkdownPreview extends StatelessWidget {
   const MarkdownPreview({

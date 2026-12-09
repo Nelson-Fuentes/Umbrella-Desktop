@@ -1,3 +1,5 @@
+import '../../../../shared/errors/user_message.dart';
+
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
@@ -72,7 +74,9 @@ class _VaultSameRepoPageState extends State<VaultSameRepoPage> {
         _pickError = 'Elige una carpeta dentro del repositorio.';
       }
     } catch (error) {
-      if (mounted) _pickError = 'No se pudo abrir el selector: $error';
+      if (mounted) {
+        _pickError = 'No se pudo abrir el selector: ${userMessage(error)}';
+      }
     } finally {
       if (mounted) setState(() => _picking = false);
     }

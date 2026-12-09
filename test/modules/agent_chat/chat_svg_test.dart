@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:umbrella_desktop/app/theme/tokens.dart';
-import 'package:umbrella_desktop/modules/agent_chat/infrastructure/views/widgets/chat_markdown.dart';
+import 'package:umbrella_desktop/shared/widgets/markdown/chat_markdown.dart';
 
 const _svg = '''```svg
 <?xml version="1.0" encoding="UTF-8"?>

@@ -1,3 +1,5 @@
+import '../../../../../shared/errors/user_message.dart';
+
 import 'dart:async';
 import 'dart:io' show Platform;
 
@@ -135,7 +137,7 @@ class _CloneDestinationState extends State<CloneDestination> {
       final path = await clone.result;
       if (mounted) widget.onReady(path);
     } on ProjectConfigFailure catch (error) {
-      if (mounted) setState(() => _error = error.message);
+      if (mounted) setState(() => _error = userMessage(error));
     } catch (_) {
       if (mounted) {
         setState(() => _error = 'No se pudo preparar el repositorio.');

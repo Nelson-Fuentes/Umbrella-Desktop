@@ -1,3 +1,5 @@
+import '../../../../shared/errors/user_message.dart';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../app/theme/tokens.dart';
@@ -63,7 +65,7 @@ class _FeedDialogState extends State<FeedDialog> {
     } catch (error) {
       if (mounted) {
         setState(() {
-          _error = error.toString();
+          _error = userMessage(error);
           _confirmed = false;
           _preview = widget.gateway.prepareFeed(widget.projectId);
         });
@@ -98,11 +100,11 @@ class _FeedDialogState extends State<FeedDialog> {
                   minHeight: WorkspaceLayout.progressHeight,
                 ),
               if (agents.hasError)
-                Notice(compact: true, title: agents.error.toString()),
+                Notice(compact: true, title: userMessage(agents.error!)),
               if (preview.hasError)
                 Notice(
                   compact: true,
-                  title: preview.error.toString(),
+                  title: userMessage(preview.error!),
                   actions: [
                     TextButton(
                       onPressed: () => setState(
