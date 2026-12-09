@@ -37,6 +37,8 @@ void main() {
     String? githubProjectNodeId,
     VoidCallback? onFinish,
     VoidCallback? onCancel,
+    VoidCallback? onConfigureVault,
+    VoidCallback? onRemoveVault,
   }) async {
     await tester.binding.setSurfaceSize(const Size(1080, 850));
     addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -54,12 +56,55 @@ void main() {
             githubProjectNodeId: githubProjectNodeId,
             onProjectAdded: onFinish ?? () {},
             onCancelSetup: onCancel ?? () {},
+            onConfigureVault: onConfigureVault,
+            onRemoveVault: onRemoveVault,
           ),
         ),
       ),
     );
     await tester.pumpAndSettle();
     return controller;
+  }
+
+  for (final (location, submodule, url, label, type) in [
+    ('.', false, null, '. (raíz del repositorio)',
+        'Carpeta en el repositorio de especificaciones'),
+    ('.umbrella/.vault', false, null, '.umbrella/.vault',
+        'Carpeta en el repositorio de especificaciones'),
+    ('vault', true, 'https://example.org/BrewDex-Vault.git', 'vault',
+        'Submódulo · https://example.org/BrewDex-Vault.git'),
+  ]) {
+    testWidgets('muestra el Vault vinculado en $location sin referencia antigua', (
+      tester,
+    ) async {
+      final repository = _Repository()
+        ..vault = (location: location, submodule: submodule, repositoryUrl: url);
+      var opened = false;
+      var removed = false;
+      final controller = await showScreen(
+        tester,
+        repository,
+        onConfigureVault: () => opened = true,
+        onRemoveVault: () => removed = true,
+      );
+      expect(controller.configuration!.vaultRepository, isNull);
+      expect(find.text(label), findsOneWidget);
+      expect(find.text(type), findsOneWidget);
+      expect(find.text('Vinculado'), findsAtLeastNWidgets(1));
+      expect(find.text('Sin vincular'), findsNothing);
+      expect(find.byTooltip('Vincular base de conocimiento'), findsNothing);
+      await tester.tap(find.byTooltip('Abrir configuración del Vault'));
+      await tester.tap(find.text('Quitar'));
+      expect(opened, isTrue);
+      expect(removed, isTrue);
+
+      controller.editWorkflow(const [
+        (name: 'Pendiente', order: 0, colorHex: null),
+        (name: 'Terminado', order: 1, colorHex: null),
+      ]);
+      expect(await controller.saveConfiguration(), isTrue);
+      expect(repository.savedConfiguration?.vault, repository.vault);
+    });
   }
 
   testWidgets('usa el ancho, las tarjetas y los botones del workspace', (
@@ -813,6 +858,7 @@ class _Repository implements ProjectConfigRepository {
 
   final SchemaCompatibilityStatus compatibility;
   ProjectConfiguration? savedConfiguration;
+  VaultLink? vault;
   List<WorkflowStatus>? get savedStatuses => savedConfiguration?.workflow;
   int saves = 0;
   int confirmations = 0;
@@ -847,6 +893,7 @@ class _Repository implements ProjectConfigRepository {
           isPrivate: true,
         ),
         workflow: statuses,
+        vault: vault,
       );
 
   ProjectChange get change => (

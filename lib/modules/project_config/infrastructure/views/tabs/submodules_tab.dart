@@ -14,15 +14,19 @@ class SubmodulesTab extends StatelessWidget {
     required this.submodules,
     this.specs,
     this.vault,
+    this.vaultLink,
     this.onRescan,
     this.onUseAsVault,
+    this.onLinkVaultFolder,
   });
 
   final List<RecognizedSubmodule> submodules;
   final RepositoryAddress? specs;
   final RepositoryAddress? vault;
+  final VaultLink? vaultLink;
   final VoidCallback? onRescan;
   final Future<bool> Function(RepositoryAddress)? onUseAsVault;
+  final Future<void> Function(String)? onLinkVaultFolder;
 
   @override
   Widget build(BuildContext context) {
@@ -30,9 +34,13 @@ class SubmodulesTab extends StatelessWidget {
     final vaultModules = <RecognizedSubmodule>[];
     final umbrella = specs;
     for (final module in submodules) {
-      final isVault =
-          umbrella != null &&
-          module.githubRepository(umbrella)?.matches(vault) == true;
+      final link = vaultLink;
+      final isVault = link != null
+          ? link.submodule &&
+              (link.location == module.path ||
+                  link.location.startsWith('${module.path}/'))
+          : umbrella != null &&
+              module.githubRepository(umbrella)?.matches(vault) == true;
       (isVault ? vaultModules : codeModules).add(module);
     }
     return Column(
@@ -88,7 +96,9 @@ class SubmodulesTab extends StatelessWidget {
       submodule: module,
       isVault: isVault,
       onUseAsVault:
-          address == null ||
+          onLinkVaultFolder != null
+          ? () => onLinkVaultFolder!(module.path)
+          : address == null ||
               address.matches(specs) ||
               isVault ||
               onUseAsVault == null

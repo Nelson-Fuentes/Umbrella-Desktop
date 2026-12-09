@@ -199,9 +199,26 @@ pub struct ConfigurationView {
     pub schema_version: u32,
     pub specs_repository: RepositoryRefView,
     pub vault_repository: Option<RepositoryRefView>,
+    pub vault: Option<VaultView>,
     pub submodules: Vec<RecognizedSubmoduleView>,
     pub workflow: WorkflowView,
     pub updated_at: String,
+}
+
+pub struct VaultView {
+    pub location: String,
+    pub submodule: bool,
+    pub repository_url: Option<String>,
+}
+
+impl From<pc::VaultView> for VaultView {
+    fn from(view: pc::VaultView) -> Self {
+        Self {
+            location: view.location,
+            submodule: view.submodule,
+            repository_url: view.repository_url,
+        }
+    }
 }
 
 pub struct ConfigurationDraft {
@@ -216,6 +233,7 @@ impl From<pc::ConfigurationView> for ConfigurationView {
             schema_version: view.schema_version,
             specs_repository: view.specs_repository.into(),
             vault_repository: view.vault_repository.map(Into::into),
+            vault: view.vault.map(Into::into),
             submodules: view.submodules.into_iter().map(Into::into).collect(),
             workflow: WorkflowView {
                 statuses: view.workflow.statuses.into_iter().map(Into::into).collect(),
@@ -234,10 +252,16 @@ pub struct ProjectConfigView {
 
 impl From<pc::ProjectConfigView> for ProjectConfigView {
     fn from(view: pc::ProjectConfigView) -> Self {
+        let mut configuration = view.configuration;
+        if let (Some(config), Some(path)) = (&mut configuration, &view.project.local_path)
+            && let Ok(vault) = umbrella_core::knowledge_vault::local_vault_view(std::path::Path::new(path))
+        {
+            config.vault = vault;
+        }
         Self {
             local_sync_warning: view.local_sync_warning,
             project: view.project.into(),
-            configuration: view.configuration.map(Into::into),
+            configuration: configuration.map(Into::into),
             compatibility: view.compatibility.into(),
         }
     }

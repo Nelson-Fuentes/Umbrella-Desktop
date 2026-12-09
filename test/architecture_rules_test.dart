@@ -33,6 +33,13 @@ void main() {
     expect(dependencyViolation(application, '../domain/a.dart'), isNull);
     expect(
       dependencyViolation(
+        ['lib', 'modules', 'knowledge_vault', 'application', 'vault_controller.dart'],
+        '../infrastructure/core_vault_gateway.dart',
+      ),
+      'dependencia hacia infrastructure',
+    );
+    expect(
+      dependencyViolation(
         ['lib', 'modules', 'agent_chat', 'application', 'chat_controller.dart'],
         '../../terminal/infrastructure/terminal_panel.dart',
       ),
@@ -112,7 +119,15 @@ String? dependencyViolation(List<String> source, String dependency) {
     return 'domain depende del puente Rust';
   }
   if (target.length >= 4 && target[0] == 'lib' && target[1] == 'modules') {
-    if (source[2] != target[2]) return 'dependencia entre módulos';
+    if (source[2] != target[2]) {
+      if (!inDomain &&
+          !inApplication &&
+          target.length == 4 &&
+          target[3] == '${target[2]}.dart') {
+        return null;
+      }
+      return 'dependencia entre módulos';
+    }
     if (target.length >= 5 &&
         target[3] == 'infrastructure' &&
         (inApplication || inDomain)) {

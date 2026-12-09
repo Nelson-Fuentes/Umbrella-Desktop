@@ -87,9 +87,15 @@ class ProjectConfigController extends ChangeNotifier {
     final id = activeProjectId;
     if (id != null) {
       final loaded = await LoadProjectConfiguration(_repository)(id);
-      if (!hadDraft || configuration == null) {
-        configuration = loaded.configuration;
-      }
+      final draft = configuration;
+      final fresh = loaded.configuration;
+      configuration = hadDraft && draft != null && fresh != null
+          ? fresh.edit(
+              vaultRepository: draft.vaultRepository,
+              submodules: draft.submodules,
+              workflow: draft.workflow,
+            )
+          : fresh;
       _savedConfiguration = loaded.configuration ?? _savedConfiguration;
       compatibility = loaded.compatibility;
       currentSchemaVersion = loaded.currentSchemaVersion;

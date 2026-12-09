@@ -7,6 +7,7 @@ import 'api.dart';
 import 'api/agent_chat.dart';
 import 'api/authentication.dart';
 import 'api/core.dart';
+import 'api/knowledge_vault.dart';
 import 'api/project_config.dart';
 import 'api/terminal.dart';
 import 'api/workspace.dart';
@@ -64,6 +65,14 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   dco_decode_StreamSink_terminal_event_view_Sse(dynamic raw);
 
   @protected
+  RustStreamSink<VaultEvent> dco_decode_StreamSink_vault_event_Sse(dynamic raw);
+
+  @protected
+  RustStreamSink<VaultScanEvent> dco_decode_StreamSink_vault_scan_event_Sse(
+    dynamic raw,
+  );
+
+  @protected
   String dco_decode_String(dynamic raw);
 
   @protected
@@ -106,6 +115,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   int dco_decode_box_autoadd_u_32(dynamic raw);
+
+  @protected
+  VaultView dco_decode_box_autoadd_vault_view(dynamic raw);
 
   @protected
   ChatEventView dco_decode_chat_event_view(dynamic raw);
@@ -211,6 +223,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   int? dco_decode_opt_box_autoadd_u_32(dynamic raw);
 
   @protected
+  VaultView? dco_decode_opt_box_autoadd_vault_view(dynamic raw);
+
+  @protected
   PollOutcomeView dco_decode_poll_outcome_view(dynamic raw);
 
   @protected
@@ -274,6 +289,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   BigInt dco_decode_usize(dynamic raw);
 
   @protected
+  VaultEvent dco_decode_vault_event(dynamic raw);
+
+  @protected
+  VaultScanEvent dco_decode_vault_scan_event(dynamic raw);
+
+  @protected
+  VaultView dco_decode_vault_view(dynamic raw);
+
+  @protected
   WorkflowStatusInput dco_decode_workflow_status_input(dynamic raw);
 
   @protected
@@ -316,6 +340,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   RustStreamSink<TerminalEventView>
   sse_decode_StreamSink_terminal_event_view_Sse(SseDeserializer deserializer);
+
+  @protected
+  RustStreamSink<VaultEvent> sse_decode_StreamSink_vault_event_Sse(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  RustStreamSink<VaultScanEvent> sse_decode_StreamSink_vault_scan_event_Sse(
+    SseDeserializer deserializer,
+  );
 
   @protected
   String sse_decode_String(SseDeserializer deserializer);
@@ -376,6 +410,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   int sse_decode_box_autoadd_u_32(SseDeserializer deserializer);
+
+  @protected
+  VaultView sse_decode_box_autoadd_vault_view(SseDeserializer deserializer);
 
   @protected
   ChatEventView sse_decode_chat_event_view(SseDeserializer deserializer);
@@ -509,6 +546,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   int? sse_decode_opt_box_autoadd_u_32(SseDeserializer deserializer);
 
   @protected
+  VaultView? sse_decode_opt_box_autoadd_vault_view(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   PollOutcomeView sse_decode_poll_outcome_view(SseDeserializer deserializer);
 
   @protected
@@ -586,6 +628,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   BigInt sse_decode_usize(SseDeserializer deserializer);
 
   @protected
+  VaultEvent sse_decode_vault_event(SseDeserializer deserializer);
+
+  @protected
+  VaultScanEvent sse_decode_vault_scan_event(SseDeserializer deserializer);
+
+  @protected
+  VaultView sse_decode_vault_view(SseDeserializer deserializer);
+
+  @protected
   WorkflowStatusInput sse_decode_workflow_status_input(
     SseDeserializer deserializer,
   );
@@ -640,6 +691,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_StreamSink_terminal_event_view_Sse(
     RustStreamSink<TerminalEventView> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_StreamSink_vault_event_Sse(
+    RustStreamSink<VaultEvent> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_StreamSink_vault_scan_event_Sse(
+    RustStreamSink<VaultScanEvent> self,
     SseSerializer serializer,
   );
 
@@ -714,6 +777,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_box_autoadd_u_32(int self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_vault_view(
+    VaultView self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_chat_event_view(ChatEventView self, SseSerializer serializer);
@@ -881,6 +950,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_opt_box_autoadd_u_32(int? self, SseSerializer serializer);
 
   @protected
+  void sse_encode_opt_box_autoadd_vault_view(
+    VaultView? self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_poll_outcome_view(
     PollOutcomeView self,
     SseSerializer serializer,
@@ -978,6 +1053,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_usize(BigInt self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_vault_event(VaultEvent self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_vault_scan_event(
+    VaultScanEvent self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_vault_view(VaultView self, SseSerializer serializer);
 
   @protected
   void sse_encode_workflow_status_input(

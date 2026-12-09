@@ -33,6 +33,7 @@ enum ChatEventKind {
   context,
   usage,
   compacted,
+  changes,
 }
 
 enum ChatResponseStatus { streaming, completed, stopped, failed, rejected }
@@ -117,9 +118,10 @@ class _Conversation {
 }
 
 class ChatController extends ChangeNotifier {
-  ChatController(this._gateway);
+  ChatController(this._gateway, {this.onChangesUpdated});
 
   final ChatGateway _gateway;
+  final void Function(String session)? onChangesUpdated;
   final _conversations = <String, _Conversation>{};
   final _usage = <String, ChatUsage>{};
   final _empty = _Conversation();
@@ -509,6 +511,9 @@ class ChatController extends ChangeNotifier {
       case ChatEventKind.usage:
         final reading = ChatUsage(jsonDecode(event.text!) as ChatMap);
         _usage[reading.key] = reading;
+      case ChatEventKind.changes:
+        onChangesUpdated?.call(event.sessionId);
+        return;
       case ChatEventKind.compacted:
         if (event.text case final summary?) {
           c.summary = summary;

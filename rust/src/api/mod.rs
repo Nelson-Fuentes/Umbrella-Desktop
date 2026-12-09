@@ -1,6 +1,7 @@
 pub mod agent_chat;
 pub mod authentication;
 pub mod core;
+pub mod knowledge_vault;
 pub mod project_config;
 pub mod terminal;
 pub mod workspace;

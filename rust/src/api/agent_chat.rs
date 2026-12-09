@@ -73,6 +73,9 @@ pub async fn send_chat_message(
             .send_selected(project, input, selection, |event| {
                 let (kind, text, status, authentication_required, unknown_session) =
                     match event.kind {
+                        ChatEventKind::ChangesUpdated => {
+                            ("changes_updated", None, None, false, false)
+                        }
                         ChatEventKind::ResponseStarted => {
                             ("response_started", None, None, false, false)
                         }
@@ -166,6 +169,30 @@ pub async fn stop_chat_response(session_id: String) -> anyhow::Result<()> {
         .agent_chat()?
         .stop_project_response(&active_project()?.project_id, &session_id)?;
     Ok(())
+}
+
+pub async fn list_session_changes(session_id: String) -> anyhow::Result<String> {
+    let project = active_project()?.project_id;
+    let service = core()?.agent_chat()?.clone();
+    tokio::task::spawn_blocking(move || {
+        Ok(encode_chat_view(&service.list_session_changes(&project, &session_id)?)?)
+    }).await?
+}
+
+pub async fn get_change_diff(session_id: String, path: String, split: bool, chunk: u32) -> anyhow::Result<String> {
+    let project = active_project()?.project_id;
+    let service = core()?.agent_chat()?.clone();
+    tokio::task::spawn_blocking(move || {
+        Ok(encode_chat_view(&service.get_change_diff(&project, &session_id, &path, split, chunk.into())?)?)
+    }).await?
+}
+
+pub async fn get_preview(session_id: String, path: String, chunk: u32) -> anyhow::Result<String> {
+    let project = active_project()?.project_id;
+    let service = core()?.agent_chat()?.clone();
+    tokio::task::spawn_blocking(move || {
+        Ok(encode_chat_view(&service.get_preview(&project, &session_id, &path, chunk.into())?)?)
+    }).await?
 }
 
 fn active_project() -> anyhow::Result<umbrella_core::project_config::ActiveSpecsRepository> {

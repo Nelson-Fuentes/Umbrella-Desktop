@@ -36,6 +36,33 @@ Future<void> stopChatResponse({required String sessionId}) => RustLib
     .api
     .crateApiAgentChatStopChatResponse(sessionId: sessionId);
 
+Future<String> listSessionChanges({required String sessionId}) => RustLib
+    .instance
+    .api
+    .crateApiAgentChatListSessionChanges(sessionId: sessionId);
+
+Future<String> getChangeDiff({
+  required String sessionId,
+  required String path,
+  required bool split,
+  required int chunk,
+}) => RustLib.instance.api.crateApiAgentChatGetChangeDiff(
+  sessionId: sessionId,
+  path: path,
+  split: split,
+  chunk: chunk,
+);
+
+Future<String> getPreview({
+  required String sessionId,
+  required String path,
+  required int chunk,
+}) => RustLib.instance.api.crateApiAgentChatGetPreview(
+  sessionId: sessionId,
+  path: path,
+  chunk: chunk,
+);
+
 Future<String> listChatAgents() =>
     RustLib.instance.api.crateApiAgentChatListChatAgents();
 

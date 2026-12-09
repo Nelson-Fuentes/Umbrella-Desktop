@@ -2,9 +2,22 @@ import 'dart:convert';
 
 import '../../../src/rust/api/agent_chat.dart' as native;
 import '../application/chat_controller.dart';
+import '../application/changes_controller.dart';
 
-class CoreChatGateway implements ManagedChatGateway {
+class CoreChatGateway implements ManagedChatGateway, SessionChangesGateway {
   const CoreChatGateway();
+
+  @override
+  Future<List<ChangeData>> changes(String session) async =>
+      _list(await native.listSessionChanges(sessionId: session));
+
+  @override
+  Future<ChangeData> diff(String session, String path, bool split, int chunk) async =>
+      jsonDecode(await native.getChangeDiff(sessionId: session, path: path, split: split, chunk: chunk)) as ChangeData;
+
+  @override
+  Future<ChangeData> preview(String session, String path, int chunk) async =>
+      jsonDecode(await native.getPreview(sessionId: session, path: path, chunk: chunk)) as ChangeData;
 
   @override
   Future<List<ChatMap>> skills(String agent) async => _list(await native.listChatSkills(agent: agent));
@@ -63,6 +76,7 @@ class CoreChatGateway implements ManagedChatGateway {
         'action_updated' => ChatEventKind.action,
         'context_updated' => ChatEventKind.context,
         'usage_updated' => ChatEventKind.usage,
+        'changes_updated' => ChatEventKind.changes,
         'compaction_finished' => ChatEventKind.compacted,
         'response_finished' => ChatEventKind.finished,
         'error' => ChatEventKind.error,

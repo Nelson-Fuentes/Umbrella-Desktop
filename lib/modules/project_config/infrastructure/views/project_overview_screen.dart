@@ -243,7 +243,8 @@ class ProjectOverviewScreen extends StatelessWidget {
                     _row(
                       context,
                       'Base de conocimiento',
-                      configuration?.vaultRepository != null
+                      configuration?.vault != null ||
+                              configuration?.vaultRepository != null
                           ? 'Vinculado'
                           : 'No disponible',
                     ),
