@@ -4,25 +4,22 @@ import '../../../../app/theme/tokens.dart';
 import '../../../../app/theme/typography.dart';
 import '../../../../shared/widgets/error_message.dart';
 import '../../../../shared/widgets/icon_action.dart';
+import '../../../../shared/widgets/screen_header.dart';
+import '../../../../shared/widgets/state_card.dart';
+import '../../../../shared/widgets/status_chip.dart';
+import '../../../../shared/widgets/surface_card.dart';
 import '../../application/services/workspace_controller.dart';
 import '../../domain/entities/project.dart';
-import '../../domain/entities/project_group.dart';
 import '../../domain/enums/project_status.dart';
 import '../../domain/repositories/project_repository.dart';
 import 'create_project_dialog.dart';
-import 'widgets/empty_state.dart';
 import 'widgets/load_more_button.dart';
 import 'widgets/project_card.dart';
-import 'widgets/sidebar.dart';
-import 'widgets/workspace_icon.dart';
-import 'widgets/workspace_shell.dart';
 
 class ProjectsWorkspaceScreen extends StatefulWidget {
   const ProjectsWorkspaceScreen({
     super.key,
     required this.controller,
-    required this.footer,
-    required this.onProjects,
     required this.currentUserLogin,
     this.initialSearch = '',
     required this.onConfigureProject,
@@ -32,12 +29,9 @@ class ProjectsWorkspaceScreen extends StatefulWidget {
   final String currentUserLogin;
 
   final WorkspaceController controller;
-  final Widget footer;
-  final VoidCallback onProjects;
   final String initialSearch;
   final ValueChanged<Project> onConfigureProject;
-  final Widget Function(String search, {required bool compact})?
-  addedProjectsBuilder;
+  final Widget Function(String search)? addedProjectsBuilder;
 
   @override
   State<ProjectsWorkspaceScreen> createState() =>
@@ -155,10 +149,6 @@ class _ProjectsWorkspaceScreenState extends State<ProjectsWorkspaceScreen> {
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: widget.controller,
     builder: (_, _) {
-      final state = widget.controller.state;
-      final groups = state is WorkspaceData
-          ? state.groups
-          : const <ProjectGroup>[];
       final pending = widget.controller.projectListing(
         ProjectStatus.pendienteDeAgregar,
       );
@@ -170,186 +160,93 @@ class _ProjectsWorkspaceScreenState extends State<ProjectsWorkspaceScreen> {
           !pending.hasMore &&
           pending.items.isEmpty;
 
-      return WorkspaceShell(
-        sidebar: Sidebar(
-          groups: groups,
-          loading: state is WorkspaceLoading,
-          addedProjects: widget.addedProjectsBuilder?.call(
-            widget.controller.projectSearchTerm,
-            compact: true,
-          ),
-          footer: widget.footer,
-          onProjects: widget.onProjects,
-          error: state is WorkspaceError
-              ? ErrorMessage(
-                  message: state.message,
-                  onRetry: state.unauthenticated
-                      ? null
-                      : widget.controller.load,
-                )
-              : null,
-        ),
-        child: SingleChildScrollView(
-          padding: WorkspaceLayout.mainPadding,
-          child: Align(
-            alignment: Alignment.topCenter,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(
-                maxWidth: WorkspaceLayout.maxWidth,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                spacing: WorkspaceLayout.sectionGap,
-                children: [
-                  _buildHeader(),
-                  if (_checkingProject)
-                    const LinearProgressIndicator(
-                      semanticsLabel: 'Verificando permisos en GitHub',
-                    ),
-                  if (_projectError case final error?)
-                    ErrorMessage(message: error, onRetry: null),
-                  ?widget.addedProjectsBuilder?.call(
-                    widget.controller.projectSearchTerm,
-                    compact: false,
-                  ),
-                  _ProjectSection(
-                    headingKey: _pendingHeading,
-                    title: 'Pendientes de agregar',
-                    emptyMessage: 'No tienes proyectos pendientes de agregar',
-                    loadMoreLabel: 'Cargar más pendientes',
-                    listing: pending,
-                    searching: searching,
-                    onAdd: _showAddProject,
-                    onLoadMore: () => widget.controller.loadMoreProjects(
-                      ProjectStatus.pendienteDeAgregar,
-                    ),
-                    footer: pendingEmpty
-                        ? const EmptyState(
-                            message: 'Crea un proyecto en GitHub para empezar.',
-                          )
-                        : null,
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      );
-    },
-  );
-
-  Widget _buildHeader() => DecoratedBox(
-    decoration: BoxDecoration(
-      color: context.brand.surface,
-      border: Border.all(color: context.brand.outline),
-      borderRadius: WorkspaceLayout.modalRadius,
-    ),
-    child: Padding(
-      padding: WorkspaceLayout.heroPadding,
-      child: Column(
+      return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: WorkspaceLayout.gap,
         children: [
-          Semantics(
-            header: true,
-            child: Text(
-              'Proyectos',
-              style: BrandTypography.workspaceTitle.copyWith(
-                color: context.brand.onSurface,
-              ),
-            ),
-          ),
-          Text(
-            'Tus proyectos Umbrella y los de GitHub pendientes de agregar.',
-            style: BrandTypography.body.copyWith(
-              color: context.brand.onSurfaceVariant,
-            ),
-          ),
-          _buildSearch(),
-          Wrap(
-            spacing: WorkspaceLayout.gap,
-            runSpacing: WorkspaceLayout.gap,
-            children: [
-              _ShortcutChip(
-                label: 'Crear proyecto nuevo',
-                glyph: WorkspaceGlyph.add,
-                onPressed: _showCreateProject,
-              ),
-              _ShortcutChip(
-                label: 'Ver pendientes de agregar',
-                onPressed: _scrollToPending,
-              ),
-            ],
-          ),
-        ],
-      ),
-    ),
-  );
-
-  Widget _buildSearch() => GestureDetector(
-    behavior: HitTestBehavior.opaque,
-    onTap: _searchFocus.requestFocus,
-    child: DecoratedBox(
-      decoration: BoxDecoration(
-        color: context.brand.surfaceContainerHighest,
-        borderRadius: WorkspaceLayout.actionRadius,
-      ),
-      child: Padding(
-        padding: WorkspaceLayout.listPadding,
-        child: Row(
-          spacing: 10,
-          children: [
-            WorkspaceIcon(
-              WorkspaceGlyph.search,
-              size: 18,
-              color: context.brand.onSurfaceVariant,
-            ),
-            Expanded(
-              child: Semantics(
-                label: 'Buscar proyectos',
-                child: TextField(
-                  controller: _search,
-                  focusNode: _searchFocus,
-                  onChanged: widget.controller.searchProjects,
-                  style: BrandTypography.workspaceLabel(14),
-                  decoration: InputDecoration(
-                    hintText: 'Busca un proyecto agregado o pendiente…',
-                    hintStyle: BrandTypography.workspaceLabel(
-                      14,
-                      color: context.brand.onSurfaceVariant,
-                    ),
-                    isCollapsed: true,
-                    filled: false,
-                    border: InputBorder.none,
-                    enabledBorder: InputBorder.none,
-                    focusedBorder: InputBorder.none,
+          _buildHeader(),
+          Expanded(
+            child: SingleChildScrollView(
+              padding: WorkspaceLayout.pagePadding,
+              child: Align(
+                alignment: Alignment.topCenter,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    maxWidth: WorkspaceLayout.maxWidth,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    spacing: WorkspaceLayout.sectionGap,
+                    children: [
+                      _buildSearch(),
+                      if (_checkingProject)
+                        const StateCard.loading(
+                          title: 'Verificando permisos en GitHub',
+                        ),
+                      if (_projectError case final error?)
+                        ErrorMessage(message: error, onRetry: null),
+                      ?widget.addedProjectsBuilder?.call(
+                        widget.controller.projectSearchTerm,
+                      ),
+                      _ProjectSection(
+                        headingKey: _pendingHeading,
+                        title: 'Pendientes de agregar',
+                        emptyMessage:
+                            'No tienes proyectos pendientes de agregar',
+                        loadMoreLabel: 'Cargar más pendientes',
+                        listing: pending,
+                        searching: searching,
+                        onAdd: _showAddProject,
+                        onLoadMore: () => widget.controller.loadMoreProjects(
+                          ProjectStatus.pendienteDeAgregar,
+                        ),
+                        emptyDetail: pendingEmpty
+                            ? 'Crea un proyecto en GitHub para empezar.'
+                            : null,
+                      ),
+                    ],
                   ),
                 ),
               ),
             ),
-          ],
+          ),
+        ],
+      );
+    },
+  );
+
+  Widget _buildHeader() => ScreenHeader(
+    title: 'Proyectos',
+    subtitle: 'Tus proyectos Umbrella y los de GitHub pendientes de agregar.',
+    actions: [
+      IconAction(
+        label: 'Ver pendientes de agregar',
+        icon: Icons.list_alt_outlined,
+        onPressed: _scrollToPending,
+      ),
+      Tooltip(
+        message: 'Crear proyecto nuevo',
+        excludeFromSemantics: true,
+        child: FilledButton.icon(
+          onPressed: _showCreateProject,
+          icon: const Icon(Icons.add),
+          label: const Text('Crear proyecto nuevo'),
         ),
       ),
-    ),
+    ],
   );
-}
 
-class _ShortcutChip extends StatelessWidget {
-  const _ShortcutChip({
-    required this.label,
-    this.glyph,
-    required this.onPressed,
-  });
-
-  final String label;
-  final WorkspaceGlyph? glyph;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) => IconAction(
-    label: label,
-    icon: glyph == null ? Icons.list_alt_outlined : Icons.add,
-    onPressed: onPressed,
+  Widget _buildSearch() => Semantics(
+    label: 'Buscar proyectos',
+    child: TextField(
+      controller: _search,
+      focusNode: _searchFocus,
+      onChanged: widget.controller.searchProjects,
+      style: BrandTypography.workspaceLabel(14),
+      decoration: const InputDecoration(
+        prefixIcon: Icon(Icons.search),
+        labelText: 'Busca un proyecto agregado o pendiente…',
+      ),
+    ),
   );
 }
 
@@ -363,7 +260,7 @@ class _ProjectSection extends StatelessWidget {
     required this.searching,
     required this.onLoadMore,
     required this.onAdd,
-    this.footer,
+    this.emptyDetail,
   });
 
   final Key? headingKey;
@@ -374,100 +271,73 @@ class _ProjectSection extends StatelessWidget {
   final bool searching;
   final VoidCallback onLoadMore;
   final ValueChanged<Project> onAdd;
-  final Widget? footer;
+  final String? emptyDetail;
 
   @override
   Widget build(BuildContext context) {
-    final countColor = context.brand.onSurfaceVariant;
     final projects = listing.items;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: 14,
-      children: [
-        Semantics(
-          key: headingKey,
-          header: true,
-          child: Wrap(
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: 8,
-            runSpacing: 4,
-            children: [
-              Text(
-                title,
-                style: BrandTypography.loginTitle.copyWith(
-                  fontSize: 16,
-                  color: context.brand.onSurface,
-                ),
-              ),
-              DecoratedBox(
-                decoration: BoxDecoration(
-                  color: countColor.withValues(alpha: .14),
-                  borderRadius: BorderRadius.circular(999),
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 3,
-                  ),
-                  child: Text(
-                    '${projects.length}',
-                    style: BrandTypography.workspaceLabel(
-                      12,
-                      weight: 600,
-                      color: countColor,
-                    ),
+    return SurfaceCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: WorkspaceLayout.sectionGap,
+        children: [
+          Semantics(
+            key: headingKey,
+            header: true,
+            child: Wrap(
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 8,
+              runSpacing: 4,
+              children: [
+                Text(
+                  title,
+                  style: BrandTypography.sectionTitle.copyWith(
+                    color: context.brand.onSurface,
                   ),
                 ),
-              ),
-            ],
-          ),
-        ),
-        for (final project in projects)
-          ProjectCard(
-            key: ValueKey(project.nodeId),
-            project: project,
-            onAdd: () => onAdd(project),
-          ),
-        if (listing.isLoading && !listing.hasMore)
-          Center(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 8),
-              child: SizedBox.square(
-                dimension: 22,
-                child: CircularProgressIndicator(
-                  color: context.brand.primary,
-                  strokeWidth: 2,
-                  semanticsLabel: 'Cargando $title',
-                ),
-              ),
+                StatusChip(label: '${projects.length}'),
+              ],
             ),
-          )
-        else if (listing.error case final error?)
-          ErrorMessage(
-            message: error.message,
-            onRetry: listing.hasMore || error.unauthenticated
-                ? null
-                : onLoadMore,
-          )
-        else if (!listing.isLoading && projects.isEmpty)
-          EmptyState(
-            message: listing.hasMore
-                ? 'No hay proyectos para mostrar en las páginas cargadas'
-                : searching
-                ? 'Sin resultados para esta búsqueda'
-                : emptyMessage,
           ),
-        if (listing.hasMore)
-          Center(
-            child: LoadMoreButton(
+          if (projects.isNotEmpty)
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final project in projects)
+                  ProjectCard(
+                    key: ValueKey(project.nodeId),
+                    project: project,
+                    onAdd: () => onAdd(project),
+                  ),
+              ],
+            ),
+          if (listing.isLoading && !listing.hasMore)
+            StateCard.loading(title: 'Cargando $title')
+          else if (listing.error case final error?)
+            ErrorMessage(
+              message: error.message,
+              onRetry: listing.hasMore || error.unauthenticated
+                  ? null
+                  : onLoadMore,
+            )
+          else if (!listing.isLoading && projects.isEmpty)
+            StateCard.empty(
+              title: listing.hasMore
+                  ? 'No hay proyectos para mostrar en las páginas cargadas'
+                  : searching
+                  ? 'Sin resultados para esta búsqueda'
+                  : emptyMessage,
+              message: emptyDetail,
+            ),
+          if (listing.hasMore)
+            LoadMoreButton(
               label: loadMoreLabel,
               isLoading: listing.isLoading,
               onPressed: onLoadMore,
             ),
-          ),
-        ?footer,
-      ],
+        ],
+      ),
     );
   }
 }

@@ -1,10 +1,12 @@
-import '../../../../../app/theme/tokens.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../../shared/widgets/icon_action.dart';
+import '../../../../../shared/widgets/dialog_frame.dart';
+import '../../../../../shared/widgets/notice.dart';
+import '../../../../../shared/widgets/state_card.dart';
+import '../../../../../shared/widgets/status_chip.dart';
 import '../../../domain/entities/project_configuration.dart';
-import 'project_config_dialog.dart';
 
 class LocalRepositoryDialog extends StatefulWidget {
   const LocalRepositoryDialog({
@@ -89,8 +91,8 @@ class _LocalRepositoryDialogState extends State<LocalRepositoryDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => ProjectConfigDialog(
-    title: const Text('Vincular carpeta local'),
+  Widget build(BuildContext context) => DialogFrame(
+    title: 'Vincular carpeta local',
     content: SizedBox(
       width: 440,
       child: Column(
@@ -107,10 +109,8 @@ class _LocalRepositoryDialogState extends State<LocalRepositoryDialog> {
                 child: TextField(
                   controller: _path,
                   enabled: !_busy && !_picking,
-                  decoration: InputDecoration(
+                  decoration: const InputDecoration(
                     labelText: 'Ruta de la carpeta',
-                    errorText: _error,
-                    errorMaxLines: 3,
                   ),
                   onSubmitted: (_) => _inspect(),
                   onChanged: (_) => setState(() {
@@ -126,21 +126,17 @@ class _LocalRepositoryDialogState extends State<LocalRepositoryDialog> {
               ),
             ],
           ),
+          if (_busy)
+            const StateCard.loading(title: 'Inspeccionando…', compact: true),
+          if (_error case final error?) Notice(title: error),
           if (_result case final result?)
-            Semantics(
-              liveRegion: true,
-              child: Container(
-                decoration: BoxDecoration(
-                  color: context.brand.surfaceContainerHighest,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                padding: const EdgeInsets.all(12),
-                child: Text(
-                  result.remote != null
-                      ? 'Remoto de GitHub detectado: ${result.remote!.fullName}. Se vinculará ese remoto, sin publicar nada.'
-                      : 'Sin remoto de GitHub. En el siguiente paso podrás publicarla o rechazarlo.',
-                ),
-              ),
+            Notice(
+              title: result.remote != null
+                  ? 'Remoto de GitHub detectado: ${result.remote!.fullName}. Se vinculará ese remoto, sin publicar nada.'
+                  : 'Sin remoto de GitHub. En el siguiente paso podrás publicarla o rechazarlo.',
+              tone: result.remote == null
+                  ? StatusTone.neutral
+                  : StatusTone.success,
             ),
         ],
       ),

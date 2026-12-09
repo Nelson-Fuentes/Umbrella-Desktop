@@ -1,4 +1,5 @@
-import 'package:flutter_rust_bridge/flutter_rust_bridge.dart' show AnyhowException;
+import 'package:flutter_rust_bridge/flutter_rust_bridge.dart'
+    show AnyhowException;
 
 import '../../domain/entities/auth_session.dart';
 import '../../domain/entities/identity_provider.dart';

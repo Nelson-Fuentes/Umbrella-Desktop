@@ -8,25 +8,31 @@ import 'package:umbrella_desktop/modules/authentication/domain/repositories/auth
 import '../../../../helpers/fake_auth_repository.dart';
 
 void main() {
-  testWidgets('expires without another poll when the next interval exceeds the deadline', (
-    tester,
-  ) async {
-    final repository = FakeAuthRepository();
-    addTearDown(repository.events.close);
-    final challenge = await repository.beginLogin('github');
-    final outcomes = <LoginOutcome>[];
-    final subscription = WatchLogin(repository)(
-      challenge,
-      DateTime.now().add(const Duration(milliseconds: 500)),
-    ).listen(outcomes.add);
-    addTearDown(subscription.cancel);
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 500));
-    expect(outcomes.single, isA<LoginFailed>().having(
-      (outcome) => outcome.reason, 'reason', LoginFailure.expired,
-    ));
-    expect(repository.pollCount, 0);
-  });
+  testWidgets(
+    'expires without another poll when the next interval exceeds the deadline',
+    (tester) async {
+      final repository = FakeAuthRepository();
+      addTearDown(repository.events.close);
+      final challenge = await repository.beginLogin('github');
+      final outcomes = <LoginOutcome>[];
+      final subscription = WatchLogin(repository)(
+        challenge,
+        DateTime.now().add(const Duration(milliseconds: 500)),
+      ).listen(outcomes.add);
+      addTearDown(subscription.cancel);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(
+        outcomes.single,
+        isA<LoginFailed>().having(
+          (outcome) => outcome.reason,
+          'reason',
+          LoginFailure.expired,
+        ),
+      );
+      expect(repository.pollCount, 0);
+    },
+  );
 
   for (final terminal in [
     const LoginFailed(LoginFailure.denied),

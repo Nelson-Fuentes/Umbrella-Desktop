@@ -3,6 +3,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../../app/theme/tokens.dart';
 import '../../../../../app/theme/typography.dart';
 import '../../../../../shared/widgets/icon_action.dart';
+import '../../../../../shared/widgets/status_chip.dart';
+import '../../../../../shared/widgets/surface_card.dart';
 import '../../../application/chat_views.dart';
 
 class AgentActionRow extends StatelessWidget {
@@ -20,66 +22,42 @@ class AgentActionRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final (icon, label) = switch (action.outcome) {
-      'running' => (Icons.more_horiz, 'En curso'),
-      'denied' => (Icons.close, 'Denegada'),
-      'failed' => (Icons.error_outline, 'Fallida'),
-      _ => (Icons.check, 'Realizada'),
+    final (icon, label, tone) = switch (action.outcome) {
+      'running' => (Icons.more_horiz, 'En curso', StatusTone.neutral),
+      'denied' => (Icons.close, 'Denegada', StatusTone.error),
+      'failed' => (Icons.error_outline, 'Fallida', StatusTone.error),
+      _ => (Icons.check, 'Realizada', StatusTone.success),
     };
     final file = action.kind == 'file_change';
-    final warning = action.outcome == 'denied' || action.outcome == 'failed';
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        border: Border.all(color: colors.line),
-        borderRadius: ChatLayout.overlayRadius,
-        color: colors.card,
-      ),
-      child: Padding(
-        padding: ChatLayout.navPadding,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              spacing: ChatLayout.gap,
-              children: [
-                Icon(
-                  icon,
-                  size: ChatLayout.iconSize,
-                  color: warning ? colors.danger : colors.button,
-                ),
-                Expanded(
-                  child: Text(
-                    action.description,
-                    style: ChatTypography.navigation.copyWith(
-                      color: colors.ink,
-                    ),
-                  ),
-                ),
-                Text(
-                  label,
-                  style: ChatTypography.caption.copyWith(color: colors.muted),
-                ),
-              ],
+    return SurfaceCard(
+      padding: ChatLayout.navPadding,
+      child: Row(
+        spacing: WorkspaceLayout.controlGap,
+        children: [
+          StatusChip(label: label, tone: tone, icon: icon),
+          Expanded(
+            child: Text(
+              action.description,
+              style: BrandTypography.code.copyWith(color: colors.ink),
             ),
-            if (file)
-              action.diff == null
-                  ? Text(
-                      'Cambios no disponibles',
-                      style: ChatTypography.caption.copyWith(
-                        color: colors.muted,
-                      ),
-                    )
-                  : IconAction(
-                      label: expanded ? 'Ocultar cambios' : 'Ver cambios',
-                      icon: expanded
-                          ? Icons.visibility_off_outlined
-                          : Icons.difference_outlined,
-                      compact: true,
-                      foreground: colors.ink,
-                      onPressed: onToggleDiff,
-                    ),
-          ],
-        ),
+          ),
+          if (file)
+            action.diff == null
+                ? Text(
+                    'Cambios no disponibles',
+                    style: ChatTypography.caption.copyWith(color: colors.muted),
+                  )
+                : IconAction(
+                    label: expanded ? 'Ocultar cambios' : 'Ver cambios',
+                    icon: expanded
+                        ? Icons.visibility_off_outlined
+                        : Icons.difference_outlined,
+                    compact: true,
+                    borderless: true,
+                    foreground: colors.ink,
+                    onPressed: onToggleDiff,
+                  ),
+        ],
       ),
     );
   }
@@ -99,12 +77,8 @@ class AgentDiff extends StatelessWidget {
   @override
   Widget build(BuildContext context) => SizedBox(
     width: double.infinity,
-    child: DecoratedBox(
-      decoration: BoxDecoration(
-        color: colors.card,
-        border: Border.all(color: colors.line),
-        borderRadius: ChatLayout.overlayRadius,
-      ),
+    child: SurfaceCard(
+      padding: EdgeInsets.zero,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -122,6 +96,7 @@ class AgentDiff extends StatelessWidget {
                 ),
                 IconAction(
                   compact: true,
+                  borderless: true,
                   label: 'Cerrar cambios',
                   onPressed: onClose,
                   icon: Icons.close,
@@ -138,13 +113,13 @@ class AgentDiff extends StatelessWidget {
                   for (final (index, line) in action.diff!.split('\n').indexed)
                     TextSpan(
                       text: '${index == 0 ? '' : '\n'}$line',
-                      style: ChatTypography.navigation.copyWith(
+                      style: BrandTypography.code.copyWith(
                         color: colors.ink,
-                        height: 1.8,
+                        height: 1.6,
                         backgroundColor: line.startsWith('+')
-                            ? colors.selected
+                            ? colors.successBackground
                             : line.startsWith('-')
-                            ? colors.warning
+                            ? colors.dangerBackground
                             : null,
                       ),
                     ),

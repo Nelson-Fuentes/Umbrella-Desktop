@@ -2,6 +2,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../../app/theme/tokens.dart';
 import '../../../../../app/theme/typography.dart';
+import '../../../../../shared/widgets/status_chip.dart';
+import '../../../../../shared/widgets/surface_card.dart';
 import '../../../application/chat_controller.dart';
 
 class SkillMenu extends StatefulWidget {
@@ -74,19 +76,17 @@ class SkillMenuState extends State<SkillMenu> {
       if (options.isEmpty) return const SizedBox.shrink();
       return Padding(
         padding: const EdgeInsets.only(bottom: ChatLayout.rowGap),
-        child: Material(
-          color: widget.colors.card,
-          shape: RoundedRectangleBorder(
-            borderRadius: ChatLayout.overlayRadius,
-            side: BorderSide(color: widget.colors.line),
-          ),
+        child: SurfaceCard(
+          elevation: ChatLayout.menuElevation,
+          padding: ChatLayout.overlayPadding,
           child: ConstrainedBox(
             constraints: const BoxConstraints(
               maxHeight: ChatLayout.selectorMaxHeight / 2,
             ),
             child: ListView(
+              primary: false,
               shrinkWrap: true,
-              padding: ChatLayout.overlayPadding,
+              padding: EdgeInsets.zero,
               children: [
                 for (final (index, option) in options.indexed)
                   _row(
@@ -110,44 +110,48 @@ class SkillMenuState extends State<SkillMenu> {
     String source,
     VoidCallback onTap,
     bool selected,
-  ) => Ink(
-    decoration: BoxDecoration(
-      color: selected ? widget.colors.selected : null,
-      borderRadius: ChatLayout.controlRadius,
-    ),
-    child: InkWell(
-      onTap: onTap,
-      borderRadius: ChatLayout.controlRadius,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: ChatLayout.navHeight),
-        child: Padding(
-          padding: ChatLayout.navPadding,
-          child: Row(
-            spacing: ChatLayout.gap,
-            children: [
-              Text(
-                name,
-                style: ChatTypography.emphasized.copyWith(
-                  color: widget.colors.ink,
-                ),
-              ),
-              Expanded(
-                child: Text(
-                  description,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: ChatTypography.navigation.copyWith(
-                    color: widget.colors.ink,
+  ) => Semantics(
+    selected: selected,
+    child: Ink(
+      decoration: BoxDecoration(
+        color: selected ? widget.colors.selected : null,
+        borderRadius: ChatLayout.controlRadius,
+      ),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: ChatLayout.controlRadius,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: ChatLayout.navHeight),
+          child: Padding(
+            padding: ChatLayout.navPadding,
+            child: Row(
+              spacing: ChatLayout.gap,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        name,
+                        style: ChatTypography.emphasized.copyWith(
+                          color: widget.colors.ink,
+                        ),
+                      ),
+                      if (description.isNotEmpty)
+                        Text(
+                          description,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: ChatTypography.caption.copyWith(
+                            color: widget.colors.muted,
+                          ),
+                        ),
+                    ],
                   ),
                 ),
-              ),
-              Text(
-                source,
-                style: ChatTypography.caption.copyWith(
-                  color: widget.colors.muted,
-                ),
-              ),
-            ],
+                StatusChip(label: source),
+              ],
+            ),
           ),
         ),
       ),

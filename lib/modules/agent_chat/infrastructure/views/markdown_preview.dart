@@ -5,7 +5,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
 import '../../../../app/theme/tokens.dart';
+import '../../../../shared/widgets/notice.dart';
+import '../../../../shared/widgets/status_chip.dart';
 import 'widgets/chat_markdown.dart';
+import 'widgets/fullscreen_media_dialog.dart';
 
 class MarkdownPreview extends StatelessWidget {
   const MarkdownPreview({
@@ -30,6 +33,7 @@ class MarkdownPreview extends StatelessWidget {
       key: ValueKey((repository, path, uri)),
       uri: uri,
       alt: alt,
+      colors: colors,
       repository: repository,
       path: path,
     ),
@@ -41,12 +45,14 @@ class _PreviewImage extends StatefulWidget {
     super.key,
     required this.uri,
     required this.alt,
+    required this.colors,
     required this.repository,
     required this.path,
   });
 
   final Uri uri;
   final String? alt;
+  final ChatColors colors;
   final String? repository;
   final String path;
 
@@ -77,27 +83,54 @@ class _PreviewImageState extends State<_PreviewImage> {
     }
   }
 
+  Widget _zoomable(BuildContext context, String label, Widget image) => Tooltip(
+    message: 'Ver $label a pantalla completa',
+    child: InkWell(
+      borderRadius: WorkspaceLayout.actionRadius,
+      onTap: () => showFullscreenMediaDialog(
+        context,
+        title: label,
+        colors: widget.colors,
+        child: image,
+      ),
+      child: image,
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
     final uri = widget.uri;
     final alt = widget.alt;
     final label = alt == null || alt.isEmpty ? uri.toString() : alt;
-    final fallback = Text('$label · No se pudo mostrar la imagen ($uri).');
+    final fallback = Notice(
+      compact: true,
+      tone: StatusTone.neutral,
+      title: 'No se pudo mostrar la imagen',
+      message: label,
+    );
     final svg = uri.path.toLowerCase().endsWith('.svg');
     if (const {'http', 'https'}.contains(uri.scheme) &&
         uri.host.isNotEmpty &&
         uri.userInfo.isEmpty) {
       if (svg) {
-        return SvgPicture.network(
-          uri.toString(),
-          semanticsLabel: label,
-          errorBuilder: (_, _, _) => fallback,
+        return _zoomable(
+          context,
+          label,
+          SvgPicture.network(
+            uri.toString(),
+            semanticsLabel: label,
+            errorBuilder: (_, _, _) => fallback,
+          ),
         );
       }
-      return Image.network(
-        uri.toString(),
-        semanticLabel: label,
-        errorBuilder: (_, _, _) => fallback,
+      return _zoomable(
+        context,
+        label,
+        Image.network(
+          uri.toString(),
+          semanticLabel: label,
+          errorBuilder: (_, _, _) => fallback,
+        ),
       );
     }
     return FutureBuilder<File?>(
@@ -109,9 +142,25 @@ class _PreviewImageState extends State<_PreviewImage> {
         final file = result.data;
         if (file == null) return fallback;
         if (svg) {
-          return SvgPicture.file(file, semanticsLabel: label, errorBuilder: (_, _, _) => fallback);
+          return _zoomable(
+            context,
+            label,
+            SvgPicture.file(
+              file,
+              semanticsLabel: label,
+              errorBuilder: (_, _, _) => fallback,
+            ),
+          );
         }
-        return Image.file(file, semanticLabel: label, errorBuilder: (_, _, _) => fallback);
+        return _zoomable(
+          context,
+          label,
+          Image.file(
+            file,
+            semanticLabel: label,
+            errorBuilder: (_, _, _) => fallback,
+          ),
+        );
       },
     );
   }

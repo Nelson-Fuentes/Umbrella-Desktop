@@ -7,7 +7,9 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../../app/theme/tokens.dart';
 import '../../../../../app/theme/typography.dart';
 import '../../../../../shared/widgets/icon_action.dart';
+import '../../../../../shared/widgets/surface_card.dart';
 import 'chat_code.dart';
+import 'fullscreen_media_dialog.dart';
 
 /// Muestra un bloque ```svg como imagen, con opción de ver y copiar el código.
 class ChatSvg extends StatefulWidget {
@@ -81,81 +83,99 @@ class _ChatSvgState extends State<ChatSvg> {
       language: widget.label,
       colors: colors,
     );
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: colors.card,
-        border: Border.all(color: colors.line),
-        borderRadius: ChatLayout.cardRadius,
+    final svgPicture = Semantics(
+      label: 'Imagen SVG',
+      image: true,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(8),
+        child: ColoredBox(
+          // Los SVG suelen asumir fondo claro.
+          color: const Color(0xFFFFFFFF),
+          // Dentro de una lista el alto no está acotado: se fija con la
+          // proporción del propio SVG.
+          child: AspectRatio(
+            aspectRatio: _aspectRatio(widget.source),
+            child: SvgPicture.string(
+              widget.source,
+              fit: BoxFit.contain,
+              errorBuilder: (context, error, stack) {
+                WidgetsBinding.instance.addPostFrameCallback((_) {
+                  if (mounted && !_broken) {
+                    setState(() => _broken = true);
+                  }
+                });
+                return const SizedBox.shrink();
+              },
+            ),
+          ),
+        ),
       ),
-      child: Padding(
-        padding: ChatLayout.cardPadding,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: ChatLayout.tightGap,
-          children: [
-            Row(
+    );
+    return SurfaceCard(
+      padding: EdgeInsets.zero,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(14, 4, 8, 4),
+            child: Row(
               children: [
                 Expanded(
                   child: Text(
                     widget.label,
-                    style: ChatTypography.caption.copyWith(color: colors.muted),
+                    style: ChatTypography.section.copyWith(color: colors.muted),
                   ),
                 ),
-                if (_complete && !_broken)
-                  IconAction(
-                    label: _showCode ? 'Ver imagen' : 'Ver código',
-                    icon: _showCode ? Icons.image_outlined : Icons.code,
-                    compact: true,
-                    foreground: colors.ink,
-                    onPressed: () => setState(() => _showCode = !_showCode),
-                  ),
-                IconAction(
-                  label: 'Copiar',
-                  icon: Icons.copy,
-                  compact: true,
-                  foreground: colors.ink,
-                  onPressed: () => unawaited(
-                    Clipboard.setData(
-                      ClipboardData(text: widget.code ?? widget.source),
+                Wrap(
+                  spacing: ChatLayout.navGap,
+                  children: [
+                    if (_complete && !_broken)
+                      IconAction(
+                        label: _showCode ? 'Ver imagen' : 'Ver código',
+                        icon: _showCode ? Icons.image_outlined : Icons.code,
+                        compact: true,
+                        borderless: true,
+                        foreground: colors.ink,
+                        onPressed: () => setState(() => _showCode = !_showCode),
+                      ),
+                    IconAction(
+                      label: 'Copiar',
+                      icon: Icons.copy,
+                      compact: true,
+                      borderless: true,
+                      foreground: colors.ink,
+                      onPressed: () => unawaited(
+                        Clipboard.setData(
+                          ClipboardData(text: widget.code ?? widget.source),
+                        ),
+                      ),
                     ),
-                  ),
+                    if (showImage)
+                      IconAction(
+                        label: 'Pantalla completa',
+                        icon: Icons.fullscreen,
+                        compact: true,
+                        borderless: true,
+                        foreground: colors.ink,
+                        onPressed: () => showFullscreenMediaDialog(
+                          context,
+                          title: widget.label,
+                          colors: colors,
+                          copyText: widget.code ?? widget.source,
+                          child: svgPicture,
+                        ),
+                      ),
+                  ],
                 ),
               ],
             ),
-            Divider(height: ChatLayout.lineWidth, color: colors.line),
-            if (showImage)
-              Semantics(
-                label: 'Imagen SVG',
-                image: true,
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(8),
-                  child: ColoredBox(
-                    // Los SVG suelen asumir fondo claro.
-                    color: const Color(0xFFFFFFFF),
-                    // Dentro de una lista el alto no está acotado: se fija con la
-                    // proporción del propio SVG.
-                    child: AspectRatio(
-                      aspectRatio: _aspectRatio(widget.source),
-                      child: SvgPicture.string(
-                        widget.source,
-                        fit: BoxFit.contain,
-                        errorBuilder: (context, error, stack) {
-                          WidgetsBinding.instance.addPostFrameCallback((_) {
-                            if (mounted && !_broken) {
-                              setState(() => _broken = true);
-                            }
-                          });
-                          return const SizedBox.shrink();
-                        },
-                      ),
-                    ),
-                  ),
-                ),
-              )
-            else
-              code,
-          ],
-        ),
+          ),
+          Divider(height: ChatLayout.lineWidth, color: colors.line),
+          Padding(
+            padding: const EdgeInsets.all(12),
+            child: showImage ? svgPicture : code,
+          ),
+        ],
       ),
     );
   }

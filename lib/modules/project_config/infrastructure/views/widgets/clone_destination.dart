@@ -8,7 +8,10 @@ import '../../../../../shared/widgets/icon_action.dart';
 import '../../../application/services/project_config_controller.dart';
 import '../../../domain/entities/project_configuration.dart';
 import '../../../domain/repositories/project_config_repository.dart';
-import 'project_config_card.dart';
+import '../../../../../shared/widgets/surface_card.dart';
+import '../../../../../shared/widgets/state_card.dart';
+import '../../../../../shared/widgets/notice.dart';
+import '../../../../../shared/widgets/status_chip.dart';
 
 class CloneDestination extends StatefulWidget {
   const CloneDestination({
@@ -31,6 +34,9 @@ class CloneDestination extends StatefulWidget {
 }
 
 class _CloneDestinationState extends State<CloneDestination> {
+  static const _destinationChanged =
+      'La carpeta cambió. Confirma el destino de nuevo.';
+
   late final _folder = TextEditingController(text: widget.specs.name);
   String? _parent;
   String? _existing;
@@ -104,7 +110,7 @@ class _CloneDestinationState extends State<CloneDestination> {
       } else if (_existing != null) {
         setState(() {
           _existing = null;
-          _error = 'La carpeta cambió. Confirma el destino de nuevo.';
+          _error = _destinationChanged;
         });
         return;
       }
@@ -169,7 +175,8 @@ class _CloneDestinationState extends State<CloneDestination> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 12,
       children: [
-        ProjectConfigCard(
+        SurfaceCard(
+          padding: EdgeInsets.zero,
           child: Padding(
             padding: const EdgeInsets.all(14),
             child: Column(
@@ -200,7 +207,10 @@ class _CloneDestinationState extends State<CloneDestination> {
                   enabled: !_checking,
                   decoration: const InputDecoration(
                     labelText: 'Nombre de carpeta',
-                    prefixIcon: Icon(Icons.create_new_folder_outlined, size: 18),
+                    prefixIcon: Icon(
+                      Icons.create_new_folder_outlined,
+                      size: 18,
+                    ),
                   ),
                   onChanged: (_) => setState(() {
                     _existing = null;
@@ -211,7 +221,11 @@ class _CloneDestinationState extends State<CloneDestination> {
                   Row(
                     spacing: 8,
                     children: [
-                      Icon(Icons.subdirectory_arrow_right, size: 16, color: muted),
+                      Icon(
+                        Icons.subdirectory_arrow_right,
+                        size: 16,
+                        color: muted,
+                      ),
                       Expanded(
                         child: Text(
                           path,
@@ -239,15 +253,24 @@ class _CloneDestinationState extends State<CloneDestination> {
           ),
         ),
         if (_existing != null)
-          const Text('Esta carpeta ya contiene un clon del mismo repositorio.'),
+          const Notice(
+            title: 'Esta carpeta ya contiene un clon del mismo repositorio.',
+            tone: StatusTone.success,
+          ),
         if (_error case final error?)
-          Semantics(liveRegion: true, child: Text(error)),
-        if (_submoduleFailure case final failure?)
-          Semantics(liveRegion: true, child: Text(failure)),
+          Notice(
+            title: error,
+            tone: error == _destinationChanged
+                ? StatusTone.warning
+                : StatusTone.error,
+          ),
+        if (_submoduleFailure case final failure?) Notice(title: failure),
         if (_checking && _submoduleFailure == null)
-          LinearProgressIndicator(
-            value: _progress == 0 ? null : _progress / 100,
-            semanticsLabel: cloning
+          StateCard.loading(
+            progress: _cancelling || _progress == 0 ? null : _progress / 100,
+            title: _cancelling
+                ? 'Cancelando…'
+                : cloning
                 ? 'Clonando repositorio'
                 : 'Verificando destino',
           ),

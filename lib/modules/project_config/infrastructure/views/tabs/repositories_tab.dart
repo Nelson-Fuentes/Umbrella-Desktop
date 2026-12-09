@@ -1,10 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../../shared/widgets/icon_action.dart';
+import '../../../../../shared/widgets/dialog_frame.dart';
+import '../../../../../shared/widgets/notice.dart';
+import '../../../../../shared/widgets/state_card.dart';
+import '../../../../../shared/widgets/status_chip.dart';
 import '../../../application/services/project_config_controller.dart';
 import '../../../domain/entities/project_configuration.dart';
 import '../dialogs/local_repository_dialog.dart';
-import '../dialogs/project_config_dialog.dart';
 import '../dialogs/publish_local_repo_dialog.dart';
 import '../dialogs/replace_repository_dialog.dart';
 import '../dialogs/select_or_create_repo_dialog.dart';
@@ -76,38 +79,45 @@ class RepositoriesTab extends StatelessWidget {
               ? config?.vaultRepository
               : legacy,
           actions: [
-            IconAction(
-              label: vault != null
-                  ? 'Abrir configuración del Vault'
-                  : legacy != null
-                  ? 'Cambiar'
-                  : 'Vincular base de conocimiento',
-              icon: vault != null
-                  ? Icons.settings_outlined
-                  : legacy != null
-                  ? Icons.swap_horiz
-                  : Icons.link,
-              onPressed: config != null && (vault != null || canWrite)
-                  ? onConfigureVault ??
-                        (vault != null
-                            ? null
-                            : () => _select(
-                                context,
-                                RepositoryRole.vault,
-                                legacy?.fullName,
-                              ))
-                  : null,
-            ),
+            if (vault == null && legacy == null)
+              Tooltip(
+                message: 'Vincular base de conocimiento',
+                excludeFromSemantics: true,
+                child: FilledButton.icon(
+                  label: const Text('Configurar'),
+                  icon: const Icon(Icons.add),
+                  onPressed: config != null && canWrite
+                      ? onConfigureVault ??
+                            () => _select(context, RepositoryRole.vault, null)
+                      : null,
+                ),
+              )
+            else
+              IconAction(
+                label: vault != null
+                    ? 'Abrir configuración del Vault'
+                    : 'Cambiar',
+                icon: vault != null
+                    ? Icons.settings_outlined
+                    : Icons.swap_horiz,
+                onPressed: config != null && (vault != null || canWrite)
+                    ? onConfigureVault ??
+                          (vault != null
+                              ? null
+                              : () => _select(
+                                  context,
+                                  RepositoryRole.vault,
+                                  legacy?.fullName,
+                                ))
+                    : null,
+              ),
             if (legacy != null)
               IconAction(
                 label: 'Vincular carpeta local de la base de conocimiento',
                 icon: Icons.folder_open_outlined,
                 onPressed: canWrite
-                    ? () => _local(
-                        context,
-                        RepositoryRole.vault,
-                        legacy.fullName,
-                      )
+                    ? () =>
+                          _local(context, RepositoryRole.vault, legacy.fullName)
                     : null,
               ),
             if (vault != null || legacy != null)
@@ -345,8 +355,8 @@ class RepositoriesTab extends StatelessWidget {
         if (!context.mounted) break;
         final retry = await showDialog<bool>(
           context: context,
-          builder: (_) => ProjectConfigDialog(
-            title: const Text('No se pudo publicar la carpeta'),
+          builder: (_) => DialogFrame(
+            title: 'No se pudo publicar la carpeta',
             content: SizedBox(
               width: 440,
               child: Column(
@@ -354,7 +364,7 @@ class RepositoriesTab extends StatelessWidget {
                 spacing: 12,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  if (controller.error case final error?) Text(error),
+                  if (controller.error case final error?) Notice(title: error),
                   const Text(
                     'La carpeta no quedó vinculada. Puedes reintentar la publicación o elegir otra opción.',
                   ),
@@ -412,6 +422,7 @@ class _SetupRepositories extends StatefulWidget {
 class _SetupRepositoriesState extends State<_SetupRepositories> {
   late var _repos = widget.load();
   int _visible = 10;
+  String _search = '';
 
   @override
   Widget build(BuildContext context) => Column(
@@ -434,13 +445,23 @@ class _SetupRepositoriesState extends State<_SetupRepositories> {
           ),
         ],
       ),
+      TextField(
+        decoration: const InputDecoration(
+          prefixIcon: Icon(Icons.search),
+          labelText: 'Buscar repositorio…',
+        ),
+        onChanged: (value) => setState(() {
+          _search = value.trim().toLowerCase();
+          _visible = 10;
+        }),
+      ),
       FutureBuilder(
         future: _repos,
         builder: (context, snapshot) {
           if (snapshot.hasError) {
-            return Column(
-              children: [
-                Text(snapshot.error.toString()),
+            return StateCard.error(
+              title: snapshot.error.toString(),
+              actions: [
                 IconAction(
                   label: 'Reintentar',
                   icon: Icons.refresh,
@@ -449,10 +470,20 @@ class _SetupRepositoriesState extends State<_SetupRepositories> {
               ],
             );
           }
-          if (!snapshot.hasData) return const LinearProgressIndicator();
-          final entries = snapshot.requireData;
+          if (!snapshot.hasData) {
+            return const StateCard.loading(title: 'Cargando repositorios…');
+          }
+          final entries = [
+            for (final entry in snapshot.requireData)
+              if (entry.repository.fullName.toLowerCase().contains(_search))
+                entry,
+          ];
           if (entries.isEmpty) {
-            return const Text('No hay repositorios disponibles.');
+            return StateCard.empty(
+              title: _search.isEmpty
+                  ? 'No hay repositorios disponibles.'
+                  : 'Sin repositorios para esta búsqueda',
+            );
           }
           return Column(
             spacing: 10,
@@ -462,7 +493,7 @@ class _SetupRepositoriesState extends State<_SetupRepositories> {
                   repository: entry.repository,
                   actions: [
                     if (entry.linkedAs != null)
-                      const Text('Ya vinculado')
+                      const StatusChip(label: 'Ya vinculado')
                     else
                       IconAction(
                         label: 'Usar este',

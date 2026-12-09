@@ -4,6 +4,7 @@ library;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:umbrella_desktop/app/theme/app_theme.dart';
+import 'package:umbrella_desktop/modules/authentication/infrastructure/views/widgets/user_menu.dart';
 import 'package:umbrella_desktop/modules/project_config/application/services/project_config_controller.dart';
 import 'package:umbrella_desktop/modules/project_config/domain/entities/known_project.dart';
 import 'package:umbrella_desktop/modules/project_config/domain/entities/project_configuration.dart';
@@ -11,8 +12,8 @@ import 'package:umbrella_desktop/modules/project_config/domain/enums/schema_comp
 import 'package:umbrella_desktop/modules/project_config/infrastructure/views/project_config_screen.dart';
 import 'package:umbrella_desktop/modules/project_config/infrastructure/views/project_overview_screen.dart';
 import 'package:umbrella_desktop/modules/project_config/infrastructure/views/widgets/active_project_sidebar_card.dart';
-import 'package:umbrella_desktop/modules/workspace/infrastructure/views/widgets/sidebar.dart';
-import 'package:umbrella_desktop/modules/workspace/infrastructure/views/widgets/workspace_shell.dart';
+import 'package:umbrella_desktop/shared/widgets/sidebar_navigation.dart';
+import 'package:umbrella_desktop/shared/widgets/workspace_shell.dart';
 
 import '../helpers/fake_project_config_repository.dart';
 import 'golden_setup.dart';
@@ -32,32 +33,85 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         theme: appTheme,
-        home: ProjectOverviewScreen(
+        home: WorkspaceShell(
           key: goldenWindowKey,
-          controller: controller,
-          data: Future<OverviewData>.value((
-            agents: const <OverviewRow>[
-              (title: 'Claude Code', detail: 'Disponible', open: null),
-              (title: 'Codex', detail: 'Disponible', open: null),
-              (title: 'Antigravity', detail: 'No instalado', open: null),
-            ],
-            usage: const <OverviewLimit>[
-              (agent: 'Codex', group: '', label: '5 horas', percent: 38.0, resetAt: 1796562000),
-              (agent: 'Codex', group: '', label: 'Semanal', percent: 81.0, resetAt: 1796900000),
-              (agent: 'Claude Code', group: '', label: '5 horas', percent: 18.0, resetAt: 1796562000),
-            ],
-            sessions: <OverviewRow>[
-              (
-                title: 'Plan del chat de agentes',
-                detail: 'Codex',
-                open: () => opened = true,
-              ),
-            ],
-          )),
-          onProjects: () {},
-          onConfigure: () {},
-          onChat: () {},
-          onNewSession: () {},
+          sidebar: ProjectSidebar(
+            selected: SidebarSection.overview,
+            project: ActiveProjectSidebarCard(
+              controller: controller,
+              onAdd: () {},
+              onSelect: (_) {},
+            ),
+            onTheme: () {},
+            onNewSession: () {},
+            onSearch: () {},
+            onChat: () {},
+            onConfiguration: () {},
+            onProjects: () {},
+            history: SidebarHistory(
+              sessions: [
+                (
+                  id: 'session',
+                  title: 'Plan del chat de agentes',
+                  updatedAt: DateTime.now().millisecondsSinceEpoch ~/ 1000,
+                  running: false,
+                  unread: false,
+                ),
+              ],
+              onOpen: (_) => opened = true,
+              onRename: null,
+              onDelete: null,
+            ),
+            footer: UserMenu(
+              displayName: 'Nelson',
+              providerName: Future.value('GitHub'),
+              onLogout: () async {},
+            ),
+          ),
+          child: ProjectOverviewScreen(
+            controller: controller,
+            data: Future<OverviewData>.value((
+              agents: const <OverviewRow>[
+                (title: 'Claude Code', detail: 'Disponible', open: null),
+                (title: 'Codex', detail: 'Disponible', open: null),
+                (title: 'Antigravity', detail: 'No instalado', open: null),
+              ],
+              usage: const <OverviewLimit>[
+                (
+                  agent: 'Codex',
+                  group: '',
+                  label: '5 horas',
+                  percent: 38.0,
+                  resetAt: 1796562000,
+                ),
+                (
+                  agent: 'Codex',
+                  group: '',
+                  label: 'Semanal',
+                  percent: 81.0,
+                  resetAt: 1796900000,
+                ),
+                (
+                  agent: 'Claude Code',
+                  group: '',
+                  label: '5 horas',
+                  percent: 18.0,
+                  resetAt: 1796562000,
+                ),
+              ],
+              sessions: <OverviewRow>[
+                (
+                  title: 'Plan del chat de agentes',
+                  detail: 'Codex',
+                  open: () => opened = true,
+                ),
+              ],
+            )),
+            onProjects: () {},
+            onConfigure: () {},
+            onChat: () {},
+            onNewSession: () {},
+          ),
         ),
       ),
     );
@@ -66,7 +120,12 @@ void main() {
       find.byKey(goldenWindowKey),
       matchesGoldenFile('project_overview_claro.png'),
     );
-    await tester.tap(find.text('Plan del chat de agentes'));
+    await tester.tap(
+      find.descendant(
+        of: find.byType(SingleChildScrollView),
+        matching: find.text('Plan del chat de agentes'),
+      ),
+    );
     expect(opened, isTrue);
   });
 
@@ -86,37 +145,41 @@ void main() {
         child: MaterialApp(
           debugShowCheckedModeBanner: false,
           theme: appTheme,
-          home: SidebarProjectNavigation(
-            onHome: () {},
-            activeProject: ActiveProjectSidebarCard(
-              controller: controller,
-              onAdd: () {},
-              onConfig: () {},
-              configSelected: true,
-              onSelect: (_) {},
-              onChat: () {},
+          home: WorkspaceShell(
+            sidebar: ProjectSidebar(
+              selected: SidebarSection.configuration,
               onOverview: () {},
-            ),
-            child: WorkspaceShell(
-              sidebar: Sidebar(
-                groups: const [],
-                loading: false,
-                footer: const SizedBox.shrink(),
-                onProjects: () {},
-              ),
-              child: ProjectConfigScreen(
+              onChat: () {},
+              onProjects: () {},
+              project: ActiveProjectSidebarCard(
                 controller: controller,
-                owner: 'umbrella-projects',
-                onProjectAdded: () {},
-                onCancelSetup: () {},
-                onBack: () {},
+                onAdd: () {},
+                onSelect: (_) {},
               ),
+            ),
+            child: ProjectConfigScreen(
+              controller: controller,
+              owner: 'umbrella-projects',
+              onProjectAdded: () {},
+              onCancelSetup: () {},
+              onBack: () {},
             ),
           ),
         ),
       ),
     );
     await tester.pumpAndSettle();
+    expect(find.byType(ProjectSidebar), findsOneWidget);
+    expect(
+      find.widgetWithText(SidebarNavItem, 'Vista general'),
+      findsOneWidget,
+    );
+    expect(find.widgetWithText(SidebarNavItem, 'Chat'), findsOneWidget);
+    expect(
+      find.widgetWithText(SidebarNavItem, 'Configuración'),
+      findsOneWidget,
+    );
+    expect(find.byTooltip('Agregar proyecto'), findsOneWidget);
     await expectLater(
       find.byKey(goldenWindowKey),
       matchesGoldenFile('project_configuration_claro.png'),

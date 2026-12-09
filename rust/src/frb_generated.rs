@@ -40,7 +40,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -1269423337;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 1490223796;
 
 // Section: executor
 
@@ -421,6 +421,50 @@ fn wire__crate__api__knowledge_vault__apply_template_impl(
                             api_location,
                             api_use_template,
                         )?;
+                        std::result::Result::Ok(output_ok)
+                    })(),
+                )
+            }
+        },
+    )
+}
+fn wire__crate__api__knowledge_vault__apply_template_to_new_repository_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "apply_template_to_new_repository",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_project_id = <String>::sse_decode(&mut deserializer);
+            let api_repository_url = <String>::sse_decode(&mut deserializer);
+            let api_location = <String>::sse_decode(&mut deserializer);
+            let api_use_template = <bool>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || {
+                        let output_ok =
+                            crate::api::knowledge_vault::apply_template_to_new_repository(
+                                api_project_id,
+                                api_repository_url,
+                                api_location,
+                                api_use_template,
+                            )?;
                         std::result::Result::Ok(output_ok)
                     })(),
                 )
@@ -4217,6 +4261,7 @@ impl SseDecode for crate::api::project_config::KnownProjectView {
         let mut var_provider = <String>::sse_decode(deserializer);
         let mut var_owner = <String>::sse_decode(deserializer);
         let mut var_name = <String>::sse_decode(deserializer);
+        let mut var_displayName = <Option<String>>::sse_decode(deserializer);
         let mut var_localPath = <Option<String>>::sse_decode(deserializer);
         let mut var_isActive = <bool>::sse_decode(deserializer);
         let mut var_lastOpenedAt = <String>::sse_decode(deserializer);
@@ -4225,6 +4270,7 @@ impl SseDecode for crate::api::project_config::KnownProjectView {
             provider: var_provider,
             owner: var_owner,
             name: var_name,
+            display_name: var_displayName,
             local_path: var_localPath,
             is_active: var_isActive,
             last_opened_at: var_lastOpenedAt,
@@ -4936,362 +4982,368 @@ fn pde_ffi_dispatcher_primary_impl(
             rust_vec_len,
             data_len,
         ),
-        9 => {
+        9 => wire__crate__api__knowledge_vault__apply_template_to_new_repository_impl(
+            port,
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
+        10 => {
             wire__crate__api__knowledge_vault__approve_notes_impl(port, ptr, rust_vec_len, data_len)
         }
-        10 => wire__crate__api__authentication__begin_login_impl(port, ptr, rust_vec_len, data_len),
-        11 => wire__crate__api__bridge_ready_impl(port, ptr, rust_vec_len, data_len),
-        12 => {
+        11 => wire__crate__api__authentication__begin_login_impl(port, ptr, rust_vec_len, data_len),
+        12 => wire__crate__api__bridge_ready_impl(port, ptr, rust_vec_len, data_len),
+        13 => {
             wire__crate__api__authentication__cancel_login_impl(port, ptr, rust_vec_len, data_len)
         }
-        13 => {
+        14 => {
             wire__crate__api__knowledge_vault__cancel_scan_impl(port, ptr, rust_vec_len, data_len)
         }
-        14 => wire__crate__api__terminal__close_terminal_impl(port, ptr, rust_vec_len, data_len),
-        15 => {
+        15 => wire__crate__api__terminal__close_terminal_impl(port, ptr, rust_vec_len, data_len),
+        16 => {
             wire__crate__api__knowledge_vault__commit_vault_impl(port, ptr, rust_vec_len, data_len)
         }
-        16 => wire__crate__api__agent_chat__compact_chat_session_impl(
+        17 => wire__crate__api__agent_chat__compact_chat_session_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        17 => {
+        18 => {
             wire__crate__api__project_config__confirm_setup_impl(port, ptr, rust_vec_len, data_len)
         }
-        18 => wire__crate__api__project_config__confirm_setup_with_github_project_impl(
+        19 => wire__crate__api__project_config__confirm_setup_with_github_project_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        19 => wire__crate__api__project_config__create_and_link_repository_impl(
+        20 => wire__crate__api__project_config__create_and_link_repository_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        20 => wire__crate__api__agent_chat__create_chat_session_impl(
+        21 => wire__crate__api__agent_chat__create_chat_session_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        22 => wire__crate__api__workspace__create_project_impl(port, ptr, rust_vec_len, data_len),
-        23 => wire__crate__api__project_config__create_setup_repository_impl(
+        23 => wire__crate__api__workspace__create_project_impl(port, ptr, rust_vec_len, data_len),
+        24 => wire__crate__api__project_config__create_setup_repository_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        24 => wire__crate__api__authentication__current_session_impl(
+        25 => wire__crate__api__authentication__current_session_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        25 => wire__crate__api__agent_chat__delete_chat_session_impl(
+        26 => wire__crate__api__agent_chat__delete_chat_session_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        26 => {
+        27 => {
             wire__crate__api__knowledge_vault__feed_preview_impl(port, ptr, rust_vec_len, data_len)
         }
-        27 => wire__crate__api__agent_chat__get_change_diff_impl(port, ptr, rust_vec_len, data_len),
-        28 => wire__crate__api__project_config__get_default_umbrella_workflow_impl(
+        28 => wire__crate__api__agent_chat__get_change_diff_impl(port, ptr, rust_vec_len, data_len),
+        29 => wire__crate__api__project_config__get_default_umbrella_workflow_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        29 => wire__crate__api__agent_chat__get_preview_impl(port, ptr, rust_vec_len, data_len),
-        30 => wire__crate__api__workspace__get_project_impl(port, ptr, rust_vec_len, data_len),
-        31 => wire__crate__api__knowledge_vault__get_saved_structure_impl(
+        30 => wire__crate__api__agent_chat__get_preview_impl(port, ptr, rust_vec_len, data_len),
+        31 => wire__crate__api__workspace__get_project_impl(port, ptr, rust_vec_len, data_len),
+        32 => wire__crate__api__knowledge_vault__get_saved_structure_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        32 => wire__crate__api__core__init_core_impl(port, ptr, rust_vec_len, data_len),
-        33 => wire__crate__api__project_config__inspect_clone_destination_impl(
+        33 => wire__crate__api__core__init_core_impl(port, ptr, rust_vec_len, data_len),
+        34 => wire__crate__api__project_config__inspect_clone_destination_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        34 => wire__crate__api__project_config__inspect_local_repository_impl(
+        35 => wire__crate__api__project_config__inspect_local_repository_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        35 => wire__crate__api__project_config__last_clone_parent_impl(
+        36 => wire__crate__api__project_config__last_clone_parent_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        36 => wire__crate__api__knowledge_vault__link_existing_vault_with_events_impl(
+        37 => wire__crate__api__knowledge_vault__link_existing_vault_with_events_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        37 => wire__crate__api__project_config__link_local_repository_impl(
+        38 => wire__crate__api__project_config__link_local_repository_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        38 => wire__crate__api__knowledge_vault__link_recognized_vault_impl(
+        39 => wire__crate__api__knowledge_vault__link_recognized_vault_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        39 => wire__crate__api__project_config__link_repository_impl(
+        40 => wire__crate__api__project_config__link_repository_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        40 => wire__crate__api__knowledge_vault__link_rule_files_impl(
+        41 => wire__crate__api__knowledge_vault__link_rule_files_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        41 => wire__crate__api__knowledge_vault__link_same_repo_vault_impl(
+        42 => wire__crate__api__knowledge_vault__link_same_repo_vault_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        42 => wire__crate__api__project_config__link_submodule_as_vault_impl(
+        43 => wire__crate__api__project_config__link_submodule_as_vault_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        43 => wire__crate__api__project_config__list_admin_repositories_impl(
+        44 => wire__crate__api__project_config__list_admin_repositories_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        44 => {
+        45 => {
             wire__crate__api__agent_chat__list_chat_agents_impl(port, ptr, rust_vec_len, data_len)
         }
-        45 => {
+        46 => {
             wire__crate__api__agent_chat__list_chat_sessions_impl(port, ptr, rust_vec_len, data_len)
         }
-        46 => {
+        47 => {
             wire__crate__api__agent_chat__list_chat_skills_impl(port, ptr, rust_vec_len, data_len)
         }
-        47 => wire__crate__api__project_config__list_destination_owners_impl(
+        48 => wire__crate__api__project_config__list_destination_owners_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        48 => wire__crate__api__project_config__list_known_projects_impl(
+        49 => wire__crate__api__project_config__list_known_projects_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        49 => wire__crate__api__knowledge_vault__list_notes_impl(port, ptr, rust_vec_len, data_len),
-        50 => {
+        50 => wire__crate__api__knowledge_vault__list_notes_impl(port, ptr, rust_vec_len, data_len),
+        51 => {
             wire__crate__api__workspace__list_project_groups_impl(port, ptr, rust_vec_len, data_len)
         }
-        51 => wire__crate__api__workspace__list_projects_impl(port, ptr, rust_vec_len, data_len),
-        52 => {
+        52 => wire__crate__api__workspace__list_projects_impl(port, ptr, rust_vec_len, data_len),
+        53 => {
             wire__crate__api__authentication__list_providers_impl(port, ptr, rust_vec_len, data_len)
         }
-        53 => wire__crate__api__agent_chat__list_session_changes_impl(
+        54 => wire__crate__api__agent_chat__list_session_changes_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        54 => wire__crate__api__project_config__load_project_configuration_impl(
+        55 => wire__crate__api__project_config__load_project_configuration_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        55 => wire__crate__api__authentication__logout_impl(port, ptr, rust_vec_len, data_len),
-        56 => {
+        56 => wire__crate__api__authentication__logout_impl(port, ptr, rust_vec_len, data_len),
+        57 => {
             wire__crate__api__agent_chat__open_chat_session_impl(port, ptr, rust_vec_len, data_len)
         }
-        57 => wire__crate__api__terminal__open_terminal_impl(port, ptr, rust_vec_len, data_len),
-        58 => wire__crate__api__terminal__paste_terminal_command_impl(
+        58 => wire__crate__api__terminal__open_terminal_impl(port, ptr, rust_vec_len, data_len),
+        59 => wire__crate__api__terminal__paste_terminal_command_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        59 => wire__crate__api__authentication__poll_login_impl(port, ptr, rust_vec_len, data_len),
-        60 => {
+        60 => wire__crate__api__authentication__poll_login_impl(port, ptr, rust_vec_len, data_len),
+        61 => {
             wire__crate__api__agent_chat__prepare_chat_room_impl(port, ptr, rust_vec_len, data_len)
         }
-        61 => {
+        62 => {
             wire__crate__api__workspace__preview_add_project_impl(port, ptr, rust_vec_len, data_len)
         }
-        62 => wire__crate__api__project_config__preview_local_submodules_impl(
+        63 => wire__crate__api__project_config__preview_local_submodules_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        63 => {
+        64 => {
             wire__crate__api__project_config__preview_setup_impl(port, ptr, rust_vec_len, data_len)
         }
-        64 => wire__crate__api__knowledge_vault__propose_rules_merge_impl(
+        65 => wire__crate__api__knowledge_vault__propose_rules_merge_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        65 => wire__crate__api__project_config__publish_and_link_local_repository_impl(
+        66 => wire__crate__api__project_config__publish_and_link_local_repository_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        66 => wire__crate__api__project_config__publish_setup_repository_impl(
+        67 => wire__crate__api__project_config__publish_setup_repository_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        67 => {
+        68 => {
             wire__crate__api__agent_chat__read_chat_branch_impl(port, ptr, rust_vec_len, data_len)
         }
-        68 => wire__crate__api__knowledge_vault__read_rules_impl(port, ptr, rust_vec_len, data_len),
-        69 => wire__crate__api__knowledge_vault__read_vault_note_impl(
+        69 => wire__crate__api__knowledge_vault__read_rules_impl(port, ptr, rust_vec_len, data_len),
+        70 => wire__crate__api__knowledge_vault__read_vault_note_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        70 => {
+        71 => {
             wire__crate__api__agent_chat__refresh_chat_usage_impl(port, ptr, rust_vec_len, data_len)
         }
-        71 => wire__crate__api__project_config__remove_known_project_impl(
+        72 => wire__crate__api__project_config__remove_known_project_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        72 => wire__crate__api__workspace__remove_project_impl(port, ptr, rust_vec_len, data_len),
-        73 => wire__crate__api__agent_chat__rename_chat_session_impl(
+        73 => wire__crate__api__workspace__remove_project_impl(port, ptr, rust_vec_len, data_len),
+        74 => wire__crate__api__agent_chat__rename_chat_session_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        74 => wire__crate__api__project_config__replace_linked_repository_impl(
+        75 => wire__crate__api__project_config__replace_linked_repository_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        75 => wire__crate__api__project_config__rescan_submodules_impl(
+        76 => wire__crate__api__project_config__rescan_submodules_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        76 => wire__crate__api__terminal__resize_terminal_impl(port, ptr, rust_vec_len, data_len),
-        77 => wire__crate__api__authentication__restore_session_impl(
+        77 => wire__crate__api__terminal__resize_terminal_impl(port, ptr, rust_vec_len, data_len),
+        78 => wire__crate__api__authentication__restore_session_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        78 => wire__crate__api__project_config__save_configuration_impl(
+        79 => wire__crate__api__project_config__save_configuration_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        79 => wire__crate__api__knowledge_vault__save_rules_impl(port, ptr, rust_vec_len, data_len),
-        80 => {
+        80 => wire__crate__api__knowledge_vault__save_rules_impl(port, ptr, rust_vec_len, data_len),
+        81 => {
             wire__crate__api__project_config__save_workflow_impl(port, ptr, rust_vec_len, data_len)
         }
-        81 => wire__crate__api__knowledge_vault__scan_structure_impl(
+        82 => wire__crate__api__knowledge_vault__scan_structure_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        82 => {
+        83 => {
             wire__crate__api__agent_chat__send_chat_message_impl(port, ptr, rust_vec_len, data_len)
         }
-        83 => wire__crate__api__knowledge_vault__session_draft_notes_impl(
+        84 => wire__crate__api__knowledge_vault__session_draft_notes_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        84 => {
+        85 => {
             wire__crate__api__authentication__session_events_impl(port, ptr, rust_vec_len, data_len)
         }
-        85 => wire__crate__api__workspace__set_active_board_impl(port, ptr, rust_vec_len, data_len),
-        86 => wire__crate__api__agent_chat__set_chat_agent_enabled_impl(
+        86 => wire__crate__api__workspace__set_active_board_impl(port, ptr, rust_vec_len, data_len),
+        87 => wire__crate__api__agent_chat__set_chat_agent_enabled_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        87 => wire__crate__api__knowledge_vault__start_agent_rules_chat_impl(
+        88 => wire__crate__api__knowledge_vault__start_agent_rules_chat_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        88 => wire__crate__api__knowledge_vault__start_feed_impl(port, ptr, rust_vec_len, data_len),
-        89 => wire__crate__api__knowledge_vault__start_rules_chat_impl(
+        89 => wire__crate__api__knowledge_vault__start_feed_impl(port, ptr, rust_vec_len, data_len),
+        90 => wire__crate__api__knowledge_vault__start_rules_chat_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        90 => {
+        91 => {
             wire__crate__api__agent_chat__stop_chat_response_impl(port, ptr, rust_vec_len, data_len)
         }
-        91 => wire__crate__api__project_config__switch_active_project_impl(
+        92 => wire__crate__api__project_config__switch_active_project_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        92 => wire__crate__api__knowledge_vault__undo_last_approval_impl(
+        93 => wire__crate__api__knowledge_vault__undo_last_approval_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        93 => {
+        94 => {
             wire__crate__api__knowledge_vault__unlink_vault_impl(port, ptr, rust_vec_len, data_len)
         }
-        94 => wire__crate__api__knowledge_vault__vault_is_submodule_impl(
+        95 => wire__crate__api__knowledge_vault__vault_is_submodule_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        95 => wire__crate__api__knowledge_vault__vault_removal_preview_impl(
+        96 => wire__crate__api__knowledge_vault__vault_removal_preview_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        96 => wire__crate__api__terminal__write_terminal_impl(port, ptr, rust_vec_len, data_len),
+        97 => wire__crate__api__terminal__write_terminal_impl(port, ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -5316,7 +5368,7 @@ fn pde_ffi_dispatcher_sync_impl(
             rust_vec_len,
             data_len,
         ),
-        21 => wire__crate__api__project_config__create_clone_job_impl(ptr, rust_vec_len, data_len),
+        22 => wire__crate__api__project_config__create_clone_job_impl(ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -5528,6 +5580,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::project_config::KnownProjectV
             self.provider.into_into_dart().into_dart(),
             self.owner.into_into_dart().into_dart(),
             self.name.into_into_dart().into_dart(),
+            self.display_name.into_into_dart().into_dart(),
             self.local_path.into_into_dart().into_dart(),
             self.is_active.into_into_dart().into_dart(),
             self.last_opened_at.into_into_dart().into_dart(),
@@ -6346,6 +6399,7 @@ impl SseEncode for crate::api::project_config::KnownProjectView {
         <String>::sse_encode(self.provider, serializer);
         <String>::sse_encode(self.owner, serializer);
         <String>::sse_encode(self.name, serializer);
+        <Option<String>>::sse_encode(self.display_name, serializer);
         <Option<String>>::sse_encode(self.local_path, serializer);
         <bool>::sse_encode(self.is_active, serializer);
         <String>::sse_encode(self.last_opened_at, serializer);

@@ -2,14 +2,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../../shared/widgets/project_list_card.dart';
+import '../../../../../shared/widgets/notice.dart';
 import '../../../domain/entities/project.dart';
 
 class ProjectCard extends StatelessWidget {
-  const ProjectCard({
-    super.key,
-    required this.project,
-    required this.onAdd,
-  });
+  const ProjectCard({super.key, required this.project, required this.onAdd});
 
   final Project project;
   final VoidCallback onAdd;
@@ -25,9 +22,7 @@ class ProjectCard extends StatelessWidget {
     }
 
     if (!context.mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('No pudimos abrir el proyecto en GitHub')),
-    );
+    Notice.show(context, title: 'No pudimos abrir el proyecto en GitHub');
   }
 
   String _metadata() {
@@ -40,6 +35,7 @@ class ProjectCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ProjectListCard(
+    inline: true,
     title: project.title,
     detail: _metadata(),
     actions: [
@@ -52,7 +48,6 @@ class ProjectCard extends StatelessWidget {
         tooltip: 'Agregar a Umbrella',
         icon: Icons.add,
         onPressed: onAdd,
-        filled: true,
       ),
     ],
   );

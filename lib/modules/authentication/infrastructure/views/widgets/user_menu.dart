@@ -1,10 +1,10 @@
-import '../../../../../shared/widgets/icon_action.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../../app/theme/app_theme.dart';
 import '../../../../../app/theme/tokens.dart';
 import '../../../../../app/theme/typography.dart';
-import 'user_avatar.dart';
+import '../../../../../shared/widgets/notice.dart';
+import '../../../../../shared/widgets/user_avatar.dart';
 
 class UserMenu extends StatefulWidget {
   const UserMenu({
@@ -33,9 +33,7 @@ class _UserMenuState extends State<UserMenu> {
       await widget.onLogout();
     } on Exception {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('No pudimos cerrar la sesión')),
-        );
+        Notice.show(context, title: 'No pudimos cerrar la sesión');
       }
     } finally {
       if (mounted) setState(() => _closing = false);
@@ -44,13 +42,13 @@ class _UserMenuState extends State<UserMenu> {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(top: 10, left: 10, right: 6),
+    padding: ChatLayout.footerPadding,
     child: Row(
-      spacing: 10,
+      spacing: ChatLayout.navContentGap,
       children: [
         UserAvatar(
           displayName: widget.displayName,
-          avatarUrl: widget.avatarUrl,
+          avatarUrl: widget.avatarUrl?.toString(),
         ),
         Expanded(
           child: Column(
@@ -59,8 +57,7 @@ class _UserMenuState extends State<UserMenu> {
               Text(
                 widget.displayName,
                 overflow: TextOverflow.ellipsis,
-                style: BrandTypography.providerButton.copyWith(
-                  fontSize: 13,
+                style: ChatTypography.emphasized.copyWith(
                   color: context.brand.onSurface,
                   height: 1.15,
                 ),
@@ -74,8 +71,7 @@ class _UserMenuState extends State<UserMenu> {
                       : Text(
                           'vía $provider',
                           overflow: TextOverflow.ellipsis,
-                          style: BrandTypography.body.copyWith(
-                            fontSize: 11,
+                          style: BrandTypography.caption.copyWith(
                             color: context.brand.onSurfaceVariant,
                             height: 1.15,
                           ),
@@ -85,23 +81,26 @@ class _UserMenuState extends State<UserMenu> {
             ],
           ),
         ),
-        IconAction.custom(
-          label: 'Cerrar sesión',
-          compact: true,
-          glyph: SvgPicture.string(
-            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">'
-            '<path d="m9 6 6 6-6 6" fill="none" stroke="#000" '
-            'stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>'
-            '</svg>',
-            width: 16,
-            height: 16,
-            colorFilter: ColorFilter.mode(
-              context.brand.onSurfaceVariant,
-              BlendMode.srcIn,
+        PopupMenuButton<VoidCallback>(
+          tooltip: 'Menú de usuario',
+          enabled: !_closing,
+          icon: const Icon(Icons.more_horiz),
+          style: visibleButtonFocus(
+            IconButton.styleFrom(
+              fixedSize: const Size.square(WorkspaceLayout.actionHeight),
+              minimumSize: Size.zero,
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              shape: const RoundedRectangleBorder(
+                borderRadius: WorkspaceLayout.actionRadius,
+              ),
             ),
-            excludeFromSemantics: true,
+            context.brand.primary,
+            restingSide: BorderSide(color: context.brand.outline),
           ),
-          onPressed: _closing ? null : _logout,
+          onSelected: (action) => action(),
+          itemBuilder: (_) => [
+            PopupMenuItem(value: _logout, child: const Text('Cerrar sesión')),
+          ],
         ),
       ],
     ),

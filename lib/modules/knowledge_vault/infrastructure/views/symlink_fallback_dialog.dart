@@ -1,5 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../app/theme/tokens.dart';
+import '../../../../shared/widgets/dialog_frame.dart';
+
 class SymlinkFallbackDialog extends StatelessWidget {
   const SymlinkFallbackDialog({
     super.key,
@@ -11,16 +14,21 @@ class SymlinkFallbackDialog extends StatelessWidget {
   final String secondary;
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
-    icon: const Icon(Icons.link_off),
-    title: const Text('Este equipo no admite enlaces simbólicos'),
-    content: SizedBox(
-      width: 460,
-      child: Text(
-        '$secondary no puede apuntar a $primary en este equipo. '
-        'Umbrella puede mantener dos copias y actualizar ambas al guardar. '
-        'Si una edición externa las deja distintas, te avisará al abrir la mezcla.',
-      ),
+  Widget build(BuildContext context) => DialogFrame(
+    title: 'Este equipo no admite enlaces simbólicos',
+    content: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: WorkspaceLayout.controlGap,
+      children: [
+        Icon(Icons.link_off, color: context.palette.muted),
+        Expanded(
+          child: Text(
+            '$secondary no puede apuntar a $primary en este equipo. '
+            'Umbrella puede mantener dos copias y actualizar ambas al guardar. '
+            'Si una edición externa las deja distintas, te avisará al abrir la mezcla.',
+          ),
+        ),
+      ],
     ),
     actions: [
       TextButton(

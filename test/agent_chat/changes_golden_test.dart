@@ -15,7 +15,13 @@ import '../goldens/golden_setup.dart';
 
 const _note = 'Vault/02_Notas/chat/sesiones.md';
 const _files = <ChangeData>[
-  {'path': _note, 'state': 'modified', 'added': 2, 'removed': 1, 'markdown': true},
+  {
+    'path': _note,
+    'state': 'modified',
+    'added': 2,
+    'removed': 1,
+    'markdown': true,
+  },
   {
     'path': 'Vault/02_Notas/configuracion/proyecto.md',
     'state': 'new',
@@ -261,7 +267,7 @@ void main() {
       await tester.tap(find.text('sesiones.md'));
       await tester.pumpAndSettle();
       expect(find.text('borrador'), findsOneWidget);
-      expect(find.widgetWithText(TextButton, 'Aprobar'), findsOneWidget);
+      expect(find.widgetWithText(FilledButton, 'Aprobar'), findsOneWidget);
       await tester.tap(find.byTooltip('Volver a la lista'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Aprobar todas las pendientes (2)'));
@@ -279,7 +285,12 @@ void main() {
   testWidgets('Conserva la línea al cambiar de modo', (tester) async {
     final lines = [
       for (var number = 1; number <= 100; number++)
-        {'text': 'Línea $number', 'kind': 'context', 'old_line': number, 'new_line': number},
+        {
+          'text': 'Línea $number',
+          'kind': 'context',
+          'old_line': number,
+          'new_line': number,
+        },
     ];
     await render(
       tester,
@@ -288,7 +299,11 @@ void main() {
         colors: ChatColors.light,
         load: (mode, _) async => switch (mode) {
           DiffMode.inline => {'inline': lines},
-          DiffMode.split => {'split': [for (final line in lines) [line, line]]},
+          DiffMode.split => {
+            'split': [
+              for (final line in lines) [line, line],
+            ],
+          },
           _ => {'markdown': true, 'text': '# Sesiones'},
         },
       ),
@@ -317,7 +332,9 @@ void main() {
       DiffViewer(
         change: SessionFileChange(_files.first),
         colors: ChatColors.light,
-        load: (_, _) async => {'inline': [long, short]},
+        load: (_, _) async => {
+          'inline': [long, short],
+        },
       ),
       const Size(420, 520),
       false,
@@ -329,12 +346,14 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('Vista previa dibuja secuencia y estados y conserva Mermaid no admitido', (tester) async {
-    await render(
-      tester,
-      SingleChildScrollView(
-        child: MarkdownPreview(
-          text: '''
+  testWidgets(
+    'Vista previa dibuja secuencia y estados y conserva Mermaid no admitido',
+    (tester) async {
+      await render(
+        tester,
+        SingleChildScrollView(
+          child: MarkdownPreview(
+            text: '''
 ```mermaid
 sequenceDiagram
   Usuario->>Chat: Revisar cambios
@@ -352,16 +371,23 @@ pie
 
 El documento sigue.
 ''',
-          colors: ChatColors.light,
-          path: _note,
+            colors: ChatColors.light,
+            path: _note,
+          ),
         ),
-      ),
-      const Size(820, 850),
-      false,
-    );
-    expect(find.byTooltip('Ver código'), findsNWidgets(2));
-    expect(find.text('Tipo de diagrama no admitido.'), findsOneWidget);
-    expect(find.textContaining('Páginas', findRichText: true), findsOneWidget);
-    expect(find.textContaining('El documento sigue.', findRichText: true), findsOneWidget);
-  });
+        const Size(820, 850),
+        false,
+      );
+      expect(find.byTooltip('Ver código'), findsNWidgets(2));
+      expect(find.text('Tipo de diagrama no admitido.'), findsOneWidget);
+      expect(
+        find.textContaining('Páginas', findRichText: true),
+        findsOneWidget,
+      );
+      expect(
+        find.textContaining('El documento sigue.', findRichText: true),
+        findsOneWidget,
+      );
+    },
+  );
 }

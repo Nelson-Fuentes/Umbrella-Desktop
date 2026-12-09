@@ -1,10 +1,13 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../modules/agent_chat/infrastructure/core_chat_gateway.dart';
 import '../modules/agent_chat/application/chat_views.dart';
+import '../modules/agent_chat/application/chat_controller.dart';
+import '../modules/agent_chat/infrastructure/views/widgets/chat_search_dialog.dart';
 import '../modules/agent_chat/infrastructure/views/chat_screen.dart';
 import '../modules/authentication/application/services/auth_controller.dart';
 import '../modules/authentication/application/services/login_controller.dart';
@@ -20,7 +23,9 @@ import '../modules/knowledge_vault/infrastructure/views/rules_editor.dart';
 import '../modules/knowledge_vault/infrastructure/views/vault_location_page.dart';
 import '../modules/knowledge_vault/infrastructure/views/vault_settings_page.dart';
 import '../modules/project_config/application/services/project_config_controller.dart';
+import '../modules/project_config/domain/entities/project_configuration.dart';
 import '../modules/project_config/domain/repositories/project_config_repository.dart';
+import '../modules/project_config/infrastructure/views/dialogs/publish_local_repo_dialog.dart';
 import '../modules/project_config/infrastructure/repositories/core_project_config_repository.dart';
 import '../modules/project_config/infrastructure/views/project_config_screen.dart';
 import '../modules/project_config/infrastructure/views/project_overview_screen.dart';
@@ -31,9 +36,11 @@ import '../modules/workspace/application/services/workspace_controller.dart';
 import '../modules/workspace/domain/enums/project_status.dart';
 import '../modules/workspace/domain/repositories/project_repository.dart';
 import '../modules/workspace/infrastructure/views/projects_workspace_screen.dart';
-import '../modules/workspace/infrastructure/views/widgets/sidebar.dart';
-import '../modules/workspace/infrastructure/views/widgets/workspace_shell.dart';
+import '../shared/widgets/sidebar_navigation.dart';
+import '../shared/widgets/workspace_shell.dart';
 import 'splash_screen.dart';
+import 'theme/app_theme.dart';
+import 'theme/tokens.dart';
 
 String? authRedirect(AuthStatus status, String path) => switch (status) {
   AuthStatus.unknown => path == '/splash' ? null : '/splash',
@@ -41,6 +48,26 @@ String? authRedirect(AuthStatus status, String path) => switch (status) {
   AuthStatus.authenticated =>
     path == '/login' || path == '/splash' ? '/projects' : null,
 };
+
+Future<void> _selectProject(
+  BuildContext context,
+  ProjectConfigController config,
+  String id, {
+  bool configure = false,
+}) async {
+  final delegate = GoRouter.of(context).routerDelegate;
+  final page = delegate.currentConfiguration.last.pageKey;
+  await config.switchProject(id);
+  if (context.mounted &&
+      delegate.currentConfiguration.lastOrNull?.pageKey == page &&
+      config.activeProjectId == id) {
+    if (configure) {
+      _openConfiguration(context);
+    } else {
+      context.go('/projects/overview');
+    }
+  }
+}
 
 GoRouter createRouter(
   AuthController auth,
@@ -51,22 +78,6 @@ GoRouter createRouter(
   Future<String?> refreshProtectedRoute(String path) async {
     await auth.refresh();
     return authRedirect(auth.status, path);
-  }
-
-  Future<void> selectProject(
-    BuildContext context,
-    ProjectConfigController config,
-    String id,
-    {bool configure = false}
-  ) async {
-    await config.switchProject(id);
-    if (context.mounted && config.activeProjectId == id) {
-      if (configure) {
-        _openConfiguration(context);
-      } else {
-        context.go('/projects/overview');
-      }
-    }
   }
 
   return GoRouter(
@@ -91,9 +102,16 @@ GoRouter createRouter(
             key: ValueKey(session.id),
             repository: projects,
             projectConfig: projectConfig,
-            selectProject: selectProject,
-            configSelected: state.uri.path == '/projects/config' ||
-                state.uri.path.startsWith('/projects/vault'),
+            path: state.uri.path,
+            activePage: GoRouter.of(
+              context,
+            ).routerDelegate.currentConfiguration.last.pageKey,
+            footer: UserMenu(
+              displayName: session.user.displayName,
+              avatarUrl: session.user.avatarUrl,
+              providerName: auth.providerName,
+              onLogout: auth.logout,
+            ),
             onUnauthenticated: () => auth.sessionUnavailable(session.id),
             child: child,
           );
@@ -122,34 +140,29 @@ GoRouter createRouter(
                 child: ProjectsWorkspaceScreen(
                   controller: workspace.controller,
                   currentUserLogin: session.user.login,
-                  addedProjectsBuilder: (search, {required compact}) =>
-                      KnownProjectsSection(
-                        controller: workspace.projectConfig,
-                        search: search,
-                        compact: compact,
-                        onRemoved: compact
-                            ? null
-                            : (_) => workspace.controller.refreshProjects(),
-                        onSelect: (id) =>
-                            selectProject(context, workspace.projectConfig, id),
-                        onConfigure: (id) =>
-                            selectProject(context, workspace.projectConfig, id, configure: true),
-                      ),
+                  addedProjectsBuilder: (search) => KnownProjectsSection(
+                    controller: workspace.projectConfig,
+                    search: search,
+                    onRemoved: (_) => workspace.controller.refreshProjects(),
+                    onSelect: (id) =>
+                        _selectProject(context, workspace.projectConfig, id),
+                    onConfigure: (id) => _selectProject(
+                      context,
+                      workspace.projectConfig,
+                      id,
+                      configure: true,
+                    ),
+                  ),
                   initialSearch: state.uri.queryParameters['q'] ?? '',
-                  onProjects: () => context.go('/projects'),
-                  onConfigureProject: (project) => context.push(Uri(
-                    path: '/projects/config',
-                    queryParameters: {
-                      'add': '1',
-                      'project': project.nodeId,
-                      'q': workspace.controller.projectSearchTerm,
-                    },
-                  ).toString()),
-                  footer: UserMenu(
-                    displayName: session.user.displayName,
-                    avatarUrl: session.user.avatarUrl,
-                    providerName: auth.providerName,
-                    onLogout: auth.logout,
+                  onConfigureProject: (project) => context.push(
+                    Uri(
+                      path: '/projects/config',
+                      queryParameters: {
+                        'add': '1',
+                        'project': project.nodeId,
+                        'q': workspace.controller.projectSearchTerm,
+                      },
+                    ).toString(),
                   ),
                 ),
               );
@@ -177,7 +190,8 @@ GoRouter createRouter(
             path: '/projects/chat',
             redirect: (_, state) => refreshProtectedRoute(state.uri.path),
             pageBuilder: (context, state) {
-              final config = _WorkspaceScope.of(context).projectConfig;
+              final workspace = _WorkspaceScope.of(context);
+              final config = workspace.projectConfig;
               return NoTransitionPage(
                 key: state.pageKey,
                 child: ListenableBuilder(
@@ -186,7 +200,12 @@ GoRouter createRouter(
                     key: ValueKey((config.activeProjectId, state.uri.query)),
                     gateway: const CoreChatGateway(),
                     noteApproval: const CoreVaultGateway(),
-                    displayName: auth.session?.user.displayName,
+                    onSidebarConnection: (chat, connected) =>
+                        workspace.connectChat(state.pageKey, chat, connected),
+                    sidebarVisible:
+                        MediaQuery.sizeOf(context).width >=
+                        _chatSidebarMinWidth,
+                    onToggleTheme: workspace.onToggleTheme,
                     onConfiguration: () => _openConfiguration(context),
                     onOverview: () => context.go('/projects/overview'),
                     onProjects: () => context.go('/projects'),
@@ -204,10 +223,13 @@ GoRouter createRouter(
                       _ => null,
                     },
                     sendInitialDraft: state.uri.queryParameters['send'] == '1',
-                    buildSessionActions: state.uri.queryParameters['feed'] == '1'
+                    buildSessionActions:
+                        state.uri.queryParameters['feed'] == '1'
                         ? (sessionId, running) {
                             final projectId = config.activeProjectId;
-                            if (projectId == null || sessionId != state.uri.queryParameters['session']) {
+                            if (projectId == null ||
+                                sessionId !=
+                                    state.uri.queryParameters['session']) {
                               return const SizedBox.shrink();
                             }
                             return VaultFeedChatActions(
@@ -216,9 +238,15 @@ GoRouter createRouter(
                               running: running,
                               loadAgents: _vaultFeedAgents,
                               loadSessions: _vaultFeedSessions,
-                              onRules: () => context.push('/projects/vault/rules'),
+                              onRules: () =>
+                                  context.push('/projects/vault/rules'),
                               onOpenChat: (session, prompt, baseline) =>
-                                  _openVaultFeedChat(context, session, prompt, baseline),
+                                  _openVaultFeedChat(
+                                    context,
+                                    session,
+                                    prompt,
+                                    baseline,
+                                  ),
                               baseline: state.extra is _FeedNavigation
                                   ? (state.extra as _FeedNavigation).baseline
                                   : null,
@@ -226,7 +254,10 @@ GoRouter createRouter(
                           }
                         : null,
                     startNewSession: state.uri.queryParameters['new'] == '1',
-                    buildTerminal: (commands, onAttach) => TerminalPanel(commands: commands, onAttachOutput: onAttach),
+                    buildTerminal: (commands, onAttach) => TerminalPanel(
+                      commands: commands,
+                      onAttachOutput: onAttach,
+                    ),
                   ),
                 ),
               );
@@ -244,7 +275,9 @@ GoRouter createRouter(
                   builder: (context, _) {
                     final projectId = config.activeProjectId;
                     if (projectId == null) {
-                      return const Center(child: Text('Selecciona un proyecto.'));
+                      return const Center(
+                        child: Text('Selecciona un proyecto.'),
+                      );
                     }
                     return RulesEditor(
                       key: ValueKey(projectId),
@@ -298,13 +331,27 @@ GoRouter createRouter(
                     final projectId = config.activeProjectId;
                     if (projectId == null) {
                       return const Center(
-                        child: Text('Selecciona un proyecto para configurar el Vault.'),
+                        child: Text(
+                          'Selecciona un proyecto para configurar el Vault.',
+                        ),
                       );
                     }
                     return _ProjectVaultRoute(
                       key: ValueKey(projectId),
                       projectId: projectId,
                       repositoryPath: config.activeProject?.localPath,
+                      submodules: config.configuration?.submodules ?? const [],
+                      onCreateRepository: () =>
+                          _createVaultRepository(context, config),
+                      loadRepositories: () async => [
+                        for (final entry in await config.adminRepositories())
+                          (
+                            name: entry.repository.fullName,
+                            path: entry.repository.name,
+                            url:
+                                'https://github.com/${entry.repository.fullName}.git',
+                          ),
+                      ],
                       onClose: () {
                         if (context.canPop()) {
                           context.pop();
@@ -338,115 +385,91 @@ GoRouter createRouter(
                   return;
                 }
                 controller.refreshProjects();
-                context.go(Uri(
-                  path: '/projects',
-                  queryParameters: {'q': state.uri.queryParameters['q'] ?? ''},
-                ).toString());
+                context.go(
+                  Uri(
+                    path: '/projects',
+                    queryParameters: {
+                      'q': state.uri.queryParameters['q'] ?? '',
+                    },
+                  ).toString(),
+                );
               }
+
               return NoTransitionPage(
                 key: state.pageKey,
-                child: ListenableBuilder(
-                  listenable: controller,
-                  builder: (context, child) {
-                    final workspaceState = controller.state;
-                    return WorkspaceShell(
-                      sidebar: Sidebar(
-                        groups: workspaceState is WorkspaceData
-                            ? workspaceState.groups
-                            : const [],
-                        loading: workspaceState is WorkspaceLoading,
-                        footer: UserMenu(
-                          displayName: session.user.displayName,
-                          avatarUrl: session.user.avatarUrl,
-                          providerName: auth.providerName,
-                          onLogout: auth.logout,
-                        ),
-                        onProjects: () => context.go('/projects'),
-                        addedProjects: KnownProjectsSection(
-                          controller: workspace.projectConfig,
-                          compact: true,
-                          onRemoved: (wasActive) {
-                            controller.refreshProjects();
-                            if (wasActive) {
-                              context.go(Uri(
-                                path: '/projects',
-                                queryParameters: {
-                                  'q': controller.projectSearchTerm,
-                                },
-                              ).toString());
-                            }
-                          },
-                          onSelect: (id) =>
-                              selectProject(context, workspace.projectConfig, id),
-                          onConfigure: (id) =>
-                              selectProject(context, workspace.projectConfig, id, configure: true),
-                        ),
-                      ),
-                      child: child!,
-                    );
+                child: ProjectConfigScreen(
+                  controller: workspace.projectConfig,
+                  owner: session.user.login,
+                  addingProject: state.uri.queryParameters['add'] == '1',
+                  githubProjectNodeId: githubProject,
+                  onProjectAdded: closeSetup,
+                  onCancelSetup: closeSetup,
+                  onConfigureVault: () async {
+                    final id = workspace.projectConfig.activeProjectId;
+                    await context.push('/projects/vault');
+                    if (context.mounted &&
+                        workspace.projectConfig.activeProjectId == id) {
+                      await workspace.projectConfig.load();
+                    }
                   },
-                  child: ProjectConfigScreen(
-                    controller: workspace.projectConfig,
-                    owner: session.user.login,
-                    addingProject: state.uri.queryParameters['add'] == '1',
-                    githubProjectNodeId: githubProject,
-                    onProjectAdded: closeSetup,
-                    onCancelSetup: closeSetup,
-                    onConfigureVault: () async {
-                      final id = workspace.projectConfig.activeProjectId;
-                      await context.push('/projects/vault');
-                      if (context.mounted && workspace.projectConfig.activeProjectId == id) {
-                        await workspace.projectConfig.load();
+                  onLinkVaultFolder: (path) async {
+                    final config = workspace.projectConfig;
+                    final id = config.activeProjectId;
+                    if (id == null) return;
+                    try {
+                      await const CoreVaultGateway().linkSameRepository(
+                        id,
+                        path,
+                      );
+                      if (context.mounted && config.activeProjectId == id) {
+                        await config.load();
                       }
-                    },
-                    onLinkVaultFolder: (path) async {
-                      final config = workspace.projectConfig;
-                      final id = config.activeProjectId;
-                      if (id == null) return;
-                      try {
-                        await const CoreVaultGateway().linkSameRepository(id, path);
+                    } catch (error) {
+                      if (!context.mounted) return;
+                      ScaffoldMessenger.of(
+                        context,
+                      ).showSnackBar(SnackBar(content: Text(error.toString())));
+                    }
+                  },
+                  onRemoveVault: () async {
+                    final config = workspace.projectConfig;
+                    final id = config.activeProjectId;
+                    if (id == null) return;
+                    const gateway = CoreVaultGateway();
+                    try {
+                      final vault = await gateway.removalPreview(id);
+                      if (!context.mounted || config.activeProjectId != id) {
+                        return;
+                      }
+                      if (vault == null ||
+                          await _confirmVaultRemoval(
+                            context,
+                            gateway,
+                            id,
+                            vault,
+                          )) {
                         if (context.mounted && config.activeProjectId == id) {
                           await config.load();
                         }
-                      } catch (error) {
-                        if (!context.mounted) return;
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(content: Text(error.toString())),
-                        );
                       }
-                    },
-                    onRemoveVault: () async {
-                      final config = workspace.projectConfig;
-                      final id = config.activeProjectId;
-                      if (id == null) return;
-                      const gateway = CoreVaultGateway();
-                      try {
-                        final vault = await gateway.removalPreview(id);
-                        if (!context.mounted || config.activeProjectId != id) return;
-                        if (vault == null || await _confirmVaultRemoval(context, gateway, id, vault)) {
-                          if (context.mounted && config.activeProjectId == id) {
-                            await config.load();
-                          }
-                        }
-                      } catch (error) {
-                        if (!context.mounted) return;
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(content: Text(error.toString())),
-                        );
-                      }
-                    },
-                    onProjectAddedForVault: () {
-                      controller.refreshProjects();
-                      context.go('/projects/vault');
-                    },
-                    onBack: () {
-                      if (context.canPop()) {
-                        context.pop();
-                      } else {
-                        context.go('/projects/overview');
-                      }
-                    },
-                  ),
+                    } catch (error) {
+                      if (!context.mounted) return;
+                      ScaffoldMessenger.of(
+                        context,
+                      ).showSnackBar(SnackBar(content: Text(error.toString())));
+                    }
+                  },
+                  onProjectAddedForVault: () {
+                    controller.refreshProjects();
+                    context.go('/projects/vault');
+                  },
+                  onBack: () {
+                    if (context.canPop()) {
+                      context.pop();
+                    } else {
+                      context.go('/projects/overview');
+                    }
+                  },
                 ),
               );
             },
@@ -457,17 +480,54 @@ GoRouter createRouter(
   );
 }
 
+Future<VaultSubmodule?> _createVaultRepository(
+  BuildContext context,
+  ProjectConfigController config,
+) async {
+  RepositoryRef? created;
+  final saved = await showDialog<bool>(
+    context: context,
+    barrierDismissible: false,
+    builder: (_) => RepositoryDraftDialog(
+      title: 'Crear repositorio en GitHub',
+      confirmLabel: 'Crear repositorio',
+      loadOwners: config.destinationOwners,
+      suggestedName: 'Umbrella-Vault',
+      description:
+          'Se crea en GitHub y se agrega como submódulo del repositorio de '
+          'especificaciones.',
+      submit: (dialogContext, draft) async {
+        created = await config.createForSetup(RepositoryRole.vault, draft);
+        return created != null ? '' : config.error;
+      },
+    ),
+  );
+  final repository = created;
+  if (saved != true || repository == null) return null;
+  return (
+    name: repository.name,
+    path: repository.name,
+    url: 'https://github.com/${repository.fullName}.git',
+  );
+}
+
 class _ProjectVaultRoute extends StatefulWidget {
   const _ProjectVaultRoute({
     super.key,
     required this.projectId,
     required this.onClose,
     this.repositoryPath,
+    this.submodules = const [],
+    this.onCreateRepository,
+    this.loadRepositories,
   });
 
+  final Future<List<VaultSubmodule>> Function()? loadRepositories;
+  final Future<VaultSubmodule?> Function()? onCreateRepository;
   final String projectId;
   final VoidCallback onClose;
   final String? repositoryPath;
+  final List<VaultSubmodule> submodules;
 
   @override
   State<_ProjectVaultRoute> createState() => _ProjectVaultRouteState();
@@ -533,18 +593,24 @@ Future<bool> _confirmVaultRemoval(
         replace: replace,
         unlink: () => gateway.unlink(projectId, vault),
       ),
-    ) ?? false;
+    ) ??
+    false;
 
 class _ProjectVaultRouteState extends State<_ProjectVaultRoute> {
   static const _gateway = CoreVaultGateway();
   late final _controller = VaultController(_gateway, widget.projectId);
   late Future<VaultRemoval?> _linked = _loadVault();
 
-  Future<VaultRemoval?> _loadVault() => _gateway.removalPreview(widget.projectId);
+  Future<VaultRemoval?> _loadVault() =>
+      _gateway.removalPreview(widget.projectId);
 
   Future<void> _remove(VaultRemoval vault, bool replace) async {
     final removed = await _confirmVaultRemoval(
-      context, _gateway, widget.projectId, vault, replace: replace,
+      context,
+      _gateway,
+      widget.projectId,
+      vault,
+      replace: replace,
     );
     if (!mounted || !removed) return;
     if (replace) {
@@ -579,6 +645,9 @@ class _ProjectVaultRouteState extends State<_ProjectVaultRoute> {
           controller: _controller,
           onClose: widget.onClose,
           repositoryPath: widget.repositoryPath,
+          submodules: widget.submodules,
+          onCreateRepository: widget.onCreateRepository,
+          loadRepositories: widget.loadRepositories,
           scanGateway: const CoreVaultGateway(),
           templateGateway: const CoreVaultGateway(),
           onRules: () => setState(() => _linked = _loadVault()),
@@ -600,9 +669,58 @@ class _ProjectVaultRouteState extends State<_ProjectVaultRoute> {
 }
 
 void _openConfiguration(BuildContext context) {
-  if (GoRouterState.of(context).uri.path != '/projects/config') {
+  final route = GoRouter.of(
+    context,
+  ).routerDelegate.currentConfiguration.last.route;
+  if (route.path != '/projects/config') {
     context.push('/projects/config');
   }
+}
+
+void _openSession(BuildContext context, String id) => context.push(
+  Uri(path: '/projects/chat', queryParameters: {'session': id}).toString(),
+);
+
+Future<List<ChatSessionSummary>> _projectSessions(String? projectId) async {
+  if (projectId == null) return [];
+  try {
+    return await const CoreChatGateway().sessions('');
+  } catch (_) {
+    return [];
+  }
+}
+
+Future<void> _showProjectSearch(
+  BuildContext context,
+  ProjectConfigController config,
+  VoidCallback toggleTheme, [
+  bool? dark,
+]) async {
+  final projectId = config.activeProjectId;
+  final sessions = await _projectSessions(projectId);
+  if (!context.mounted || config.activeProjectId != projectId) return;
+  final isDark = dark ?? Theme.of(context).brightness == Brightness.dark;
+  final colors = isDark ? ChatColors.dark : ChatColors.light;
+  await showDialog<void>(
+    context: context,
+    barrierColor: colors.searchScrim,
+    builder: (_) => Theme(
+      data: chatTheme(dark: isDark),
+      child: ChatSearchDialog(
+        sessions: sessions,
+        onOpen: (id) => _openSession(context, id),
+        colors: colors,
+        actions: {
+          if (projectId != null)
+            'Nueva sesión': () => context.push('/projects/chat?new=1'),
+          'Cambiar tema': toggleTheme,
+          'Ir a la vista general': () => context.go('/projects/overview'),
+          'Ir a configuración': () => context.push('/projects/config'),
+          'Todos los proyectos': () => context.go('/projects'),
+        },
+      ),
+    ),
+  );
 }
 
 Future<OverviewData> _overviewData(BuildContext context) async {
@@ -614,23 +732,29 @@ Future<OverviewData> _overviewData(BuildContext context) async {
       return [];
     }
   }
+
   final agents = available(gateway.listAgents);
   final usage = available(gateway.usage);
   final sessions = available(() => gateway.sessions(''));
   return (
     agents: [
       for (final agent in await agents)
-        (title: agent.name, detail: switch (agent.status) {
-          'available' => agent.enabled ? 'Disponible' : 'Desactivado',
-          'not_installed' => 'No instalado',
-          _ => 'No disponible',
-        }, open: null),
+        (
+          title: agent.name,
+          detail: switch (agent.status) {
+            'available' => agent.enabled ? 'Disponible' : 'Desactivado',
+            'not_installed' => 'No instalado',
+            _ => 'No disponible',
+          },
+          open: null,
+        ),
     ],
     usage: [
       for (final limit in await usage)
         (
           agent: agentName(limit.agent),
-          group: limit.model ??
+          group:
+              limit.model ??
               (limit.label == agentName(limit.agent) ? '' : limit.label),
           label: switch (limit.window) {
             'hours' => '5 horas',
@@ -643,35 +767,45 @@ Future<OverviewData> _overviewData(BuildContext context) async {
     ],
     sessions: [
       for (final session in (await sessions).take(3))
-        (title: session.title,
-          detail: '${agentName(session.choice.agent)}${session.running ? ' · respondiendo' : ''}',
+        (
+          title: session.title,
+          detail:
+              '${agentName(session.choice.agent)}${session.running ? ' · respondiendo' : ''}',
           open: () {
             if (context.mounted) {
-              context.push(Uri(
-                path: '/projects/chat', queryParameters: {'session': session.id},
-              ).toString());
+              context.push(
+                Uri(
+                  path: '/projects/chat',
+                  queryParameters: {'session': session.id},
+                ).toString(),
+              );
             }
-          }),
+          },
+        ),
     ],
   );
 }
+
+const _chatSidebarMinWidth =
+    ChatLayout.sidebarWidth + ChatLayout.conversationMinWidth;
 
 class _WorkspaceSession extends StatefulWidget {
   const _WorkspaceSession({
     super.key,
     required this.repository,
     required this.projectConfig,
-    required this.configSelected,
-    required this.selectProject,
+    required this.path,
+    required this.activePage,
+    required this.footer,
     required this.onUnauthenticated,
     required this.child,
   });
 
   final ProjectRepository repository;
   final ProjectConfigRepository projectConfig;
-  final bool configSelected;
-  final Future<void> Function(BuildContext, ProjectConfigController, String)
-      selectProject;
+  final String path;
+  final LocalKey activePage;
+  final Widget footer;
   final VoidCallback onUnauthenticated;
   final Widget child;
 
@@ -682,6 +816,23 @@ class _WorkspaceSession extends StatefulWidget {
 class _WorkspaceSessionState extends State<_WorkspaceSession> {
   late final _controller = WorkspaceController(widget.repository);
   late final _projectConfig = ProjectConfigController(widget.projectConfig);
+  final _chats = <LocalKey, ChatScreenState>{};
+  String? _historyProject;
+  Future<List<ChatSessionSummary>>? _history;
+
+  ChatScreenState? get _activeChat {
+    if (widget.path != '/projects/chat') return null;
+    final chat = _chats[widget.activePage];
+    return chat != null && chat.mounted ? chat : null;
+  }
+
+  SidebarSection get _section => switch (widget.path) {
+    '/projects/overview' => SidebarSection.overview,
+    '/projects/chat' => SidebarSection.chat,
+    '/projects/config' => SidebarSection.configuration,
+    '/projects/vault' || '/projects/vault/rules' => SidebarSection.vault,
+    _ => SidebarSection.projects,
+  };
 
   @override
   void initState() {
@@ -693,8 +844,122 @@ class _WorkspaceSessionState extends State<_WorkspaceSession> {
   }
 
   void _activeProjectChanged() {
+    if (_historyProject != _projectConfig.activeProjectId) _reloadHistory();
     unawaited(
       _controller.setActiveUmbrellaProject(_projectConfig.activeProjectId),
+    );
+  }
+
+  @override
+  void didUpdateWidget(covariant _WorkspaceSession oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.activePage != widget.activePage &&
+        _section != SidebarSection.chat) {
+      _reloadHistory();
+    }
+  }
+
+  void _reloadHistory() {
+    _historyProject = _projectConfig.activeProjectId;
+    _history = _projectSessions(_historyProject);
+  }
+
+  void _connectChat(LocalKey page, ChatScreenState chat, bool connected) {
+    if (!mounted || (!connected && _chats[page] != chat)) return;
+    setState(() {
+      if (connected) {
+        _chats[page] = chat;
+      } else {
+        _chats.remove(page);
+      }
+    });
+  }
+
+  Future<void> _editHistory(Future<void> Function(CoreChatGateway) edit) async {
+    final project = _projectConfig.activeProjectId;
+    try {
+      await edit(const CoreChatGateway());
+      if (mounted && _projectConfig.activeProjectId == project) {
+        setState(_reloadHistory);
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('No se pudo actualizar el historial de sesiones.'),
+          ),
+        );
+      }
+    }
+  }
+
+  void _newSession() {
+    if (_section == SidebarSection.chat) {
+      _activeChat?.newSessionAction?.call();
+    } else if (_projectConfig.activeProjectId != null) {
+      context.push('/projects/chat?new=1');
+    }
+  }
+
+  VoidCallback? get _searchAction => _section == SidebarSection.chat
+      ? _activeChat?.searchAction
+      : () => _showProjectSearch(context, _projectConfig, _toggleTheme, _dark);
+
+  Widget _buildSidebar(BuildContext context) {
+    final chat = _activeChat;
+    final section = _section;
+    final hasProject = _projectConfig.activeProjectId != null;
+
+    void navigate(VoidCallback action) {
+      if (chat == null) {
+        action();
+      } else {
+        unawaited(chat.leaveChat(action));
+      }
+    }
+
+    return FutureBuilder(
+      future: _history,
+      builder: (context, snapshot) => ProjectSidebar(
+        selected: section,
+        footer: widget.footer,
+        project: ActiveProjectSidebarCard(
+          controller: _projectConfig,
+          onSelect: (id) =>
+              navigate(() => _selectProject(context, _projectConfig, id)),
+          onAdd: () => context.push('/projects/config?add=1'),
+        ),
+        onTheme: _toggleTheme,
+        onNewSession: section == SidebarSection.chat
+            ? chat?.newSessionAction
+            : hasProject
+            ? _newSession
+            : null,
+        onSearch: _searchAction,
+        onOverview: () => navigate(() => context.go('/projects/overview')),
+        onChat: hasProject ? () => context.push('/projects/chat') : null,
+        onVault:
+            hasProject &&
+                (_projectConfig.configuration?.vault != null ||
+                    section == SidebarSection.vault)
+            ? () => context.push('/projects/vault')
+            : null,
+        onConfiguration: () => _openConfiguration(context),
+        onProjects: () => navigate(() => context.go('/projects')),
+        history: section == SidebarSection.chat
+            ? chat?.sidebarHistory
+            : SidebarHistory(
+                sessions: [
+                  if (snapshot.connectionState == ConnectionState.done)
+                    for (final session in snapshot.data ?? [])
+                      sidebarSession(session),
+                ],
+                onOpen: (id) => _openSession(context, id),
+                onRename: (id, title) =>
+                    _editHistory((gateway) => gateway.rename(id, title)),
+                onDelete: (id) => _editHistory((gateway) => gateway.delete(id)),
+              ),
+      ),
     );
   }
 
@@ -703,30 +968,61 @@ class _WorkspaceSessionState extends State<_WorkspaceSession> {
       WorkspaceError(unauthenticated: true) => true,
       _ => false,
     };
-    final paginatedListingExpired = _controller
-        .projectListing(ProjectStatus.pendienteDeAgregar)
-        .error?.unauthenticated == true;
+    final paginatedListingExpired =
+        _controller
+            .projectListing(ProjectStatus.pendienteDeAgregar)
+            .error
+            ?.unauthenticated ==
+        true;
     if (initialListingExpired || paginatedListingExpired) {
       widget.onUnauthenticated();
     }
   }
 
+  bool? _dark;
+
+  void _toggleTheme() => setState(() {
+    _dark = !(_dark ?? Theme.of(context).brightness == Brightness.dark);
+  });
+
   @override
-  Widget build(BuildContext context) => _WorkspaceScope(
-    controller: _controller,
-    projectConfig: _projectConfig,
-    child: SidebarProjectNavigation(
-      onHome: () => context.go('/'),
-      activeProject: ActiveProjectSidebarCard(
-        controller: _projectConfig,
-        configSelected: widget.configSelected,
-        onSelect: (id) => widget.selectProject(context, _projectConfig, id),
-        onConfig: () => _openConfiguration(context),
-        onChat: () => context.push('/projects/chat'),
-        onOverview: () => context.go('/projects/overview'),
-        onAdd: () => context.push('/projects/config?add=1'),
+  Widget build(BuildContext context) => Theme(
+    data: switch (_dark) {
+      true => darkAppTheme,
+      false => appTheme,
+      null => Theme.of(context),
+    },
+    child: _WorkspaceScope(
+      controller: _controller,
+      projectConfig: _projectConfig,
+      onToggleTheme: _toggleTheme,
+      connectChat: _connectChat,
+      child: CallbackShortcuts(
+        bindings: {
+          const SingleActivator(LogicalKeyboardKey.keyN, control: true):
+              _newSession,
+          const SingleActivator(LogicalKeyboardKey.keyK, control: true): () =>
+              _searchAction?.call(),
+        },
+        child: Focus(
+          autofocus: true,
+          skipTraversal: true,
+          child: WorkspaceShell(
+            minWidth: _section == SidebarSection.chat
+                ? _chatSidebarMinWidth
+                : 0,
+            sidebar: ListenableBuilder(
+              listenable: Listenable.merge([
+                _controller,
+                _projectConfig,
+                _activeChat?.sidebarChanges,
+              ]),
+              builder: (context, _) => _buildSidebar(context),
+            ),
+            child: widget.child,
+          ),
+        ),
       ),
-      child: widget.child,
     ),
   );
 
@@ -743,11 +1039,15 @@ class _WorkspaceScope extends InheritedWidget {
   const _WorkspaceScope({
     required this.controller,
     required this.projectConfig,
+    required this.onToggleTheme,
+    required this.connectChat,
     required super.child,
   });
 
   final WorkspaceController controller;
   final ProjectConfigController projectConfig;
+  final VoidCallback onToggleTheme;
+  final void Function(LocalKey, ChatScreenState, bool) connectChat;
 
   static _WorkspaceScope of(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<_WorkspaceScope>()!;

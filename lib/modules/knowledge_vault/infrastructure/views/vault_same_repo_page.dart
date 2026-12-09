@@ -5,7 +5,12 @@ import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
 import '../../../../app/theme/tokens.dart';
+import '../../../../app/theme/typography.dart';
 import '../../../../shared/widgets/icon_action.dart';
+import '../../../../shared/widgets/notice.dart';
+import '../../../../shared/widgets/screen_header.dart';
+import '../../../../shared/widgets/status_chip.dart';
+import '../../../../shared/widgets/surface_card.dart';
 import '../../application/vault_controller.dart';
 import '../../application/vault_template_gateway.dart';
 import 'vault_template_page.dart';
@@ -112,7 +117,7 @@ class _VaultSameRepoPageState extends State<VaultSameRepoPage> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final colors = context.palette;
     return ListenableBuilder(
       listenable: widget.controller,
       builder: (context, _) {
@@ -120,100 +125,96 @@ class _VaultSameRepoPageState extends State<VaultSameRepoPage> {
         return PopScope(
           canPop: !busy,
           child: Scaffold(
-            backgroundColor: context.brand.surface,
-            appBar: AppBar(
-              automaticallyImplyLeading: false,
-              toolbarHeight: 44,
-              title: const Text('Umbrella'),
-              actions: const [
-                Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 24),
-                  child: Center(child: Text('Base de conocimiento')),
+            body: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                ScreenHeader(
+                  title: 'Mismo repositorio de especificaciones',
+                  subtitle: '¿En qué carpeta va el Vault?',
+                  leading: [
+                    IconAction(
+                      label: 'Atrás',
+                      icon: Icons.arrow_back,
+                      onPressed: busy
+                          ? null
+                          : () => Navigator.of(context).pop(),
+                    ),
+                  ],
                 ),
-              ],
-            ),
-            body: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(24, 32, 24, 24),
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 900),
-                  child: Column(
-                    spacing: 16,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Text(
-                        'Mismo repositorio de especificaciones',
-                        style: theme.textTheme.labelLarge,
-                      ),
-                      Text(
-                        '¿En qué carpeta va el Vault?',
-                        style: theme.textTheme.headlineLarge,
-                      ),
-                      const Text(
-                        'Las notas se versionan junto con las especificaciones, sin submódulo.',
-                      ),
-                      LayoutBuilder(
-                        builder: (context, constraints) {
-                          final options = _options(busy);
-                          final preview = _preview(context);
-                          if (constraints.maxWidth < 680) {
-                            return Column(
-                              spacing: 18,
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [options, preview],
-                            );
-                          }
-                          return Row(
-                            spacing: 18,
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Expanded(flex: 6, child: options),
-                              Expanded(flex: 5, child: preview),
-                            ],
-                          );
-                        },
-                      ),
-                      if (busy) const LinearProgressIndicator(),
-                      if (widget.controller.error case final error?)
-                        Semantics(
-                          liveRegion: true,
-                          child: Text(
-                            error,
-                            style: TextStyle(color: context.brand.error),
-                          ),
+                if (busy)
+                  const LinearProgressIndicator(
+                    minHeight: WorkspaceLayout.progressHeight,
+                  ),
+                Expanded(
+                  child: SingleChildScrollView(
+                    padding: WorkspaceLayout.pagePadding,
+                    child: Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(
+                          maxWidth: WorkspaceLayout.maxWidth,
                         ),
-                      const Divider(height: 1),
-                      Row(
-                        children: [
-                          IconAction(
-                            label: 'Atrás',
-                            icon: Icons.arrow_back,
-                            compact: true,
-                            onPressed: busy
-                                ? null
-                                : () => Navigator.of(context).pop(),
-                          ),
-                          const Spacer(),
-                          if (widget.templateGateway case final gateway?)
-                            TextButton(
-                              onPressed: busy || _folder == _Folder.root
-                                  ? null
-                                  : () => _create(gateway),
-                              child: const Text('Crear un Vault nuevo'),
+                        child: Column(
+                          spacing: WorkspaceLayout.sectionGap,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Text(
+                              'Las notas se versionan junto con las especificaciones, sin submódulo.',
+                              style: BrandTypography.body.copyWith(
+                                color: colors.muted,
+                              ),
                             ),
-                          IconAction(
-                            label: 'Continuar',
-                            icon: Icons.arrow_forward,
-                            compact: true,
-                            filled: true,
-                            onPressed: busy ? null : _link,
-                          ),
-                        ],
+                            LayoutBuilder(
+                              builder: (context, constraints) {
+                                final options = _options(busy);
+                                final preview = _preview(context);
+                                if (constraints.maxWidth < 680) {
+                                  return Column(
+                                    spacing: 18,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
+                                    children: [options, preview],
+                                  );
+                                }
+                                return Row(
+                                  spacing: 18,
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Expanded(flex: 6, child: options),
+                                    Expanded(flex: 5, child: preview),
+                                  ],
+                                );
+                              },
+                            ),
+                            if (widget.controller.error case final error?)
+                              Notice(title: error, tone: StatusTone.error),
+                            const Divider(height: 1),
+                            Row(
+                              spacing: WorkspaceLayout.controlGap,
+                              children: [
+                                const Spacer(),
+                                if (widget.templateGateway case final gateway?)
+                                  OutlinedButton(
+                                    onPressed: busy || _folder == _Folder.root
+                                        ? null
+                                        : () => _create(gateway),
+                                    child: const Text('Crear un Vault nuevo'),
+                                  ),
+                                IconAction(
+                                  label: 'Continuar',
+                                  icon: Icons.arrow_forward,
+                                  compact: true,
+                                  filled: true,
+                                  onPressed: busy ? null : _link,
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
                       ),
-                    ],
+                    ),
                   ),
                 ),
-              ),
+              ],
             ),
           ),
         );
@@ -233,12 +234,21 @@ class _VaultSameRepoPageState extends State<VaultSameRepoPage> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           for (final (value, title, description) in const [
-            (_Folder.recommended, _defaultPath, 'Junto a la configuración de Umbrella.'),
+            (
+              _Folder.recommended,
+              _defaultPath,
+              'Junto a la configuración de Umbrella.',
+            ),
             (_Folder.root, './', 'La raíz del repositorio es el Vault.'),
-            (_Folder.custom, 'Otra ruta…', 'Elige una carpeta del repositorio.'),
+            (
+              _Folder.custom,
+              'Otra ruta…',
+              'Elige una carpeta del repositorio.',
+            ),
           ])
-            Card(
-              margin: EdgeInsets.zero,
+            SurfaceCard(
+              padding: EdgeInsets.zero,
+              highlighted: _folder == value,
               child: RadioListTile<_Folder>(
                 value: value,
                 enabled: !busy,
@@ -246,7 +256,10 @@ class _VaultSameRepoPageState extends State<VaultSameRepoPage> {
                 title: Text(title),
                 subtitle: Text(description),
                 secondary: value == _Folder.recommended
-                    ? const Text('Recomendada')
+                    ? const StatusChip(
+                        label: 'Recomendada',
+                        tone: StatusTone.success,
+                      )
                     : null,
               ),
             ),
@@ -260,9 +273,11 @@ class _VaultSameRepoPageState extends State<VaultSameRepoPage> {
                 errorText: _pickError,
                 suffixIcon: widget.repositoryPath == null
                     ? null
-                    : IconButton(
-                        tooltip: 'Buscar carpeta',
-                        icon: const Icon(Icons.folder_open),
+                    : IconAction(
+                        label: 'Buscar carpeta',
+                        icon: Icons.folder_open,
+                        compact: true,
+                        borderless: true,
                         onPressed: busy || _picking
                             ? null
                             : () => _browse(widget.repositoryPath!),
@@ -279,13 +294,12 @@ class _VaultSameRepoPageState extends State<VaultSameRepoPage> {
                     : null;
               },
             ),
-          ListTile(
-            leading: const Icon(Icons.check_circle_outline),
-            title: Text(
-              _path == '.'
-                  ? 'La alimentación excluye solo los archivos del Vault y sus reglas.'
-                  : 'La alimentación excluye esta carpeta para evitar releer las notas.',
-            ),
+          Notice(
+            title: _path == '.'
+                ? 'La alimentación excluye solo los archivos del Vault y sus reglas.'
+                : 'La alimentación excluye esta carpeta para evitar releer las notas.',
+            tone: StatusTone.neutral,
+            compact: true,
           ),
         ],
       ),
@@ -293,9 +307,10 @@ class _VaultSameRepoPageState extends State<VaultSameRepoPage> {
   );
 
   Widget _preview(BuildContext context) {
-    final parts = _path.split(RegExp(r'[/\\]+')).where(
-      (part) => part.isNotEmpty && part != '.',
-    ).toList();
+    final parts = _path
+        .split(RegExp(r'[/\\]+'))
+        .where((part) => part.isNotEmpty && part != '.')
+        .toList();
     final atRoot = _path == '.';
     return Column(
       spacing: 8,
@@ -303,40 +318,50 @@ class _VaultSameRepoPageState extends State<VaultSameRepoPage> {
       children: [
         Text(
           'Así quedará el repositorio',
-          style: Theme.of(context).textTheme.labelLarge,
+          style: ChatTypography.section.copyWith(color: context.palette.muted),
         ),
-        Card(
-          margin: EdgeInsets.zero,
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              spacing: 8,
-              children: [
-                _entry(context, 'Repositorio de especificaciones', 0, vault: atRoot),
-                _entry(context, 'specs/', 1),
-                for (final (index, part) in parts.indexed)
-                  _entry(context, '$part/', index + 1, vault: index == parts.length - 1),
-              ],
-            ),
+        SurfaceCard(
+          child: Column(
+            spacing: 8,
+            children: [
+              _entry(
+                context,
+                'Repositorio de especificaciones',
+                0,
+                vault: atRoot,
+              ),
+              _entry(context, 'specs/', 1),
+              for (final (index, part) in parts.indexed)
+                _entry(
+                  context,
+                  '$part/',
+                  index + 1,
+                  vault: index == parts.length - 1,
+                ),
+            ],
           ),
         ),
       ],
     );
   }
 
-  Widget _entry(BuildContext context, String name, int level, {bool vault = false}) =>
-      Padding(
-        padding: EdgeInsetsDirectional.only(start: 16.0 * level.clamp(0, 5)),
-        child: Row(
-          spacing: 8,
-          children: [
-            Icon(
-              Icons.folder_outlined,
-              size: 18,
-              color: vault ? context.brand.primary : null,
-            ),
-            Expanded(child: Text(vault ? '$name · Vault' : name)),
-          ],
+  Widget _entry(
+    BuildContext context,
+    String name,
+    int level, {
+    bool vault = false,
+  }) => Padding(
+    padding: EdgeInsetsDirectional.only(start: 16.0 * level.clamp(0, 5)),
+    child: Row(
+      spacing: 8,
+      children: [
+        Icon(
+          Icons.folder_outlined,
+          size: 18,
+          color: vault ? context.brand.primary : null,
         ),
-      );
+        Expanded(child: Text(vault ? '$name · Vault' : name)),
+      ],
+    ),
+  );
 }

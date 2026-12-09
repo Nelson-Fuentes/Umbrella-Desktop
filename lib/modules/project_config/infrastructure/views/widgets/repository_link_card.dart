@@ -2,9 +2,10 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../../app/theme/tokens.dart';
 import '../../../../../app/theme/typography.dart';
+import '../../../../../shared/widgets/status_chip.dart';
+import '../../../../../shared/widgets/surface_card.dart';
+import '../../../../../shared/widgets/surface_row.dart';
 import '../../../domain/entities/project_configuration.dart';
-import 'config_pill.dart';
-import 'project_config_card.dart';
 
 class RepositoryLinkCard extends StatelessWidget {
   const RepositoryLinkCard({
@@ -37,79 +38,84 @@ class RepositoryLinkCard extends StatelessWidget {
       RepositoryOrigin.publishedFromLocal => 'publicado desde local',
       null => '',
     };
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: 12,
+    final row = Wrap(
+      alignment: WrapAlignment.spaceBetween,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: WorkspaceLayout.sectionGap,
+      runSpacing: WorkspaceLayout.controlGap,
       children: [
-        if (title case final heading?)
-          Wrap(
-            spacing: 8,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              Text(heading, style: BrandTypography.sectionTitle),
-              if (optional) Text('opcional', style: BrandTypography.caption),
-            ],
-          ),
-        ProjectConfigCard(
-          child: Padding(
-            padding: WorkspaceLayout.listPadding,
-            child: Wrap(
-              alignment: WrapAlignment.spaceBetween,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              spacing: 16,
-              runSpacing: 12,
-              children: [
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  spacing: 14,
-                  children: [
-                    Icon(
-                      optional
-                          ? Icons.inventory_2_outlined
-                          : Icons.book_outlined,
-                      size: 20,
-                      color: context.brand.primary,
-                    ),
-                    Flexible(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            location ?? repo?.name ?? knownName ?? 'Sin vincular',
-                            style: BrandTypography.sectionTitle,
-                          ),
-                          if (vault case final link?)
-                            Text(
-                              link.submodule
-                                  ? ['Submódulo', ?vaultRepository].join(' · ')
-                                  : 'Carpeta en el repositorio de especificaciones',
-                              style: BrandTypography.caption,
-                            )
-                          else if (repo != null)
-                            Text(
-                              '${repo.owner} · ${repo.isPrivate ? 'Privado' : 'Público'} · $origin',
-                              style: BrandTypography.caption,
-                            ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-                Wrap(
-                  spacing: 12,
-                  runSpacing: 8,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    if ((vault != null || repo != null) && title != null)
-                      const ConfigPill('Vinculado'),
-                    ...actions,
-                  ],
-                ),
-              ],
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          spacing: WorkspaceLayout.controlGap,
+          children: [
+            Icon(
+              optional ? Icons.inventory_2_outlined : Icons.book_outlined,
+              color: context.brand.primary,
             ),
-          ),
+            Flexible(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    location ??
+                        repo?.name ??
+                        knownName ??
+                        (optional
+                            ? 'Sin base de conocimiento vinculada.'
+                            : 'Sin vincular'),
+                    style: BrandTypography.sectionTitle,
+                  ),
+                  if (vault case final link?)
+                    Text(
+                      link.submodule
+                          ? ['Submódulo', ?vaultRepository].join(' · ')
+                          : 'Carpeta en el repositorio de especificaciones',
+                      style: BrandTypography.caption,
+                    )
+                  else if (repo != null)
+                    Text(
+                      '${repo.owner} · ${repo.isPrivate ? 'Privado' : 'Público'} · $origin',
+                      style: BrandTypography.caption,
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
+        Wrap(
+          spacing: WorkspaceLayout.controlGap,
+          runSpacing: WorkspaceLayout.controlGap,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            if ((vault != null || repo != null) && title != null)
+              const StatusChip(
+                label: 'Vinculado',
+                tone: StatusTone.success,
+                icon: Icons.check,
+              ),
+            ...actions,
+          ],
         ),
       ],
+    );
+    return SurfaceCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: WorkspaceLayout.controlGap,
+        children: [
+          if (title case final heading?)
+            Wrap(
+              spacing: 8,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Text(heading, style: BrandTypography.sectionTitle),
+                if (optional)
+                  Text('(opcional)', style: BrandTypography.caption),
+              ],
+            ),
+          if (title != null) SurfaceRow(child: row) else row,
+        ],
+      ),
     );
   }
 }

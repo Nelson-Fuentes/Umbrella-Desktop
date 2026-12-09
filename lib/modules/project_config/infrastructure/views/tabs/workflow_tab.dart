@@ -2,11 +2,14 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../../app/theme/typography.dart';
+import '../../../../../app/theme/tokens.dart';
 import '../../../../../shared/widgets/icon_action.dart';
+import '../../../../../shared/widgets/notice.dart';
+import '../../../../../shared/widgets/status_chip.dart';
+import '../../../../../shared/widgets/surface_card.dart';
 import '../../../application/usecases/save_workflow.dart';
 import '../../../domain/entities/project_configuration.dart';
 import '../widgets/workflow_status_row.dart';
-import '../widgets/config_pill.dart';
 
 class WorkflowTab extends StatefulWidget {
   const WorkflowTab({
@@ -82,77 +85,72 @@ class _WorkflowTabState extends State<WorkflowTab>
     super.build(context);
     final statuses = _statuses;
     final error = SaveWorkflow.validationError(statuses);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: 16,
-      children: [
-        Wrap(
-          alignment: WrapAlignment.spaceBetween,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              spacing: 10,
-              children: [
-                Text(
-                  'Estados del workflow',
-                  style: BrandTypography.sectionTitle,
-                ),
-                ConfigPill('${statuses.length}'),
-              ],
-            ),
-            IconAction(
-              label: 'Restaurar estados SDD Umbrella',
-              icon: Icons.restore,
-              onPressed: widget.enabled
-                  ? () async {
-                      final defaults = await widget.onRestore();
-                      if (mounted && defaults != null) {
-                        _edit(() => _replaceRows(defaults));
+    return SurfaceCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: WorkspaceLayout.controlGap,
+        children: [
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                spacing: 10,
+                children: [
+                  Text(
+                    'Estados del workflow',
+                    style: BrandTypography.sectionTitle,
+                  ),
+                  StatusChip(label: '${statuses.length}'),
+                ],
+              ),
+              IconAction(
+                label: 'Restaurar estados SDD Umbrella',
+                icon: Icons.restore,
+                onPressed: widget.enabled
+                    ? () async {
+                        final defaults = await widget.onRestore();
+                        if (mounted && defaults != null) {
+                          _edit(() => _replaceRows(defaults));
+                        }
                       }
-                    }
+                    : null,
+              ),
+            ],
+          ),
+          for (final (index, row) in _rows.indexed)
+            WorkflowStatusRow(
+              key: ObjectKey(row),
+              index: index,
+              name: row.name,
+              enabled: widget.enabled,
+              onRename: widget.enabled ? (_) => _edit(() {}) : null,
+              onUp: widget.enabled && index > 0
+                  ? () => _edit(
+                      () => _rows.insert(index - 1, _rows.removeAt(index)),
+                    )
+                  : null,
+              onDown: widget.enabled && index + 1 < _rows.length
+                  ? () => _edit(
+                      () => _rows.insert(index + 1, _rows.removeAt(index)),
+                    )
+                  : null,
+              onRemove: widget.enabled ? () => _remove(index) : null,
+            ),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: IconAction(
+              label: 'Agregar estado',
+              icon: Icons.add,
+              onPressed: widget.enabled
+                  ? () => _edit(() => _rows.add(_StatusDraft('')))
                   : null,
             ),
-          ],
-        ),
-        for (final (index, row) in _rows.indexed)
-          WorkflowStatusRow(
-            key: ObjectKey(row),
-            index: index,
-            name: row.name,
-            enabled: widget.enabled,
-            onRename: widget.enabled ? (_) => _edit(() {}) : null,
-            onUp: widget.enabled && index > 0
-                ? () => _edit(
-                    () => _rows.insert(index - 1, _rows.removeAt(index)),
-                  )
-                : null,
-            onDown: widget.enabled && index + 1 < _rows.length
-                ? () => _edit(
-                    () => _rows.insert(index + 1, _rows.removeAt(index)),
-                  )
-                : null,
-            onRemove: widget.enabled ? () => _remove(index) : null,
           ),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: IconAction(
-            label: 'Agregar estado',
-            icon: Icons.add,
-            onPressed: widget.enabled
-                ? () => _edit(() => _rows.add(_StatusDraft('')))
-                : null,
-          ),
-        ),
-        if (error != null)
-          Semantics(
-            liveRegion: true,
-            child: Text(
-              error,
-              style: TextStyle(color: Theme.of(context).colorScheme.error),
-            ),
-          ),
-      ],
+          if (error != null) Notice(title: error),
+        ],
+      ),
     );
   }
 }

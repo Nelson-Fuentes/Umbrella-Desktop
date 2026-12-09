@@ -3,7 +3,11 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../app/theme/tokens.dart';
 import '../../../../app/theme/typography.dart';
 import '../../../../shared/widgets/brand_lockup.dart';
-import '../../../../shared/widgets/icon_action.dart';
+import '../../../../shared/widgets/error_message.dart';
+import '../../../../shared/widgets/notice.dart';
+import '../../../../shared/widgets/state_card.dart';
+import '../../../../shared/widgets/status_chip.dart';
+import '../../../../shared/widgets/surface_card.dart';
 import '../../application/services/login_controller.dart';
 import '../../domain/entities/identity_provider.dart';
 import 'widgets/device_code_panel.dart';
@@ -64,14 +68,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   constraints: const BoxConstraints(
                     maxWidth: WorkspaceLayout.loginWidth,
                   ),
-                  child: Container(
-                    width: double.infinity,
-                    decoration: BoxDecoration(
-                      color: context.brand.surface,
-                      borderRadius: WorkspaceLayout.paneRadius,
-                      border: Border.all(color: context.brand.outline),
-                      boxShadow: [WorkspaceLayout.paneShadow],
-                    ),
+                  child: SurfaceCard(
                     padding: WorkspaceLayout.loginPadding,
                     child: ListenableBuilder(
                       listenable: widget.controller,
@@ -117,7 +114,7 @@ class _LoginScreenState extends State<LoginScreen> {
           header: true,
           child: Text(
             'Inicia sesión para continuar',
-            style: BrandTypography.loginTitle.copyWith(
+            style: BrandTypography.workspaceTitle.copyWith(
               color: context.brand.onSurface,
             ),
             textAlign: TextAlign.center,
@@ -133,12 +130,9 @@ class _LoginScreenState extends State<LoginScreen> {
         ),
         if (widget.sessionExpired) ...[
           const SizedBox(height: 8),
-          Text(
-            'Tu sesión expiró, vuelve a iniciar sesión',
-            style: BrandTypography.body.copyWith(
-              color: context.brand.onSurfaceVariant,
-            ),
-            textAlign: TextAlign.center,
+          const Notice(
+            title: 'Tu sesión expiró, vuelve a iniciar sesión',
+            tone: StatusTone.warning,
           ),
         ],
         const SizedBox(height: WorkspaceLayout.loginContentGap),
@@ -146,26 +140,19 @@ class _LoginScreenState extends State<LoginScreen> {
           future: _providers,
           builder: (context, snapshot) {
             if (snapshot.hasError) {
-              return Column(
-                children: [
-                  const Text('No pudimos cargar los proveedores de identidad.'),
-                  IconAction(
-                    label: 'Reintentar',
-                    icon: Icons.refresh,
-                    onPressed: () =>
-                        setState(() => _providers = controller.listProviders()),
-                  ),
-                ],
+              return ErrorMessage(
+                message: 'No pudimos cargar los proveedores de identidad.',
+                onRetry: () =>
+                    setState(() => _providers = controller.listProviders()),
               );
             }
             final providers = snapshot.data;
             if (providers == null) {
-              return const LinearProgressIndicator(
-                semanticsLabel: 'Cargando proveedores',
-              );
+              return const StateCard.loading(title: 'Cargando proveedores');
             }
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: WorkspaceLayout.controlGap,
               children: [
                 for (final provider in providers)
                   ProviderButton(
@@ -174,9 +161,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     onPressed: () => controller.start(provider.id),
                   ),
                 if (controller.busy)
-                  const LinearProgressIndicator(
-                    semanticsLabel: 'Preparando inicio de sesión',
-                  ),
+                  const StateCard.loading(title: 'Preparando inicio de sesión'),
               ],
             );
           },

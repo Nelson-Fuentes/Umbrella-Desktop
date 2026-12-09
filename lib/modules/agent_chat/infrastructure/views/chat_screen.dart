@@ -7,26 +7,48 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../app/theme/app_theme.dart';
 import '../../../../app/theme/tokens.dart';
+import '../../../../shared/widgets/dialog_frame.dart';
 import '../../../../shared/widgets/icon_action.dart';
+import '../../../../shared/widgets/notice.dart';
+import '../../../../shared/widgets/screen_header.dart';
+import '../../../../shared/widgets/sidebar_navigation.dart';
+import '../../../../shared/widgets/state_card.dart';
+import '../../../../shared/widgets/status_chip.dart';
+import '../../../../shared/widgets/surface_card.dart';
+import '../../../../shared/widgets/surface_row.dart';
 import '../../../../shared/session_note_approval.dart';
+import '../../../../shared/system_notifier.dart';
 import '../../../../app/theme/typography.dart';
 import '../../application/chat_controller.dart';
 import '../../application/changes_controller.dart';
 import 'changes_tab.dart';
 import 'widgets/agent_action.dart';
 import 'widgets/chat_markdown.dart';
+import 'widgets/chat_search_dialog.dart';
 import 'widgets/composer.dart';
 import 'widgets/model_selector.dart';
-import 'widgets/session_sidebar.dart';
 import 'widgets/skill_menu.dart';
 import 'widgets/usage_panel.dart';
+
+SidebarSession sidebarSession(
+  ChatSessionSummary session, {
+  bool unread = false,
+}) => (
+  id: session.id,
+  title: session.title,
+  updatedAt: session.updatedAt,
+  running: session.running,
+  unread: unread,
+);
 
 class ChatScreen extends StatefulWidget {
   const ChatScreen({
     super.key,
     required this.gateway,
     required this.onConfiguration,
-    this.displayName,
+    this.onSidebarConnection,
+    this.sidebarVisible = false,
+    this.onToggleTheme,
     this.localDateTime,
     this.chooseAttachments,
     this.buildTerminal,
@@ -39,10 +61,12 @@ class ChatScreen extends StatefulWidget {
     this.buildSessionActions,
     this.startNewSession = false,
     this.noteApproval,
+    this.notifier,
   });
 
   final ChatGateway gateway;
   final SessionNoteApproval? noteApproval;
+  final SystemNotifier? notifier;
   final VoidCallback onConfiguration;
   final VoidCallback? onOverview;
   final VoidCallback? onBack;
@@ -52,7 +76,9 @@ class ChatScreen extends StatefulWidget {
   final bool sendInitialDraft;
   final Widget Function(String? sessionId, bool running)? buildSessionActions;
   final bool startNewSession;
-  final String? displayName;
+  final void Function(ChatScreenState, bool connected)? onSidebarConnection;
+  final bool sidebarVisible;
+  final VoidCallback? onToggleTheme;
   final DateTime Function(int seconds)? localDateTime;
   final Future<List<String>> Function()? chooseAttachments;
   final Widget Function(
@@ -62,15 +88,31 @@ class ChatScreen extends StatefulWidget {
   buildTerminal;
 
   @override
-  State<ChatScreen> createState() => _ChatScreenState();
+  ChatScreenState createState() => ChatScreenState();
 }
 
-class _ChatScreenState extends State<ChatScreen> {
+class ChatScreenState extends State<ChatScreen> {
+  late final SystemNotifier _notifier =
+      widget.notifier ??
+      LocalSystemNotifier(
+        onSelected: (sessionId) {
+          if (mounted && sessionId != null) {
+            sidebarHistory.onOpen(sessionId);
+          }
+        },
+      );
   late final _changes = switch (widget.gateway) {
-    final SessionChangesGateway gateway => ChangesController(gateway, widget.noteApproval),
+    final SessionChangesGateway gateway => ChangesController(
+      gateway,
+      widget.noteApproval,
+    ),
     _ => null,
   };
-  late final _chat = ChatController(widget.gateway, onChangesUpdated: (session) => _changes?.changed(session));
+  late final _chat = ChatController(
+    widget.gateway,
+    onChangesUpdated: (session) => _changes?.changed(session),
+    onBackgroundResponse: _notifyBackgroundResponse,
+  );
   final _draft = TextEditingController();
   late String? _initialDraft = widget.initialDraft;
   late bool _autoSend = widget.sendInitialDraft;
@@ -88,16 +130,79 @@ class _ChatScreenState extends State<ChatScreen> {
   bool get _dark =>
       _darkOverride ?? Theme.of(context).brightness == Brightness.dark;
   bool _showEnvironment = true;
+  double? _panelWidth;
   int _acceptedPrompts = 0;
   String? _visibleRoom;
   final _selectorAnchor = GlobalKey();
 
-  Future<void> _leaveChat(VoidCallback navigate) async {
+  Listenable get sidebarChanges => _chat;
+
+  void _notifyBackgroundResponse(String sessionId) {
+    if (!mounted) return;
+    final title = _chat.sessions
+        .where((session) => session.id == sessionId)
+        .firstOrNull
+        ?.title;
+    final message = title == null
+        ? 'Una conversación respondió'
+        : 'Respondió: $title';
+    Notice.show(
+      context,
+      title: message,
+      tone: StatusTone.success,
+      actions: [
+        OutlinedButton(
+          onPressed: () {
+            ScaffoldMessenger.of(context).hideCurrentSnackBar();
+            sidebarHistory.onOpen(sessionId);
+          },
+          child: const Text('Abrir'),
+        ),
+      ],
+    );
+    if (WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) {
+      unawaited(
+        _notifier.show(title: 'Umbrella', body: message, payload: sessionId),
+      );
+    }
+  }
+
+  SidebarHistory get sidebarHistory => SidebarHistory(
+    sessions: _managed
+        ? _chat.sessions
+              .map(
+                (session) => sidebarSession(
+                  session,
+                  unread: _chat.hasUnread(session.id),
+                ),
+              )
+              .toList()
+        : [
+            (
+              id: '',
+              title: _title,
+              updatedAt: DateTime.now().millisecondsSinceEpoch ~/ 1000,
+              running: false,
+              unread: false,
+            ),
+          ],
+    selected: _managed ? _chat.sessionId : '',
+    onOpen: _managed ? _chat.open : (_) {},
+    onRename: _managed ? _chat.rename : null,
+    onDelete: _managed ? _chat.delete : null,
+  );
+
+  VoidCallback? get newSessionAction =>
+      _chat.loading || (!_managed && _chat.running) ? null : _newSession;
+
+  VoidCallback? get searchAction => _managed ? _showSearch : null;
+
+  Future<void> leaveChat(VoidCallback navigate) async {
     if (_chat.hasPendingResponses) {
       final proceed = await showDialog<bool>(
         context: context,
-        builder: (context) => AlertDialog(
-          title: const Text('Hay respuestas en curso'),
+        builder: (context) => DialogFrame(
+          title: 'Hay respuestas en curso',
           content: const Text(
             'Al salir dejarás de ver los fragmentos en directo. '
             'Puedes volver a la sesión para consultar la respuesta guardada.',
@@ -127,6 +232,8 @@ class _ChatScreenState extends State<ChatScreen> {
 
   bool get _composing =>
       _draft.value.isComposingRangeValid && !_draft.value.composing.isCollapsed;
+
+  bool get _canStop => _chat.running && !_chat.awaitingStart && !_chat.stopping;
 
   void _sendDraft() {
     if (_composing || !_chat.canSend || _draft.text.trim().isEmpty) return;
@@ -169,6 +276,9 @@ class _ChatScreenState extends State<ChatScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) widget.onSidebarConnection?.call(this, true);
+    });
     _chat.addListener(_conversationChanged);
     unawaited(
       _chat.prepare(
@@ -180,6 +290,12 @@ class _ChatScreenState extends State<ChatScreen> {
 
   @override
   void dispose() {
+    final disconnect = widget.onSidebarConnection;
+    if (disconnect != null) {
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => disconnect(this, false),
+      );
+    }
     _chat.removeListener(_conversationChanged);
     _chat.dispose();
     _changes?.dispose();
@@ -218,10 +334,13 @@ class _ChatScreenState extends State<ChatScreen> {
     final switched = _visibleRoom != _chat.sessionId;
     _visibleRoom = _chat.sessionId;
     final accepted = count > _acceptedPrompts;
-    if (switched && _visibleRoom == widget.initialSession && _initialDraft != null) {
+    if (switched &&
+        _visibleRoom == widget.initialSession &&
+        _initialDraft != null) {
       _draft.text = _initialDraft!;
       _initialDraft = null;
-    } else if (switched || (accepted && _draft.text == _chat.exchanges.last.prompt)) {
+    } else if (switched ||
+        (accepted && _draft.text == _chat.exchanges.last.prompt)) {
       _draft.clear();
     }
     if (_autoSend &&
@@ -291,16 +410,17 @@ class _ChatScreenState extends State<ChatScreen> {
       builder: (_) => Theme(
         data: chatTheme(dark: _dark),
         child: ChatSearchDialog(
-          chat: _chat,
+          sessions: _chat.sessions,
+          onOpen: _chat.open,
           colors: _colors,
           actions: {
             'Nueva sesión': _newSession,
             'Resumir la conversación': _chat.compact,
             'Cambiar agente o modelo': _showSelector,
-            'Cambiar tema': () => setState(() => _darkOverride = !_dark),
+            'Cambiar tema': _toggleTheme,
             if (widget.buildTerminal != null) 'Abrir terminal': _openTerminal,
             if (widget.onOverview case final overview?)
-              'Ir a la vista general': () => _leaveChat(overview),
+              'Ir a la vista general': () => leaveChat(overview),
             'Ir a configuración': widget.onConfiguration,
           },
         ),
@@ -335,27 +455,34 @@ class _ChatScreenState extends State<ChatScreen> {
             final bottom = desiredBottom
                 .clamp(0.0, constraints.maxHeight / 2)
                 .toDouble();
+            final right = (constraints.maxWidth - rightEdge)
+                .clamp(
+                  gap,
+                  (constraints.maxWidth - width - gap).clamp(
+                    gap,
+                    double.infinity,
+                  ),
+                )
+                .toDouble();
+            final menuWidth = width + gap + ChatLayout.selectorSubmenuWidth;
             return Stack(
               children: [
                 Positioned(
-                  width: width,
-                  right: (constraints.maxWidth - rightEdge)
-                      .clamp(
-                        gap,
-                        (constraints.maxWidth - width - gap).clamp(
-                          gap,
-                          double.infinity,
-                        ),
-                      )
-                      .toDouble(),
+                  right: right,
+                  left: gap,
                   bottom: bottom,
-                  child: ModelSelector(
-                    chat: _chat,
-                    colors: _colors,
-                    maxHeight: (constraints.maxHeight - bottom - gap)
-                        .clamp(0.0, ChatLayout.selectorMaxHeight)
-                        .toDouble(),
-                    onSelected: (value) => Navigator.pop(dialog, value),
+                  child: Align(
+                    alignment: Alignment.bottomRight,
+                    child: ModelSelector(
+                      chat: _chat,
+                      colors: _colors,
+                      flyout: constraints.maxWidth - right - gap >= menuWidth,
+                      maxHeight: (constraints.maxHeight - bottom - gap)
+                          .clamp(0.0, ChatLayout.selectorMaxHeight)
+                          .toDouble(),
+                      onSelected: (value) => Navigator.pop(dialog, value),
+                      onClose: () => Navigator.pop(dialog),
+                    ),
                   ),
                 ),
               ],
@@ -400,16 +527,8 @@ class _ChatScreenState extends State<ChatScreen> {
       barrierColor: _colors.scrim,
       builder: (dialog) => Theme(
         data: chatTheme(dark: _dark),
-        child: AlertDialog(
-          constraints: const BoxConstraints(maxWidth: ChatLayout.dialogWidth),
-          backgroundColor: _colors.card,
-          shape: const RoundedRectangleBorder(
-            borderRadius: ChatLayout.overlayRadius,
-          ),
-          title: Text(
-            'La conversación no cabe en el nuevo modelo',
-            style: ChatTypography.dialogTitle.copyWith(color: _colors.ink),
-          ),
+        child: DialogFrame(
+          title: 'La conversación no cabe en el nuevo modelo',
           content: const Text(
             'Resumir la conversación reduce el contexto enviado al agente. El historial se conserva. El resumen consume cuota.',
           ),
@@ -450,333 +569,130 @@ class _ChatScreenState extends State<ChatScreen> {
         if (_managed)
           const SingleActivator(LogicalKeyboardKey.keyK, control: true):
               _showSearch,
+        if (_canStop)
+          const SingleActivator(LogicalKeyboardKey.escape): () {
+            if (!_composing) unawaited(_chat.stop());
+          },
       },
       child: Focus(
         autofocus: true,
         skipTraversal: true,
         child: Scaffold(
-          body: Padding(
-            padding: ChatLayout.shellPadding,
-            child: ListenableBuilder(
-              listenable: _chat,
-              builder: (context, _) => LayoutBuilder(
-                builder: (context, constraints) {
-                  final terminalVisible =
-                      _showTerminal && widget.buildTerminal != null;
-                  final panelWidth = terminalVisible
-                      ? ChatLayout.terminalWidth
-                      : ChatLayout.environmentWidth;
-                  final sidebarVisible =
-                      constraints.maxWidth >=
-                      ChatLayout.sidebarWidth +
-                          ChatLayout.conversationMinWidth +
-                          ChatLayout.gap +
-                          (terminalVisible ? panelWidth + ChatLayout.gap : 0);
-                  final environmentVisible =
-                      terminalVisible ||
-                      constraints.maxWidth >=
-                          ChatLayout.sidebarWidth +
-                              ChatLayout.conversationMinWidth +
-                              panelWidth +
-                              ChatLayout.gap * 2;
-                  if (_managed) {
-                    WidgetsBinding.instance.addPostFrameCallback((_) {
-                      if (mounted) {
-                        _chat.setUsageVisible(
-                          _showEnvironment &&
-                              !terminalVisible &&
-                              !_sessionChangesVisible &&
-                              environmentVisible &&
-                              _chat.room?.projectId != null,
-                        );
-                      }
-                    });
-                  }
-                  return Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    spacing: ChatLayout.gap,
-                    children: [
-                      if (sidebarVisible)
-                        SizedBox(
-                          width: ChatLayout.sidebarWidth,
-                          child: _sidebar(),
-                        ),
-                      Expanded(
-                        child: _panel(
-                          _colors.background,
-                          Column(
-                            children: [
-                              _header(
-                                showNavigation: !sidebarVisible,
-                                showPanelToggle: environmentVisible,
-                              ),
-                              _divider(),
-                              if (widget.buildSessionActions case final actions?)
-                                actions(_visibleRoom, _chat.running),
-                              Expanded(child: _conversation()),
-                              _composer(),
-                            ],
-                          ),
-                        ),
-                      ),
-                      if ((_showEnvironment && environmentVisible) ||
-                          _terminalOpened)
-                        Offstage(
-                          offstage: !_showEnvironment || !environmentVisible,
-                          child: SizedBox(
-                            width: terminalVisible
-                                ? panelWidth
-                                      .clamp(0.0, constraints.maxWidth / 2)
-                                      .toDouble()
-                                : panelWidth,
-                            child: widget.buildTerminal == null && _changes == null
-                                ? _environment()
-                                : _rightPanel(),
-                          ),
-                        ),
-                    ],
-                  );
-                },
-              ),
-            ),
+          body: ListenableBuilder(
+            listenable: _chat,
+            builder: (context, _) => LayoutBuilder(builder: _layout),
           ),
         ),
       ),
     ),
   );
 
-  Widget _panel(Color color, Widget child) => DecoratedBox(
-    decoration: BoxDecoration(
-      borderRadius: ChatLayout.panelRadius,
-      boxShadow: [
-        BoxShadow(
-          color: _colors.panelShadow,
-          offset: ChatLayout.panelShadowOffset,
-          blurRadius: ChatLayout.panelShadowBlur,
+  Widget _layout(BuildContext context, BoxConstraints constraints) {
+    final terminalVisible = _showTerminal && widget.buildTerminal != null;
+    final mainWidth = constraints.maxWidth;
+    final availableWidth =
+        mainWidth -
+        ChatLayout.conversationMinWidth -
+        ChatLayout.panelResizeExtent;
+    final canDockPanel = availableWidth >= ChatLayout.environmentMinWidth;
+    final panelVisible = terminalVisible || canDockPanel;
+    final maxPanelWidth = availableWidth
+        .clamp(ChatLayout.environmentMinWidth, ChatLayout.environmentMaxWidth)
+        .toDouble();
+    final defaultWidth = terminalVisible
+        ? ChatLayout.terminalWidth
+        : ChatLayout.environmentWidth;
+    final panelWidth = terminalVisible && !canDockPanel
+        ? mainWidth / 2
+        : (_panelWidth ?? defaultWidth)
+              .clamp(ChatLayout.environmentMinWidth, maxPanelWidth)
+              .toDouble();
+    final showPanel = _showEnvironment && panelVisible;
+    final problem = _conversationProblem();
+    if (_managed) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          _chat.setUsageVisible(
+            _showEnvironment &&
+                !terminalVisible &&
+                !_sessionChangesVisible &&
+                panelVisible &&
+                _chat.room?.projectId != null,
+          );
+        }
+      });
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _header(
+          showNavigation: !widget.sidebarVisible,
+          showPanelToggle: panelVisible,
+          canDockPanel: canDockPanel,
         ),
-      ],
-    ),
-    child: Material(
-      color: color,
-      clipBehavior: Clip.antiAlias,
-      shape: RoundedRectangleBorder(
-        borderRadius: ChatLayout.panelRadius,
-        side: BorderSide(color: _colors.line),
-      ),
-      child: child,
-    ),
-  );
-
-  Widget _sidebar() => _panel(
-    _colors.sidebar,
-    Padding(
-      padding: ChatLayout.sidebarPadding,
-      child: CustomScrollView(
-        slivers: [
-          SliverList.list(
+        Expanded(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Padding(
-                padding: ChatLayout.brandPadding,
-                child: Row(
-                  spacing: ChatLayout.gap,
-                  children: [
-                    SvgPicture.asset(
-                      _colors.logo,
-                      width: ChatLayout.logoWidth,
-                      height: ChatLayout.logoHeight,
-                      excludeFromSemantics: true,
-                    ),
-                    Expanded(
-                      child: Text(
-                        'Umbrella',
-                        style: ChatTypography.wordmark.copyWith(
-                          color: _colors.ink,
-                        ),
+              Expanded(
+                child: Material(
+                  color: _colors.background,
+                  child: Column(
+                    children: [
+                      if (widget.buildSessionActions case final actions?)
+                        actions(_visibleRoom, _chat.running),
+                      Expanded(
+                        child: _conversation(hasProblem: problem != null),
                       ),
-                    ),
-                    _themeButton(),
-                  ],
+                      _composer(constraints.maxHeight, problem),
+                    ],
+                  ),
                 ),
               ),
-              _navRow(
-                'Nueva sesión',
-                icon: Icons.add,
-                emphasized: true,
-                shortcut: 'Ctrl N',
-                onPressed: _chat.loading || (!_managed && _chat.running)
-                    ? null
-                    : _newSession,
-              ),
-              const SizedBox(height: ChatLayout.navGap),
-              if (_managed)
-                _navRow(
-                  'Buscar',
-                  icon: Icons.search,
-                  shortcut: 'Ctrl K',
-                  onPressed: _showSearch,
+              if (showPanel && canDockPanel)
+                _PanelResizeHandle(
+                  width: panelWidth,
+                  canIncrease: panelWidth < maxPanelWidth,
+                  canDecrease: panelWidth > ChatLayout.environmentMinWidth,
+                  onResize: (width) => setState(() {
+                    _panelWidth = width
+                        .clamp(ChatLayout.environmentMinWidth, maxPanelWidth)
+                        .toDouble();
+                  }),
+                  onReset: () => setState(() => _panelWidth = null),
                 ),
-              if (widget.onOverview case final overview?)
-                _navRow(
-                  'Vista general',
-                  icon: Icons.dashboard_outlined,
-                  onPressed: () => _leaveChat(overview),
-                ),
-              if (widget.onProjects case final projects?)
-                _navRow(
-                  'Proyectos',
-                  icon: Icons.folder_open_outlined,
-                  onPressed: () => _leaveChat(projects),
-                ),
-              _navRow(
-                'Configuración',
-                icon: Icons.settings_outlined,
-                onPressed: widget.onConfiguration,
-              ),
-              if (_managed)
-                SessionSidebar(chat: _chat, colors: _colors)
-              else ...[
-                Padding(
-                  padding: ChatLayout.groupPadding,
-                  child: Text(
-                    'HOY',
-                    style: ChatTypography.section.copyWith(
-                      color: _colors.muted,
+              if (showPanel || _terminalOpened)
+                Offstage(
+                  offstage: !showPanel,
+                  child: SizedBox(
+                    width: panelWidth,
+                    child: Material(
+                      color: _colors.card,
+                      child: widget.buildTerminal == null && _changes == null
+                          ? _environment()
+                          : _rightPanel(),
                     ),
                   ),
                 ),
-                _navRow(_title, selected: true, emphasized: true),
-              ],
             ],
           ),
-          if (widget.displayName case final name? when name.trim().isNotEmpty)
-            SliverFillRemaining(
-              hasScrollBody: false,
-              child: Align(
-                alignment: Alignment.bottomCenter,
-                child: _footer(name),
-              ),
-            ),
-        ],
-      ),
-    ),
-  );
-
-  Widget _navRow(
-    String label, {
-    IconData? icon,
-    String? shortcut,
-    VoidCallback? onPressed,
-    bool selected = false,
-    bool emphasized = false,
-  }) {
-    final color = onPressed == null && icon != null
-        ? _colors.muted
-        : _colors.ink;
-    return Semantics(
-      selected: selected ? true : null,
-      child: Material(
-        color: selected
-            ? _colors.selected
-            : shortcut != null
-            ? _colors.card
-            : _colors.sidebar,
-        shape: RoundedRectangleBorder(
-          borderRadius: ChatLayout.controlRadius,
-          side: selected || shortcut != null
-              ? BorderSide(color: _colors.line)
-              : BorderSide.none,
         ),
-        child: InkWell(
-          onTap: onPressed,
-          borderRadius: ChatLayout.controlRadius,
-          hoverColor: _colors.selected,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: ChatLayout.navHeight),
-            child: Padding(
-              padding: ChatLayout.navPadding,
-              child: Row(
-                spacing: ChatLayout.gap,
-                children: [
-                  if (icon == Icons.add)
-                    _ChatGlyph.add.build(color)
-                  else if (icon != null)
-                    Icon(icon, color: color, size: ChatLayout.iconSize),
-                  Expanded(
-                    child: Text(
-                      label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style:
-                          (emphasized
-                                  ? ChatTypography.emphasized
-                                  : ChatTypography.navigation)
-                              .copyWith(color: color),
-                    ),
-                  ),
-                  if (shortcut != null)
-                    Text(
-                      shortcut,
-                      style: ChatTypography.caption.copyWith(
-                        color: _colors.muted,
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
+      ],
     );
   }
 
-  Widget _footer(String name) => Column(
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      _divider(),
-      Padding(
-        padding: ChatLayout.footerPadding,
-        child: Row(
-          spacing: ChatLayout.gap,
-          children: [
-            CircleAvatar(
-              radius: ChatLayout.avatarSize / 2,
-              backgroundColor: _colors.badge,
-              child: Text(
-                name.trim().characters.first.toUpperCase(),
-                style: ChatTypography.avatar.copyWith(color: _colors.white),
-              ),
-            ),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: ChatTypography.emphasized.copyWith(
-                      color: _colors.ink,
-                    ),
-                  ),
-                  Text(
-                    'Este equipo',
-                    style: ChatTypography.caption.copyWith(
-                      color: _colors.muted,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    ],
-  );
+  void _toggleTheme() {
+    if (widget.onToggleTheme case final toggle?) {
+      toggle();
+    } else {
+      setState(() => _darkOverride = !_dark);
+    }
+  }
 
   Widget _themeButton() => _iconButton(
     tooltip: _dark ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro',
     glyph: _dark ? _ChatGlyph.sun : _ChatGlyph.moon,
-    onPressed: () => setState(() => _darkOverride = !_dark),
+    onPressed: _toggleTheme,
   );
 
   Widget _iconButton({
@@ -788,7 +704,7 @@ class _ChatScreenState extends State<ChatScreen> {
     bool selected = false,
   }) => IconAction.custom(
     label: tooltip,
-    compact: true,
+    borderless: background == null && !selected,
     filled: background != null,
     selected: selected,
     foreground: foreground,
@@ -801,248 +717,197 @@ class _ChatScreenState extends State<ChatScreen> {
   Widget _header({
     required bool showNavigation,
     required bool showPanelToggle,
-  }) => SizedBox(
-    height: ChatLayout.headerHeight,
-    child: Padding(
-      padding: ChatLayout.headerPadding,
-      child: Row(
-        spacing: ChatLayout.rowGap,
-        children: [
-          if (widget.onBack case final back?)
-            _iconButton(
-              onPressed: () => _leaveChat(back),
-              tooltip: 'Volver',
-              glyph: _ChatGlyph.back,
-            ),
-          if (widget.onOverview case final overview? when showNavigation)
-            IconAction(
-              compact: true,
-              label: 'Vista general',
-              onPressed: () => _leaveChat(overview),
-              icon: Icons.dashboard_outlined,
-            ),
-          if (widget.onProjects case final projects? when showNavigation)
-            IconAction(
-              compact: true,
-              label: 'Cambiar de proyecto',
-              onPressed: () => _leaveChat(projects),
-              icon: Icons.folder_open_outlined,
-            ),
-          if (showNavigation)
-            IconAction(
-              compact: true,
-              onPressed: widget.onConfiguration,
-              label: 'Ir a configuración',
-              icon: Icons.settings_outlined,
-            ),
-          Expanded(
-            child: Row(
-              spacing: ChatLayout.rowGap,
-              children: [
-                Flexible(
-                  flex: 3,
-                  child: Text.rich(
-                    TextSpan(
-                      children: [
-                        if (_chat.room?.projectName case final name?)
-                          TextSpan(
-                            text: '$name /  ',
-                            style: ChatTypography.caption.copyWith(
-                              color: _colors.muted,
-                            ),
-                          ),
-                        TextSpan(
-                          text: _title,
-                          style: ChatTypography.header.copyWith(
-                            color: _colors.ink,
-                          ),
+    required bool canDockPanel,
+  }) => ScreenHeader(
+    compact: true,
+    title: _title,
+    subtitle: [
+      ?_chat.room?.projectName,
+      'Rama: $_branchLabel',
+      'Local',
+    ].join(' · '),
+    leading: [
+      if (widget.onBack case final back?)
+        _iconButton(
+          onPressed: () => leaveChat(back),
+          tooltip: 'Volver',
+          glyph: _ChatGlyph.back,
+        ),
+    ],
+    actions: [
+      if (widget.onOverview case final overview? when showNavigation)
+        IconAction(
+          compact: true,
+          label: 'Vista general',
+          onPressed: () => leaveChat(overview),
+          icon: Icons.dashboard_outlined,
+        ),
+      if (widget.onProjects case final projects? when showNavigation)
+        IconAction(
+          compact: true,
+          label: 'Cambiar de proyecto',
+          onPressed: () => leaveChat(projects),
+          icon: Icons.folder_open_outlined,
+        ),
+      if (showNavigation)
+        IconAction(
+          compact: true,
+          onPressed: widget.onConfiguration,
+          label: 'Ir a configuración',
+          icon: Icons.settings_outlined,
+        ),
+      if (showNavigation) ...[
+        OutlinedButton.icon(
+          onPressed: _chat.loading || (!_managed && _chat.running)
+              ? null
+              : _newSession,
+          label: const Text('Nueva sesión'),
+          icon: const Icon(Icons.add, size: 16),
+        ),
+        _themeButton(),
+      ],
+      if (_managed && showNavigation)
+        _iconButton(
+          tooltip: 'Buscar',
+          glyph: _ChatGlyph.search,
+          onPressed: _showSearch,
+        ),
+      if (_fileActions.isNotEmpty)
+        _iconButton(
+          tooltip: _expandedAction == null ? 'Ver cambios' : 'Ocultar cambios',
+          glyph: _ChatGlyph.changes,
+          selected: _expandedAction != null,
+          onPressed: _showChanges,
+        ),
+      if ((_changes, _chat.sessionId) case (final controller?, final session?))
+        _iconButton(
+          tooltip: 'Cambios de la sesión',
+          glyph: _ChatGlyph.changes,
+          selected: _showEnvironment && _sessionChangesVisible,
+          onPressed: canDockPanel
+              ? _openSessionChanges
+              : () => unawaited(
+                  showDialog<void>(
+                    context: context,
+                    builder: (_) => Dialog(
+                      child: SizedBox(
+                        width: ChatLayout.environmentWidth,
+                        height: 500,
+                        child: ChangesTab(
+                          controller: controller,
+                          colors: _colors,
+                          session: session,
+                          repository: _chat.room?.repositoryPath,
                         ),
-                      ],
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-                Flexible(child: _branchChip()),
-              ],
-            ),
-          ),
-          if (showNavigation) ...[
-            OutlinedButton.icon(
-              onPressed: _chat.loading || (!_managed && _chat.running)
-                  ? null
-                  : _newSession,
-              label: const Text('Nueva sesión'),
-              icon: const Icon(Icons.add, size: 16),
-            ),
-            _themeButton(),
-          ],
-          if (_managed && showNavigation)
-            _iconButton(
-              tooltip: 'Buscar',
-              glyph: _ChatGlyph.search,
-              onPressed: _showSearch,
-            ),
-          if (_fileActions.isNotEmpty)
-            _iconButton(
-              tooltip: _expandedAction == null
-                  ? 'Ver cambios'
-                  : 'Ocultar cambios',
-              glyph: _ChatGlyph.changes,
-              selected: _expandedAction != null,
-              onPressed: _showChanges,
-            ),
-          if ((_changes, _chat.sessionId) case (final controller?, final session?) when !showPanelToggle)
-            _iconButton(
-              tooltip: 'Cambios de la sesión',
-              glyph: _ChatGlyph.changes,
-              onPressed: () => unawaited(showDialog<void>(
-                context: context,
-                builder: (_) => Dialog(
-                  child: SizedBox(
-                    width: ChatLayout.environmentWidth,
-                    height: 500,
-                    child: ChangesTab(
-                      controller: controller,
-                      colors: _colors,
-                      session: session,
-                      repository: _chat.room?.repositoryPath,
+                      ),
                     ),
                   ),
                 ),
-              )),
-            ),
-          if (showPanelToggle)
-            _iconButton(
-              tooltip: 'Mostrar u ocultar panel derecho',
-              glyph: _ChatGlyph.panel,
-              selected: _showEnvironment,
-              background: _showEnvironment ? _colors.selected : null,
-              onPressed: () =>
-                  setState(() => _showEnvironment = !_showEnvironment),
-            ),
-        ],
-      ),
-    ),
+        ),
+      if (showPanelToggle)
+        _iconButton(
+          tooltip: 'Mostrar u ocultar panel derecho',
+          glyph: _ChatGlyph.panel,
+          selected: _showEnvironment,
+          onPressed: () => setState(() => _showEnvironment = !_showEnvironment),
+        ),
+    ],
   );
+
+  void _openSessionChanges() {
+    setState(() {
+      _showEnvironment = true;
+      _sessionChangesVisible = true;
+      _showTerminal = false;
+    });
+    unawaited(_changes!.refresh());
+  }
 
   String get _branchLabel => _chat.repositoryBranch ?? 'no disponible';
 
-  Widget _branchChip() => Tooltip(
-    message: 'Rama: $_branchLabel',
-    child: ConstrainedBox(
-      constraints: const BoxConstraints(
-        maxWidth: ChatLayout.branchChipMaxWidth,
-        minHeight: ChatLayout.chipHeight,
-      ),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: _colors.card,
-          border: Border.all(color: _colors.line),
-          borderRadius: ChatLayout.controlRadius,
+  Widget _environment() => ListView(
+    padding: WorkspaceLayout.cardPadding,
+    children: [
+      if (_managed) ...[
+        UsagePanel(
+          chat: _chat,
+          colors: _colors,
+          localDateTime: widget.localDateTime,
         ),
-        child: Padding(
-          padding: ChatLayout.chipPadding,
-          child: Center(
-            widthFactor: 1,
-            heightFactor: 1,
-            child: Text(
-              _branchLabel,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: ChatTypography.chip.copyWith(color: _colors.ink),
-            ),
-          ),
-        ),
-      ),
-    ),
-  );
-
-  Widget _environment() => _panel(
-    _colors.sidebar,
-    ListView(
-      padding: ChatLayout.cardInset,
-      children: [
-        if (_managed) ...[
-          UsagePanel(
-            chat: _chat,
-            colors: _colors,
-            localDateTime: widget.localDateTime,
-          ),
-          const SizedBox(height: ChatLayout.gap),
-        ],
-        _card(
-          radius: ChatLayout.cardRadius,
-          shadowColor: _colors.cardShadow,
-          shadowOffset: ChatLayout.cardShadowOffset,
-          shadowBlur: ChatLayout.cardShadowBlur,
-          Padding(
-            padding: ChatLayout.cardPadding,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: ChatLayout.gap,
-              children: [
-                Text(
-                  'ENTORNO',
-                  style: ChatTypography.section.copyWith(color: _colors.muted),
-                ),
-                _environmentRow('Equipo', 'Local'),
-                if (_chat.room?.repositoryPath case final path?)
-                  _environmentRow(
-                    'Carpeta',
-                    path
-                            .split(RegExp(r'[/\\]'))
-                            .where((part) => part.isNotEmpty)
-                            .lastOrNull ??
-                        path,
-                    tooltip: path,
-                  ),
-                _environmentRow('Rama', _branchLabel),
-              ],
-            ),
-          ),
-        ),
+        const SizedBox(height: WorkspaceLayout.sectionGap),
       ],
-    ),
+      if (_managed) _divider(),
+      Padding(
+        padding: const EdgeInsets.only(top: WorkspaceLayout.sectionGap),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: ChatLayout.gap,
+          children: [
+            Text(
+              'Entorno',
+              style: BrandTypography.sectionTitle.copyWith(color: _colors.ink),
+            ),
+            _environmentRow('Equipo', 'Local'),
+            if (_chat.room?.repositoryPath case final path?)
+              _environmentRow(
+                'Carpeta',
+                path
+                        .split(RegExp(r'[/\\]'))
+                        .where((part) => part.isNotEmpty)
+                        .lastOrNull ??
+                    path,
+                tooltip: path,
+              ),
+            _environmentRow('Rama', _branchLabel),
+          ],
+        ),
+      ),
+    ],
   );
 
   Widget _rightPanel() => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      Row(
-        children: [
-          _iconButton(
-            tooltip: 'Uso de modelos',
-            glyph: _ChatGlyph.usage,
-            selected: !_showTerminal && !_sessionChangesVisible,
-            onPressed: () => setState(() {
-              _showTerminal = false;
-              _sessionChangesVisible = false;
-            }),
-          ),
-          if (widget.buildTerminal != null) _iconButton(
-            tooltip: 'Terminal',
-            glyph: _ChatGlyph.terminal,
-            selected: _showTerminal,
-            onPressed: _openTerminal,
-          ),
-          if (_changes != null)
-            IconAction(
-              label: 'Cambios', icon: Icons.difference_outlined, compact: true,
-              selected: _sessionChangesVisible,
-              onPressed: () {
-                setState(() {
-                  _sessionChangesVisible = true;
-                  _showTerminal = false;
-                });
-                unawaited(_changes.refresh());
-              },
+      Padding(
+        padding: WorkspaceLayout.inset,
+        child: Row(
+          spacing: WorkspaceLayout.controlGap,
+          children: [
+            _iconButton(
+              tooltip: 'Uso de modelos',
+              glyph: _ChatGlyph.usage,
+              selected: !_showTerminal && !_sessionChangesVisible,
+              onPressed: () => setState(() {
+                _showTerminal = false;
+                _sessionChangesVisible = false;
+              }),
             ),
-        ],
+            if (widget.buildTerminal != null)
+              _iconButton(
+                tooltip: 'Terminal',
+                glyph: _ChatGlyph.terminal,
+                selected: _showTerminal,
+                onPressed: _openTerminal,
+              ),
+            if (_changes != null)
+              IconAction(
+                label: 'Cambios',
+                icon: Icons.difference_outlined,
+                compact: true,
+                selected: _sessionChangesVisible,
+                onPressed: _openSessionChanges,
+              ),
+          ],
+        ),
       ),
+      _divider(),
       Expanded(
         child: IndexedStack(
-          index: _sessionChangesVisible ? 2 : _showTerminal ? 1 : 0,
+          index: _sessionChangesVisible
+              ? 2
+              : _showTerminal
+              ? 1
+              : 0,
           sizing: StackFit.expand,
           children: [
             _environment(),
@@ -1050,9 +915,15 @@ class _ChatScreenState extends State<ChatScreen> {
               widget.buildTerminal!(_terminalCommand, _attachTerminalOutput)
             else
               const SizedBox.shrink(),
-            if ((_changes, _chat.sessionId) case (final controller?, final session?))
+            if ((_changes, _chat.sessionId) case (
+              final controller?,
+              final session?,
+            ))
               ChangesTab(
-                key: ValueKey(session), controller: controller, colors: _colors, session: session,
+                key: ValueKey(session),
+                controller: controller,
+                colors: _colors,
+                session: session,
                 repository: _chat.room?.repositoryPath,
               )
             else
@@ -1063,24 +934,34 @@ class _ChatScreenState extends State<ChatScreen> {
     ],
   );
 
-  Widget _environmentRow(String label, String value, {String? tooltip}) => Row(
-    spacing: ChatLayout.gap,
-    children: [
-      Text(label, style: ChatTypography.caption.copyWith(color: _colors.muted)),
-      Expanded(
-        child: Tooltip(
-          message: tooltip ?? value,
-          child: Text(
-            value,
-            textAlign: TextAlign.end,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: ChatTypography.navigation.copyWith(color: _colors.ink),
-          ),
+  Widget _environmentRow(String label, String value, {String? tooltip}) =>
+      SurfaceRow(
+        child: Row(
+          spacing: ChatLayout.gap,
+          children: [
+            Text(
+              label,
+              style: ChatTypography.caption.copyWith(color: _colors.muted),
+            ),
+            Expanded(
+              child: Tooltip(
+                message: tooltip ?? value,
+                child: Text(
+                  value,
+                  textAlign: TextAlign.end,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style:
+                      (label == 'Rama'
+                              ? BrandTypography.code
+                              : ChatTypography.navigation)
+                          .copyWith(color: _colors.ink),
+                ),
+              ),
+            ),
+          ],
         ),
-      ),
-    ],
-  );
+      );
 
   (String, String, String, VoidCallback) _unavailableAgentProblem() {
     final name = agentName(_chat.choice.agent);
@@ -1116,8 +997,25 @@ class _ChatScreenState extends State<ChatScreen> {
     };
   }
 
-  Widget _conversation() {
-    final exchanges = _chat.exchanges;
+  Widget? _conversationProblem() {
+    if (_chat.error == 'agent_start_failed') {
+      return Notice(
+        title: 'No se pudo iniciar la respuesta',
+        message: 'No se reintenta ni se cambia de agente automáticamente.',
+        actions: [
+          if (_managed)
+            OutlinedButton(
+              onPressed: _showSelector,
+              child: const Text('Elegir otro agente'),
+            ),
+          if (_chat.canSend && _draft.text.trim().isNotEmpty)
+            FilledButton(
+              onPressed: _sendDraft,
+              child: const Text('Reintentar'),
+            ),
+        ],
+      );
+    }
     final (problem, details, action, onAction) = switch (_chat.error) {
       'repository_missing' => (
         'Repositorio sin clonar',
@@ -1203,53 +1101,52 @@ class _ChatScreenState extends State<ChatScreen> {
         _unavailableAgentProblem(),
       _ => (null, null, null, null),
     };
+    if (problem == null) return null;
+    return _notice(
+      problem,
+      details: details,
+      action: action,
+      onAction: onAction,
+    );
+  }
 
+  Widget _conversation({required bool hasProblem}) {
+    final exchanges = _chat.exchanges;
     if (_chat.loading && exchanges.isEmpty) {
-      return const Center(child: CircularProgressIndicator());
+      return const Padding(
+        padding: ChatLayout.emptyPadding,
+        child: Center(child: StateCard.loading(title: 'Cargando la sesión…')),
+      );
     }
-    if (exchanges.isEmpty && problem == null) {
+    if (exchanges.isEmpty && !hasProblem) {
       return Align(
         alignment: Alignment.bottomCenter,
         child: SingleChildScrollView(
           padding: ChatLayout.emptyPadding,
-          child: Column(
-            spacing: ChatLayout.gap,
-            children: [
-              Text(
-                '¿Qué hacemos hoy en el proyecto?',
-                textAlign: TextAlign.center,
-                style: ChatTypography.emptyTitle.copyWith(color: _colors.ink),
-              ),
-              Text(
-                'El primer mensaje dará título a la sesión.',
-                textAlign: TextAlign.center,
-                style: ChatTypography.caption.copyWith(color: _colors.muted),
-              ),
-              if (_chat.canSend)
-                Wrap(
-                  alignment: WrapAlignment.center,
-                  spacing: ChatLayout.rowGap,
-                  runSpacing: ChatLayout.rowGap,
-                  children: [
-                    for (final suggestion in const [
-                      'Resumir las especificaciones',
-                      'Revisar cambios pendientes',
-                    ])
-                      _chip(
-                        suggestion,
-                        onPressed: () {
-                          _draft.value = TextEditingValue(
-                            text: suggestion,
-                            selection: TextSelection.collapsed(
-                              offset: suggestion.length,
-                            ),
-                          );
-                          _focus.requestFocus();
-                        },
-                      ),
-                  ],
-                ),
-            ],
+          child: _conversationWidth(
+            StateCard.empty(
+              title: '¿Qué hacemos hoy en el proyecto?',
+              message: 'El primer mensaje dará título a la sesión.',
+              actions: [
+                if (_chat.canSend)
+                  for (final suggestion in const [
+                    'Resumir las especificaciones',
+                    'Revisar cambios pendientes',
+                  ])
+                    OutlinedButton(
+                      child: Text(suggestion),
+                      onPressed: () {
+                        _draft.value = TextEditingValue(
+                          text: suggestion,
+                          selection: TextSelection.collapsed(
+                            offset: suggestion.length,
+                          ),
+                        );
+                        _focus.requestFocus();
+                      },
+                    ),
+              ],
+            ),
           ),
         ),
       );
@@ -1265,19 +1162,11 @@ class _ChatScreenState extends State<ChatScreen> {
                   ? 'Contexto compactado automáticamente'
                   : 'Contexto compactado',
               details: summary,
+              tone: StatusTone.neutral,
             ),
           ),
         for (final exchange in exchanges)
           _conversationWidth(_exchange(exchange)),
-        if (problem != null)
-          _conversationWidth(
-            _notice(
-              problem,
-              details: details,
-              action: action,
-              onAction: onAction,
-            ),
-          ),
       ],
     );
   }
@@ -1297,7 +1186,7 @@ class _ChatScreenState extends State<ChatScreen> {
               ),
               child: DecoratedBox(
                 decoration: BoxDecoration(
-                  color: _colors.soft,
+                  color: _colors.selected,
                   borderRadius: ChatLayout.promptRadius,
                 ),
                 child: Padding(
@@ -1346,8 +1235,6 @@ class _ChatScreenState extends State<ChatScreen> {
               ),
           ],
         ),
-        if (exchange.reroutedModel case final model?)
-          _notice('El agente respondió con otro modelo', details: model),
         for (final action in _chat.actions.where(
           (action) => action.messageId == exchange.messageId,
         )) ...[
@@ -1401,45 +1288,46 @@ class _ChatScreenState extends State<ChatScreen> {
             'Respuesta detenida',
             style: ChatTypography.caption.copyWith(color: _colors.muted),
           ),
-        if (exchange.status == ChatResponseStatus.rejected ||
-            exchange.status == ChatResponseStatus.failed)
-          _notice(
-            exchange.unknownSession
-                ? 'Sesión no reconocida por el agente'
-                : exchange.authenticationRequired
-                ? 'Agente sin sesión iniciada'
-                : exchange.status == ChatResponseStatus.rejected
-                ? 'Rechazo por cuota o política'
-                : 'El agente terminó de forma inesperada',
-            details: exchange.unknownSession
-                ? 'El historial sigue visible, pero el agente ya no puede continuarla.'
-                : exchange.authenticationRequired
-                ? 'Inicia sesión en el agente fuera de Umbrella y vuelve a intentarlo.'
-                : exchange.status == ChatResponseStatus.failed
-                ? 'Se conserva lo recibido hasta ahora.'
-                : 'No se reintenta ni se cambia de agente automáticamente.',
-            providerMessage: exchange.providerMessage,
-            warning: exchange.status == ChatResponseStatus.rejected,
-            action: exchange.unknownSession
-                ? 'Crear sesión nueva'
-                : exchange.status == ChatResponseStatus.failed ||
-                      exchange.authenticationRequired
-                ? 'Reintentar'
-                : _managed
-                ? 'Elegir otro agente'
-                : null,
-            onAction: exchange.unknownSession
-                ? _newSession
-                : exchange.status == ChatResponseStatus.rejected &&
-                      !exchange.authenticationRequired &&
-                      _managed
-                ? _showSelector
-                : _chat.canSend
-                ? () => _chat.send(exchange.prompt)
-                : null,
-          ),
       ],
     ),
+  );
+
+  Widget _responseProblem(ChatExchange exchange) => _notice(
+    exchange.unknownSession
+        ? 'Sesión no reconocida por el agente'
+        : exchange.authenticationRequired
+        ? 'Agente sin sesión iniciada'
+        : exchange.status == ChatResponseStatus.rejected
+        ? 'Rechazo por cuota o política'
+        : 'El agente terminó de forma inesperada',
+    details: exchange.unknownSession
+        ? 'El historial sigue visible, pero el agente ya no puede continuarla.'
+        : exchange.authenticationRequired
+        ? 'Inicia sesión en el agente fuera de Umbrella y vuelve a intentarlo.'
+        : exchange.status == ChatResponseStatus.failed
+        ? 'Se conserva lo recibido hasta ahora.'
+        : 'No se reintenta ni se cambia de agente automáticamente.',
+    providerMessage: exchange.providerMessage,
+    tone: exchange.status == ChatResponseStatus.rejected
+        ? StatusTone.warning
+        : StatusTone.error,
+    action: exchange.unknownSession
+        ? 'Crear sesión nueva'
+        : exchange.status == ChatResponseStatus.failed ||
+              exchange.authenticationRequired
+        ? 'Reintentar'
+        : _managed
+        ? 'Elegir otro agente'
+        : null,
+    onAction: exchange.unknownSession
+        ? _newSession
+        : exchange.status == ChatResponseStatus.rejected &&
+              !exchange.authenticationRequired &&
+              _managed
+        ? _showSelector
+        : _chat.canSend
+        ? () => _chat.send(exchange.prompt)
+        : null,
   );
 
   Widget _notice(
@@ -1448,101 +1336,110 @@ class _ChatScreenState extends State<ChatScreen> {
     String? providerMessage,
     String? action,
     VoidCallback? onAction,
-    bool warning = false,
-  }) => Semantics(
-    liveRegion: true,
-    child: Container(
-      decoration: BoxDecoration(
-        color: warning ? _colors.warning : _colors.card,
-        border: Border.all(color: warning ? _colors.danger : _colors.line),
-        borderRadius: ChatLayout.noticeRadius,
-      ),
-      padding: ChatLayout.noticePadding,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        spacing: ChatLayout.gap,
-        children: [
-          Text(
-            title,
-            style: ChatTypography.noticeTitle.copyWith(color: _colors.ink),
+    StatusTone tone = StatusTone.error,
+  }) => Notice(
+    title: title,
+    message: details,
+    tone: tone,
+    details: providerMessage == null
+        ? null
+        : Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('Mensaje del agente:'),
+              SelectableText(providerMessage),
+            ],
           ),
-          if (providerMessage != null)
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Mensaje del agente:',
-                  style: ChatTypography.noticeBody.copyWith(color: _colors.ink),
-                ),
-                SelectableText(
-                  providerMessage,
-                  style: ChatTypography.noticeBody.copyWith(color: _colors.ink),
-                ),
-              ],
-            ),
-          if (details != null)
-            Text(
-              details,
-              style: ChatTypography.noticeBody.copyWith(color: _colors.ink),
-            ),
-          if (action != null)
-            Align(
-              alignment: Alignment.centerLeft,
-              child: IconAction(
-                label: action,
-                icon: Icons.refresh,
-                foreground: _colors.ink,
-                onPressed: onAction,
-              ),
-            ),
-        ],
-      ),
-    ),
+    actions: [
+      if (action != null)
+        OutlinedButton(onPressed: onAction, child: Text(action)),
+    ],
   );
 
-  Widget _composer() => Padding(
-    padding: ChatLayout.composerInset,
-    child: _conversationWidth(
-      Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (_chat.managed case final gateway?)
-            ValueListenableBuilder(
-              valueListenable: _draft,
-              builder: (context, value, _) {
-                if (!value.text.startsWith('/') ||
-                    value.text.contains(RegExp(r'\s'))) {
-                  return const SizedBox.shrink();
-                }
-                return SkillMenu(
-                  key: _skillMenu,
-                  agent: _chat.choice.agent,
-                  load: () => gateway.skills(_chat.choice.agent),
-                  query: value.text,
-                  colors: _colors,
-                  onSelected: (text) {
-                    _draft.value = TextEditingValue(
-                      text: text,
-                      selection: TextSelection.collapsed(offset: text.length),
-                    );
-                    _focus.requestFocus();
-                  },
-                  onCompact: _chat.exchanges.isEmpty || _chat.running
-                      ? null
-                      : () {
-                          _draft.clear();
-                          unawaited(_chat.compact());
-                        },
-                );
-              },
-            ),
-          _card(
-            radius: ChatLayout.noticeRadius,
-            shadowColor: _colors.composerShadow,
-            shadowOffset: ChatLayout.composerShadowOffset,
-            shadowBlur: ChatLayout.composerShadowBlur,
-            Padding(
-              padding: ChatLayout.composerPadding,
+  Widget _composer(double availableHeight, Widget? problem) {
+    final notices = [
+      for (final exchange in _chat.exchanges) ...[
+        if (exchange.reroutedModel case final model?)
+          _notice(
+            'El agente respondió con otro modelo',
+            details: model,
+            tone: StatusTone.warning,
+          ),
+        if (exchange.status == ChatResponseStatus.rejected ||
+            exchange.status == ChatResponseStatus.failed)
+          _responseProblem(exchange),
+      ],
+      ?problem,
+    ];
+    return Padding(
+      padding: ChatLayout.composerInset,
+      child: _conversationWidth(
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (_chat.managed case final gateway?)
+              ValueListenableBuilder(
+                valueListenable: _draft,
+                builder: (context, value, _) {
+                  if (!value.text.startsWith('/') ||
+                      value.text.contains(RegExp(r'\s'))) {
+                    return const SizedBox.shrink();
+                  }
+                  return SkillMenu(
+                    key: _skillMenu,
+                    agent: _chat.choice.agent,
+                    load: () => gateway.skills(_chat.choice.agent),
+                    query: value.text,
+                    colors: _colors,
+                    onSelected: (text) {
+                      _draft.value = TextEditingValue(
+                        text: text,
+                        selection: TextSelection.collapsed(offset: text.length),
+                      );
+                      _focus.requestFocus();
+                    },
+                    onCompact: _chat.exchanges.isEmpty || _chat.running
+                        ? null
+                        : () {
+                            _draft.clear();
+                            unawaited(_chat.compact());
+                          },
+                  );
+                },
+              ),
+            if (notices.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(
+                  bottom: WorkspaceLayout.controlGap,
+                ),
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxHeight: availableHeight * ChatLayout.noticeHeightFactor,
+                  ),
+                  child: ListView(
+                    primary: false,
+                    reverse: true,
+                    padding: EdgeInsets.zero,
+                    shrinkWrap: true,
+                    children: [
+                      for (final notice in notices.reversed)
+                        Padding(
+                          padding: const EdgeInsets.only(
+                            top: WorkspaceLayout.gap,
+                          ),
+                          child: notice,
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            ListenableBuilder(
+              listenable: _focus,
+              builder: (context, child) => SurfaceCard(
+                highlighted: _focus.hasFocus,
+                padding: ChatLayout.composerPadding,
+                child: child!,
+              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -1560,27 +1457,32 @@ class _ChatScreenState extends State<ChatScreen> {
                   Focus(
                     onKeyEvent: _onComposerKey,
                     skipTraversal: true,
-                    child: TextField(
-                      controller: _draft,
-                      focusNode: _focus,
-                      readOnly: _chat.awaitingStart,
-                      minLines: 2,
-                      maxLines: 5,
-                      style: ChatTypography.input.copyWith(color: _colors.ink),
-                      decoration: InputDecoration(
-                        hintText: 'Pide algo al agente · / para skills',
-                        hintStyle: ChatTypography.input.copyWith(
-                          color: _colors.muted,
+                    child: Semantics(
+                      label: 'Mensaje para el agente',
+                      child: TextField(
+                        controller: _draft,
+                        focusNode: _focus,
+                        readOnly: _chat.awaitingStart,
+                        minLines: 2,
+                        maxLines: 5,
+                        style: ChatTypography.input.copyWith(
+                          color: _colors.ink,
                         ),
-                        isDense: true,
-                        contentPadding: ChatLayout.inputPadding,
-                        filled: false,
-                        border: InputBorder.none,
-                        enabledBorder: InputBorder.none,
-                        focusedBorder: InputBorder.none,
-                        disabledBorder: InputBorder.none,
-                        errorBorder: InputBorder.none,
-                        focusedErrorBorder: InputBorder.none,
+                        decoration: InputDecoration(
+                          hintText: 'Pide algo al agente · / para skills',
+                          hintStyle: ChatTypography.input.copyWith(
+                            color: _colors.muted,
+                          ),
+                          isDense: true,
+                          contentPadding: ChatLayout.inputPadding,
+                          filled: false,
+                          border: InputBorder.none,
+                          enabledBorder: InputBorder.none,
+                          focusedBorder: InputBorder.none,
+                          disabledBorder: InputBorder.none,
+                          errorBorder: InputBorder.none,
+                          focusedErrorBorder: InputBorder.none,
+                        ),
                       ),
                     ),
                   ),
@@ -1599,7 +1501,7 @@ class _ChatScreenState extends State<ChatScreen> {
                         ValueListenableBuilder(
                           valueListenable: _draft,
                           builder: (context, value, _) => IconAction(
-                            compact: true,
+                            borderless: true,
                             label: 'Usar una skill',
                             onPressed:
                                 _chat.awaitingStart ||
@@ -1623,28 +1525,24 @@ class _ChatScreenState extends State<ChatScreen> {
                           alignment: Alignment.centerRight,
                           child: KeyedSubtree(
                             key: _selectorAnchor,
-                            child: _chip(
-                              _chat.choice.label,
-                              dropdown: _managed,
-                              onPressed:
-                                  _managed &&
-                                      !_chat.running &&
-                                      !_chat.compacting
-                                  ? _showSelector
-                                  : null,
-                            ),
+                            child: _managed
+                                ? _modelButton(
+                                    onPressed:
+                                        !_chat.running && !_chat.compacting
+                                        ? _showSelector
+                                        : null,
+                                  )
+                                : StatusChip(label: _chat.choice.label),
                           ),
                         ),
                       ),
                       if (_chat.running)
                         _iconButton(
-                          onPressed: _chat.awaitingStart || _chat.stopping
-                              ? null
-                              : _chat.stop,
+                          onPressed: _canStop ? _chat.stop : null,
                           tooltip: 'Detener',
                           glyph: _ChatGlyph.stop,
-                          background: _colors.ink,
-                          foreground: _colors.background,
+                          background: _colors.button,
+                          foreground: _colors.onButton,
                         )
                       else
                         ValueListenableBuilder(
@@ -1659,95 +1557,50 @@ class _ChatScreenState extends State<ChatScreen> {
                             tooltip: 'Enviar',
                             glyph: _ChatGlyph.send,
                             background: _colors.button,
-                            foreground: _dark
-                                ? BrandColors.darkShell
-                                : BrandColors.paper,
+                            foreground: _colors.onButton,
                           ),
                         ),
                     ],
                   ),
-                  if (_chat.awaitingStart) const LinearProgressIndicator(),
+                  if (_chat.awaitingStart)
+                    const StateCard.loading(
+                      title: 'Iniciando la respuesta…',
+                      compact: true,
+                    ),
                 ],
               ),
             ),
-          ),
-          Padding(
-            padding: ChatLayout.captionPadding,
-            child: Text(
-              'Los agentes actúan con todos los permisos, sin pedir aprobación',
-              style: ChatTypography.caption.copyWith(color: _colors.muted),
-            ),
-          ),
-        ],
-      ),
-    ),
-  );
-
-  Widget _chip(
-    String label, {
-    VoidCallback? onPressed,
-    bool dropdown = false,
-  }) => Material(
-    color: _colors.card,
-    shape: RoundedRectangleBorder(
-      borderRadius: ChatLayout.controlRadius,
-      side: BorderSide(color: _colors.line),
-    ),
-    child: InkWell(
-      onTap: onPressed,
-      borderRadius: ChatLayout.controlRadius,
-      hoverColor: _colors.selected,
-      child: Container(
-        constraints: const BoxConstraints(minHeight: ChatLayout.chipHeight),
-        padding: ChatLayout.chipPadding,
-        child: Center(
-          widthFactor: 1,
-          heightFactor: 1,
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            spacing: ChatLayout.tightGap,
-            children: [
-              Flexible(
-                child: Text(
-                  label,
-                  maxLines: dropdown ? 1 : null,
-                  overflow: dropdown ? TextOverflow.ellipsis : null,
-                  style: ChatTypography.chip.copyWith(color: _colors.ink),
-                ),
+            Padding(
+              padding: const EdgeInsets.only(top: ChatLayout.gap),
+              child: const Notice(
+                title:
+                    'Los agentes actúan con todos los permisos, sin pedir aprobación',
+                compact: true,
+                tone: StatusTone.warning,
               ),
-              if (dropdown)
-                Icon(
-                  Icons.expand_more,
-                  size: ChatLayout.iconSize,
-                  color: _colors.muted,
-                ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
-    ),
-  );
+    );
+  }
 
-  Widget _card(
-    Widget child, {
-    required BorderRadius radius,
-    required Color shadowColor,
-    required Offset shadowOffset,
-    required double shadowBlur,
-  }) => DecoratedBox(
-    decoration: BoxDecoration(
-      color: _colors.card,
-      border: Border.all(color: _colors.line),
-      borderRadius: radius,
-      boxShadow: [
-        BoxShadow(
-          color: shadowColor,
-          offset: shadowOffset,
-          blurRadius: shadowBlur,
+  Widget _modelButton({required VoidCallback? onPressed}) => TextButton(
+    onPressed: onPressed,
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      spacing: ChatLayout.tightGap,
+      children: [
+        Flexible(
+          child: Text(
+            _chat.choice.label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
         ),
+        const Icon(Icons.expand_more, size: ChatLayout.iconSize),
       ],
     ),
-    child: child,
   );
 
   Widget _conversationWidth(Widget child) => Center(
@@ -1764,6 +1617,99 @@ class _ChatScreenState extends State<ChatScreen> {
   );
 }
 
+class _PanelResizeHandle extends StatefulWidget {
+  const _PanelResizeHandle({
+    required this.width,
+    required this.canIncrease,
+    required this.canDecrease,
+    required this.onResize,
+    required this.onReset,
+  });
+
+  final double width;
+  final bool canIncrease;
+  final bool canDecrease;
+  final ValueChanged<double> onResize;
+  final VoidCallback onReset;
+
+  @override
+  State<_PanelResizeHandle> createState() => _PanelResizeHandleState();
+}
+
+class _PanelResizeHandleState extends State<_PanelResizeHandle> {
+  double _dragWidth = 0;
+  bool _focused = false;
+
+  void _increase() =>
+      widget.onResize(widget.width + ChatLayout.panelResizeStep);
+  void _decrease() =>
+      widget.onResize(widget.width - ChatLayout.panelResizeStep);
+
+  @override
+  Widget build(BuildContext context) => CallbackShortcuts(
+    bindings: {
+      const SingleActivator(LogicalKeyboardKey.arrowLeft): _increase,
+      const SingleActivator(LogicalKeyboardKey.arrowRight): _decrease,
+      const SingleActivator(LogicalKeyboardKey.home): widget.onReset,
+    },
+    child: Focus(
+      onFocusChange: (focused) => setState(() => _focused = focused),
+      child: Semantics(
+        label: 'Cambiar el ancho del panel derecho',
+        value: '${widget.width.round()} píxeles',
+        increasedValue: widget.canIncrease
+            ? '${(widget.width + ChatLayout.panelResizeStep).round()} píxeles'
+            : null,
+        decreasedValue: widget.canDecrease
+            ? '${(widget.width - ChatLayout.panelResizeStep).round()} píxeles'
+            : null,
+        onIncrease: widget.canIncrease ? _increase : null,
+        onDecrease: widget.canDecrease ? _decrease : null,
+        child: Tooltip(
+          message:
+              'Arrastra o usa las flechas para cambiar el ancho · doble clic o Inicio para restablecer',
+          child: MouseRegion(
+            cursor: SystemMouseCursors.resizeColumn,
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onHorizontalDragStart: (_) => _dragWidth = widget.width,
+              onHorizontalDragUpdate: (details) {
+                _dragWidth -= details.delta.dx;
+                widget.onResize(_dragWidth);
+              },
+              onDoubleTap: widget.onReset,
+              child: Container(
+                width: ChatLayout.panelResizeExtent,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: context.palette.card,
+                  border: Border(
+                    left: BorderSide(
+                      width: _focused
+                          ? WorkspaceLayout.focusWidth
+                          : ChatLayout.lineWidth,
+                      color: _focused
+                          ? context.palette.button
+                          : context.palette.line,
+                    ),
+                  ),
+                ),
+                child: Container(
+                  width: ChatLayout.panelGripWidth,
+                  height: ChatLayout.panelGripHeight,
+                  color: _focused
+                      ? context.palette.button
+                      : context.palette.muted,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
 enum _ChatGlyph {
   terminal('M5 7l5 5-5 5M12 18h7'),
   usage('M4 18a9 9 0 1 1 16 0M12 14l4-4'),
@@ -1772,7 +1718,6 @@ enum _ChatGlyph {
   ),
   search('M10 18a8 8 0 1 1 0-16 8 8 0 0 1 0 16Zm5.5-2.5L22 22'),
   changes('M12 4v8M8 8h8M8 18h8'),
-  add('M12 5v14M5 12h14'),
   moon('M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z'),
   sun(
     'M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z',

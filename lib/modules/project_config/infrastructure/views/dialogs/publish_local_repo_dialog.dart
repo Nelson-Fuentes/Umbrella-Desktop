@@ -1,9 +1,11 @@
-import '../../../../../app/theme/tokens.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../../shared/widgets/icon_action.dart';
+import '../../../../../shared/widgets/dialog_frame.dart';
+import '../../../../../shared/widgets/notice.dart';
+import '../../../../../shared/widgets/state_card.dart';
+import '../../../../../shared/widgets/status_chip.dart';
 import '../../../domain/entities/project_configuration.dart';
-import 'project_config_dialog.dart';
 
 class PublishLocalRepoDialog extends StatelessWidget {
   const PublishLocalRepoDialog({
@@ -86,9 +88,8 @@ class _RepositoryDraftDialogState extends State<RepositoryDraftDialog> {
       final owner = _selectedOwner ?? owners?.firstOrNull;
       return PopScope(
         canPop: !_busy,
-        child: ProjectConfigDialog(
-          title: Text(widget.title),
-          scrollable: true,
+        child: DialogFrame(
+          title: widget.title,
           content: SizedBox(
             width: 420,
             child: Form(
@@ -102,14 +103,19 @@ class _RepositoryDraftDialogState extends State<RepositoryDraftDialog> {
                     Text(description),
                   if (widget.path case final path?) SelectableText(path),
                   if (snapshot.connectionState != ConnectionState.done)
-                    const LinearProgressIndicator()
+                    const StateCard.loading(
+                      title: 'Cargando propietarios…',
+                      compact: true,
+                    )
                   else if (owner == null)
-                    Column(
-                      children: [
-                        Text(
+                    Notice(
+                      title:
                           snapshot.error?.toString() ??
-                              'No hay propietarios disponibles.',
-                        ),
+                          'No hay propietarios disponibles.',
+                      tone: snapshot.hasError
+                          ? StatusTone.error
+                          : StatusTone.warning,
+                      actions: [
                         IconAction(
                           label: 'Reintentar',
                           icon: Icons.refresh,
@@ -159,23 +165,12 @@ class _RepositoryDraftDialogState extends State<RepositoryDraftDialog> {
                         ? null
                         : (values) => setState(() => _private = values.single),
                   ),
-                  if (_error case final error?)
-                    Semantics(
-                      liveRegion: true,
-                      child: Container(
-                        decoration: BoxDecoration(
-                          color: context.brand.errorContainer,
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        padding: const EdgeInsets.all(12),
-                        child: Text(
-                          error,
-                          style: TextStyle(
-                            color: Theme.of(context).colorScheme.error,
-                          ),
-                        ),
-                      ),
+                  if (_busy)
+                    const StateCard.loading(
+                      title: 'Procesando repositorio…',
+                      compact: true,
                     ),
+                  if (_error case final error?) Notice(title: error),
                 ],
               ),
             ),

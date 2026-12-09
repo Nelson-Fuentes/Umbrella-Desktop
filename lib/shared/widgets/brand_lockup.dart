@@ -17,16 +17,14 @@ class BrandLockup extends StatelessWidget {
     children: [
       SvgPicture.asset(
         context.palette.logo,
-        width: compact ? 22 : 40,
-        height: compact ? 24 : 43,
+        width: compact ? ChatLayout.logoWidth : 40,
+        height: compact ? ChatLayout.logoHeight : 43,
         excludeFromSemantics: true,
       ),
       Text(
         'Umbrella',
-        style: BrandTypography.lockup.copyWith(
-          color: context.brand.onSurface,
-          fontSize: compact ? 16 : 28,
-        ),
+        style: (compact ? ChatTypography.wordmark : BrandTypography.lockup)
+            .copyWith(color: context.brand.onSurface),
       ),
       if (!compact)
         Text(

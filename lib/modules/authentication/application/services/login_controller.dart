@@ -43,8 +43,9 @@ class LoginController extends ChangeNotifier {
     _failure = null;
     notifyListeners();
     try {
-      final (:challenge, :browserFailed, :expiresAt) =
-          await _startLogin(providerId);
+      final (:challenge, :browserFailed, :expiresAt) = await _startLogin(
+        providerId,
+      );
       if (_disposed || revision != _revision) {
         await CancelLogin(_repository)(challenge.attemptId);
         return;

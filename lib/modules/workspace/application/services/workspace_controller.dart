@@ -101,15 +101,10 @@ class WorkspaceController extends ChangeNotifier {
     try {
       final groups = [
         for (final group in await _list(umbrellaProjectId: umbrellaProjectId))
-          ProjectGroup(
-            group.id,
-            group.name,
-            [
-              for (final project in group.projects)
-                if (project.status == ProjectStatus.pendienteDeAgregar) project,
-            ],
-            ungrouped: group.ungrouped,
-          ),
+          ProjectGroup(group.id, group.name, [
+            for (final project in group.projects)
+              if (project.status == ProjectStatus.pendienteDeAgregar) project,
+          ], ungrouped: group.ungrouped),
       ].where((group) => group.projects.isNotEmpty).toList();
       result = groups.isEmpty ? const WorkspaceEmpty() : WorkspaceData(groups);
     } on ProjectFailureKind catch (error) {

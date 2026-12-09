@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:umbrella_desktop/app/theme/tokens.dart';
 import 'package:umbrella_desktop/modules/authentication/infrastructure/views/widgets/user_menu.dart';
 import 'package:umbrella_desktop/modules/workspace/application/services/workspace_controller.dart';
 import 'package:umbrella_desktop/modules/workspace/domain/entities/project.dart';
@@ -7,11 +8,12 @@ import 'package:umbrella_desktop/modules/workspace/domain/entities/project_group
 import 'package:umbrella_desktop/modules/workspace/domain/enums/availability.dart';
 import 'package:umbrella_desktop/modules/workspace/domain/enums/project_status.dart';
 import 'package:umbrella_desktop/modules/workspace/domain/repositories/project_repository.dart';
+import 'package:umbrella_desktop/modules/workspace/infrastructure/views/create_project_dialog.dart';
 import 'package:umbrella_desktop/modules/workspace/infrastructure/views/projects_workspace_screen.dart';
 import 'package:umbrella_desktop/modules/workspace/infrastructure/views/widgets/project_card.dart';
-import 'package:umbrella_desktop/modules/workspace/infrastructure/views/widgets/sidebar.dart';
-import 'package:umbrella_desktop/modules/workspace/infrastructure/views/widgets/project_tile.dart';
 import 'package:umbrella_desktop/shared/widgets/project_list_card.dart';
+import 'package:umbrella_desktop/shared/widgets/sidebar_navigation.dart';
+import 'package:umbrella_desktop/shared/widgets/workspace_shell.dart';
 
 import '../../../../helpers/fake_project_repository.dart';
 
@@ -48,11 +50,14 @@ void main() {
       action.top,
       greaterThan(tester.getBottomLeft(find.text('umbrella')).dy),
     );
-    expect(action.right, closeTo(card.right - 12, 0.01));
+    expect(
+      action.right,
+      closeTo(card.right - WorkspaceLayout.cardPadding.right, 0.01),
+    );
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('sidebar collapses groups and logs out', (tester) async {
+  testWidgets('user menu logs out from workspace shell', (tester) async {
     await tester.binding.setSurfaceSize(const Size(1280, 900));
     addTearDown(() => tester.binding.setSurfaceSize(null));
 
@@ -84,16 +89,15 @@ void main() {
         home: _workspaceNavigation(
           ProjectsWorkspaceScreen(
             controller: controller,
-            footer: UserMenu(
-              displayName: 'Alex',
-              providerName: Future.value('Proveedor de prueba'),
-              onLogout: () async {
-                signedOut = true;
-              },
-            ),
-            onProjects: () {},
             onConfigureProject: (_) {},
             currentUserLogin: 'umbrella',
+          ),
+          footer: UserMenu(
+            displayName: 'Alex',
+            providerName: Future.value('Proveedor de prueba'),
+            onLogout: () async {
+              signedOut = true;
+            },
           ),
         ),
       ),
@@ -101,37 +105,24 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('vía Proveedor de prueba'), findsOneWidget);
 
-    final semantics = tester.ensureSemantics();
     for (final label in [
       'Artefactos',
       'Plugins',
       'Más',
-      'Buscar',
       'Nuevo proyecto',
       'Ver documentación',
     ]) {
       expect(find.text(label), findsNothing);
     }
-    await tester.pump();
-    expect(
-      tester.getSemantics(find.bySemanticsLabel('Grupo')),
-      isSemantics(label: 'Grupo', isButton: true, hasTapAction: true),
-    );
-    semantics.dispose();
 
-    expect(find.byType(ProjectTile), findsOneWidget);
-    await tester.tap(find.text('GRUPO'));
+    await tester.tap(find.byTooltip('Menú de usuario'));
     await tester.pumpAndSettle();
-    expect(find.byType(ProjectTile), findsNothing);
-
-    await tester.tap(find.byTooltip('Cerrar sesión'));
+    await tester.tap(find.text('Cerrar sesión'));
     await tester.pumpAndSettle();
     expect(signedOut, isTrue);
   });
 
-  testWidgets('a pending sidebar project is a label without a tap action', (
-    tester,
-  ) async {
+  testWidgets('filters pending projects on the workspace page', (tester) async {
     await tester.binding.setSurfaceSize(const Size(1280, 900));
     addTearDown(() => tester.binding.setSurfaceSize(null));
 
@@ -166,8 +157,6 @@ void main() {
         home: _workspaceNavigation(
           ProjectsWorkspaceScreen(
             controller: controller,
-            footer: const SizedBox.shrink(),
-            onProjects: () {},
             onConfigureProject: (_) {},
             currentUserLogin: 'umbrella',
           ),
@@ -180,12 +169,6 @@ void main() {
 
     await tester.enterText(find.byType(TextField), other.title);
     await tester.pumpAndSettle();
-    final pendingTile = find.widgetWithText(ProjectTile, selected.title);
-    expect(pendingTile, findsOneWidget);
-    expect(
-      find.descendant(of: pendingTile, matching: find.byType(InkWell)),
-      findsNothing,
-    );
 
     final search = tester.widget<TextField>(find.byType(TextField));
     expect(search.controller!.text, other.title);
@@ -194,7 +177,7 @@ void main() {
 
   for (final pageFails in [false, true]) {
     testWidgets(
-      'keeps pending sidebar labels beyond the loaded page (error: $pageFails)',
+      'keeps paginated pending listing state beyond the loaded page (error: $pageFails)',
       (tester) async {
         await tester.binding.setSurfaceSize(const Size(1280, 650));
         addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -213,8 +196,6 @@ void main() {
             home: _workspaceNavigation(
               ProjectsWorkspaceScreen(
                 controller: controller,
-                footer: const SizedBox.shrink(),
-                onProjects: () {},
                 onConfigureProject: (_) {},
                 currentUserLogin: 'umbrella',
               ),
@@ -240,9 +221,7 @@ void main() {
           (widget) =>
               widget is ProjectCard && widget.project.nodeId == target.nodeId,
         );
-        final tile = find.widgetWithText(ProjectTile, target.title);
         expect(card, findsNothing);
-        expect(tile, findsOneWidget);
         expect(repository.nextPageRequests, pageFails ? 1 : 0);
       },
     );
@@ -297,8 +276,6 @@ void main() {
           home: _workspaceNavigation(
             ProjectsWorkspaceScreen(
               controller: controller,
-              footer: const SizedBox.shrink(),
-              onProjects: () {},
               onConfigureProject: (project) => configured = project,
               currentUserLogin: 'umbrella',
             ),
@@ -365,8 +342,6 @@ void main() {
           home: _workspaceNavigation(
             ProjectsWorkspaceScreen(
               controller: controller,
-              footer: const SizedBox.shrink(),
-              onProjects: () {},
               onConfigureProject: (project) => configured = project,
               currentUserLogin: 'umbrella',
             ),
@@ -374,13 +349,28 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Crear proyecto nuevo'));
+      await tester.tap(
+        find.widgetWithText(FilledButton, 'Crear proyecto nuevo'),
+      );
       await tester.pumpAndSettle();
+      final dialog = find.byType(CreateProjectDialog);
+      expect(dialog, findsOneWidget);
       await tester.enterText(
-        find.widgetWithText(TextFormField, 'Título'),
+        find.descendant(
+          of: dialog,
+          matching: find.byWidgetPredicate(
+            (widget) =>
+                widget is TextField && widget.decoration?.labelText == 'Título',
+          ),
+        ),
         'Proyecto nuevo',
       );
-      await tester.tap(find.byTooltip('Crear'));
+      await tester.tap(
+        find.descendant(
+          of: dialog,
+          matching: find.widgetWithText(FilledButton, 'Crear'),
+        ),
+      );
       await tester.pumpAndSettle();
       expect(configured, same(project));
       expect(
@@ -436,8 +426,12 @@ class _PaginatedProjects extends FakeProjectRepository {
   }
 }
 
-Widget _workspaceNavigation(Widget child) => SidebarProjectNavigation(
-  onHome: () {},
-  activeProject: const SizedBox.shrink(),
-  child: child,
-);
+Widget _workspaceNavigation(ProjectsWorkspaceScreen child, {Widget? footer}) =>
+    WorkspaceShell(
+      sidebar: ProjectSidebar(
+        selected: SidebarSection.projects,
+        onProjects: () {},
+        footer: footer,
+      ),
+      child: child,
+    );

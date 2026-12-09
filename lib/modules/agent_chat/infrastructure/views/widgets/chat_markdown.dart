@@ -12,6 +12,9 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../../../app/theme/tokens.dart';
 import '../../../../../app/theme/typography.dart';
 import '../../../../../shared/widgets/icon_action.dart';
+import '../../../../../shared/widgets/notice.dart';
+import '../../../../../shared/widgets/screen_header.dart';
+import '../../../../../shared/widgets/surface_card.dart';
 import 'chat_code.dart';
 import 'chat_diagram.dart';
 import 'chat_external_diagram.dart';
@@ -88,10 +91,12 @@ class ChatMarkdown extends StatelessWidget {
         extensionSet: md.ExtensionSet.gitHubFlavored,
         blockSyntaxes: const [ChatDisplayMathSyntax(), _TrackedCodeFence()],
         inlineSyntaxes: [ChatInlineMathSyntax()],
-        imageBuilder: imageBuilder ?? (_, _, alt) => Text(
-          alt?.isNotEmpty == true ? 'Imagen: $alt' : 'Imagen omitida',
-          style: ChatTypography.caption.copyWith(color: colors.muted),
-        ),
+        imageBuilder:
+            imageBuilder ??
+            (_, _, alt) => Text(
+              alt?.isNotEmpty == true ? 'Imagen: $alt' : 'Imagen omitida',
+              style: ChatTypography.caption.copyWith(color: colors.muted),
+            ),
         onTapLink: (_, href, _) async {
           final uri = href == null ? null : Uri.tryParse(href);
           if (uri == null ||
@@ -108,9 +113,7 @@ class ChatMarkdown extends StatelessWidget {
             // The system has no usable launcher for this URL.
           }
           if (context.mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('No se pudo abrir el enlace.')),
-            );
+            Notice.show(context, title: 'No se pudo abrir el enlace.');
           }
         },
         styleSheet: MarkdownStyleSheet.fromTheme(theme).copyWith(
@@ -131,7 +134,12 @@ class ChatMarkdown extends StatelessWidget {
           tableBody: ChatTypography.caption.copyWith(color: colors.ink),
         ),
         builders: {
-          'pre': _CodeBlockBuilder(colors, onTerminal, diagramExecutor, preview),
+          'pre': _CodeBlockBuilder(
+            colors,
+            onTerminal,
+            diagramExecutor,
+            preview,
+          ),
           'chat-inline-math': ChatMathBuilder(body, display: false),
           'chat-display-math': ChatMathBuilder(body, display: true),
         },
@@ -171,7 +179,12 @@ class _TrackedCodeFence extends md.FencedCodeBlockSyntax {
 }
 
 class _CodeBlockBuilder extends MarkdownElementBuilder {
-  _CodeBlockBuilder(this.colors, this.onTerminal, this.diagramExecutor, this.preview);
+  _CodeBlockBuilder(
+    this.colors,
+    this.onTerminal,
+    this.diagramExecutor,
+    this.preview,
+  );
 
   final ChatDiagramExecutor? diagramExecutor;
   final bool preview;
@@ -236,13 +249,14 @@ class _CodeBlockBuilder extends MarkdownElementBuilder {
         display: true,
       );
     }
-    final card = _codeCard(language, code);
+    final card = _codeCard(context, language, code);
     final tool = switch (language) {
       'dot' || 'graphviz' => ChatDiagramTool.graphviz,
       'plantuml' || 'puml' || 'uml' => ChatDiagramTool.plantuml,
       _ => null,
     };
-    if (!preview && tool != null &&
+    if (!preview &&
+        tool != null &&
         language != null &&
         element.attributes['closed'] == 'true') {
       return ChatExternalDiagram(
@@ -257,25 +271,20 @@ class _CodeBlockBuilder extends MarkdownElementBuilder {
     return card;
   }
 
-  Widget _codeCard(String? language, String code) {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: colors.card,
-        border: Border.all(color: colors.line),
-        borderRadius: ChatLayout.cardRadius,
-      ),
-      child: Padding(
-        padding: ChatLayout.cardPadding,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: ChatLayout.tightGap,
-          children: [
-            Row(
+  Widget _codeCard(BuildContext context, String? language, String code) {
+    return SurfaceCard(
+      padding: EdgeInsets.zero,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(14, 4, 8, 4),
+            child: Row(
               children: [
                 Expanded(
                   child: Text(
                     language ?? 'Código',
-                    style: ChatTypography.caption.copyWith(color: colors.muted),
+                    style: ChatTypography.section.copyWith(color: colors.muted),
                   ),
                 ),
                 Flexible(
@@ -283,11 +292,13 @@ class _CodeBlockBuilder extends MarkdownElementBuilder {
                     alignment: Alignment.centerRight,
                     child: Wrap(
                       alignment: WrapAlignment.end,
+                      spacing: ChatLayout.navGap,
                       children: [
                         IconAction(
                           label: 'Copiar',
                           icon: Icons.copy,
                           compact: true,
+                          borderless: true,
                           foreground: colors.ink,
                           onPressed: () => unawaited(
                             Clipboard.setData(ClipboardData(text: code)),
@@ -301,18 +312,81 @@ class _CodeBlockBuilder extends MarkdownElementBuilder {
                             label: 'Ejecutar en terminal',
                             icon: Icons.terminal,
                             compact: true,
+                            borderless: true,
                             foreground: colors.ink,
                             onPressed: () => open(command),
                           ),
+                        IconAction(
+                          label: 'Ver completo',
+                          icon: Icons.fullscreen,
+                          compact: true,
+                          borderless: true,
+                          foreground: colors.ink,
+                          onPressed: () =>
+                              _openFullCode(context, language, code),
+                        ),
                       ],
                     ),
                   ),
                 ),
               ],
             ),
-            Divider(height: ChatLayout.lineWidth, color: colors.line),
-            ChatCode(source: code, language: language, colors: colors),
-          ],
+          ),
+          Divider(height: ChatLayout.lineWidth, color: colors.line),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            child: ChatCode(source: code, language: language, colors: colors),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _openFullCode(BuildContext context, String? language, String code) {
+    final theme = Theme.of(context);
+    unawaited(
+      showDialog<void>(
+        context: context,
+        builder: (context) => Theme(
+          data: theme,
+          child: Dialog.fullscreen(
+            backgroundColor: colors.background,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                ScreenHeader(
+                  compact: true,
+                  title: language ?? 'Código',
+                  actions: [
+                    IconAction(
+                      label: 'Copiar',
+                      icon: Icons.copy,
+                      onPressed: () => unawaited(
+                        Clipboard.setData(ClipboardData(text: code)),
+                      ),
+                    ),
+                    IconAction(
+                      label: 'Cerrar pantalla completa',
+                      icon: Icons.close,
+                      onPressed: () => Navigator.pop(context),
+                    ),
+                  ],
+                ),
+                Expanded(
+                  child: SingleChildScrollView(
+                    padding: WorkspaceLayout.pagePadding,
+                    child: SurfaceCard(
+                      child: ChatCode(
+                        source: code,
+                        language: language,
+                        colors: colors,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
       ),
     );

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../../shared/widgets/icon_action.dart';
+import '../../../../../shared/widgets/state_card.dart';
 
 class LoadMoreButton extends StatelessWidget {
   const LoadMoreButton({
@@ -16,22 +17,13 @@ class LoadMoreButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => isLoading
-      ? Semantics(
-          label: '$label, cargando',
-          liveRegion: true,
-          child: const SizedBox.square(
-            dimension: IconAction.extent,
-            child: Center(
-              child: SizedBox.square(
-                dimension: 16,
-                child: CircularProgressIndicator(strokeWidth: 2),
-              ),
-            ),
+      ? StateCard.loading(title: '$label, cargando')
+      : Align(
+          alignment: Alignment.centerRight,
+          child: IconAction(
+            label: label,
+            icon: Icons.keyboard_arrow_down,
+            onPressed: onPressed,
           ),
-        )
-      : IconAction(
-          label: label,
-          icon: Icons.keyboard_arrow_down,
-          onPressed: onPressed,
         );
 }

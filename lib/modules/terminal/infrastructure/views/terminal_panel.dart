@@ -8,7 +8,11 @@ import 'package:xterm/xterm.dart';
 
 import '../../../../app/theme/tokens.dart';
 import '../../../../app/theme/typography.dart';
+import '../../../../shared/widgets/dialog_frame.dart';
 import '../../../../shared/widgets/icon_action.dart';
+import '../../../../shared/widgets/notice.dart';
+import '../../../../shared/widgets/status_chip.dart';
+import '../../../../shared/widgets/surface_card.dart';
 import '../../../../src/rust/api/terminal.dart' as native;
 
 class TerminalPacket {
@@ -249,29 +253,28 @@ class _TerminalPanelState extends State<TerminalPanel> {
       confirmed =
           await showDialog<bool>(
             context: context,
-            builder: (context) => AlertDialog(
-              title: Text(
-                multiline
-                    ? 'Ejecutar comando de varias líneas'
-                    : 'Confirmar ejecución en terminal',
-              ),
-              content: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    if (!canClearLine)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 8),
-                        child: Text(
-                          foreground
-                              ? 'Puede haber un programa en primer plano o texto sin limpiar en la línea.'
-                              : 'No se puede garantizar que la línea esté vacía antes de pegar.',
-                        ),
-                      ),
-                    Text(command),
-                  ],
-                ),
+            builder: (context) => DialogFrame(
+              title: multiline
+                  ? 'Ejecutar comando de varias líneas'
+                  : 'Confirmar ejecución en terminal',
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: WorkspaceLayout.controlGap,
+                children: [
+                  if (!canClearLine)
+                    Notice(
+                      compact: true,
+                      tone: StatusTone.warning,
+                      title: foreground
+                          ? 'Puede haber un programa en primer plano o texto sin limpiar en la línea.'
+                          : 'No se puede garantizar que la línea esté vacía antes de pegar.',
+                    ),
+                  SurfaceCard(
+                    padding: WorkspaceLayout.inset,
+                    child: SelectableText(command, style: BrandTypography.code),
+                  ),
+                ],
               ),
               actions: [
                 IconAction(
@@ -359,96 +362,127 @@ class _TerminalPanelState extends State<TerminalPanel> {
   }
 
   @override
-  Widget build(BuildContext context) => ColoredBox(
-    color: context.brand.surface,
-    child: Column(
-      children: [
-        Padding(
-          padding: ChatLayout.navPadding,
-          child: Row(
-            children: [
-              Expanded(
-                child: SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(
-                    spacing: ChatLayout.navGap,
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    return ColoredBox(
+      color: palette.card,
+      child: Column(
+        children: [
+          Container(
+            color: palette.soft,
+            padding: const EdgeInsets.fromLTRB(8, 6, 8, 0),
+            child: Row(
+              children: [
+                Expanded(
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      spacing: ChatLayout.navGap,
+                      children: [
+                        for (final tab in _tabs)
+                          DecoratedBox(
+                            decoration: BoxDecoration(
+                              color: identical(tab, _active)
+                                  ? palette.card
+                                  : Colors.transparent,
+                              borderRadius: const BorderRadius.vertical(
+                                top: Radius.circular(8),
+                              ),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                TextButton.icon(
+                                  onPressed: () =>
+                                      setState(() => _active = tab),
+                                  style: TextButton.styleFrom(
+                                    foregroundColor: identical(tab, _active)
+                                        ? palette.ink
+                                        : palette.muted,
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 10,
+                                    ),
+                                    shape: const RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.vertical(
+                                        top: Radius.circular(8),
+                                      ),
+                                    ),
+                                  ),
+                                  icon: const Icon(Icons.terminal, size: 15),
+                                  label: Text(tab.title),
+                                ),
+                                IconAction(
+                                  compact: true,
+                                  borderless: true,
+                                  label: 'Cerrar ${tab.title}',
+                                  icon: Icons.close,
+                                  foreground: palette.muted,
+                                  onPressed: () => _close(tab),
+                                ),
+                              ],
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+                IconAction(
+                  compact: true,
+                  borderless: true,
+                  label: 'Nueva terminal',
+                  onPressed: _newTab,
+                  icon: Icons.add,
+                ),
+              ],
+            ),
+          ),
+          Divider(height: ChatLayout.lineWidth, color: palette.line),
+          if (_error case final error?)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+              child: Notice(compact: true, title: error),
+            ),
+          Expanded(
+            child: _tabs.isEmpty
+                ? const SizedBox.shrink()
+                : IndexedStack(
+                    index: _tabs.indexOf(_active!),
                     children: [
                       for (final tab in _tabs)
-                        Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            TextButton(
-                              onPressed: () => setState(() => _active = tab),
-                              style: TextButton.styleFrom(
-                                foregroundColor: context.brand.onSurface,
-                                backgroundColor: identical(tab, _active)
-                                    ? context.brand.primaryContainer
-                                    : null,
-                              ),
-                              child: Text(tab.title),
-                            ),
-                            IconAction(
-                              compact: true,
-                              label: 'Cerrar ${tab.title}',
-                              icon: Icons.close,
-                              onPressed: () => _close(tab),
-                            ),
-                          ],
+                        TerminalView(
+                          tab.terminal,
+                          key: ObjectKey(tab),
+                          focusNode: tab.focus,
+                          theme: _terminalTheme(context.brand),
+                          textStyle: const TerminalStyle(
+                            fontFamily: BrandTypography.monospace,
+                          ),
+                          padding: ChatLayout.cardPadding,
                         ),
                     ],
                   ),
+          ),
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              border: Border(top: BorderSide(color: palette.line)),
+            ),
+            child: SizedBox(
+              width: double.infinity,
+              child: Tooltip(
+                message: 'Adjuntar salida',
+                child: OutlinedButton.icon(
+                  onPressed: _active == null ? null : _attachOutput,
+                  icon: const Icon(Icons.attach_file, size: 18),
+                  label: const Text('Adjuntar salida al mensaje'),
                 ),
               ),
-              IconAction(
-                compact: true,
-                label: 'Nueva terminal',
-                onPressed: _newTab,
-                icon: Icons.add,
-              ),
-            ],
-          ),
-        ),
-        Divider(height: ChatLayout.lineWidth, color: context.brand.outline),
-        if (_error case final error?)
-          Padding(
-            padding: ChatLayout.navPadding,
-            child: Text(error, style: TextStyle(color: context.brand.error)),
-          ),
-        Expanded(
-          child: _tabs.isEmpty
-              ? const SizedBox.shrink()
-              : IndexedStack(
-                  index: _tabs.indexOf(_active!),
-                  children: [
-                    for (final tab in _tabs)
-                      TerminalView(
-                        tab.terminal,
-                        key: ObjectKey(tab),
-                        focusNode: tab.focus,
-                        theme: _terminalTheme(context.brand),
-                        textStyle: const TerminalStyle(
-                          fontFamily: BrandTypography.monospace,
-                        ),
-                        padding: ChatLayout.cardPadding,
-                      ),
-                  ],
-                ),
-        ),
-        Padding(
-          padding: ChatLayout.navPadding,
-          child: Align(
-            alignment: Alignment.centerLeft,
-            child: IconAction(
-              label: 'Adjuntar salida',
-              icon: Icons.attach_file,
-              compact: true,
-              onPressed: _active == null ? null : _attachOutput,
             ),
           ),
-        ),
-      ],
-    ),
-  );
+        ],
+      ),
+    );
+  }
 }
 
 class _TerminalSink implements StringSink {

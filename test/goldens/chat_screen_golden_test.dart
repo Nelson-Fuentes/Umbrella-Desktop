@@ -90,13 +90,16 @@ Future<void> _showChat(
       theme: appTheme,
       home: RepaintBoundary(
         key: goldenWindowKey,
-        child: ChatScreen(
-          gateway: gateway,
-          displayName: 'Nelson',
-          onConfiguration: () {},
-          onBack: () {},
-          onOverview: () {},
-          onProjects: () {},
+        child: GoldenChatShell(
+          buildChat: (connect) => ChatScreen(
+            onSidebarConnection: connect,
+            sidebarVisible: true,
+            gateway: gateway,
+            onConfiguration: () {},
+            onBack: () {},
+            onOverview: () {},
+            onProjects: () {},
+          ),
         ),
       ),
     ),

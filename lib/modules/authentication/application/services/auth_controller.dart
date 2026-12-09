@@ -36,9 +36,14 @@ class AuthController extends ChangeNotifier {
     if (cached != null) return cached;
     final request = _readProviderName();
     _providerName = request;
-    unawaited(request.then<void>((_) {}, onError: (Object _) {
-      if (identical(_providerName, request)) _providerName = null;
-    }));
+    unawaited(
+      request.then<void>(
+        (_) {},
+        onError: (Object _) {
+          if (identical(_providerName, request)) _providerName = null;
+        },
+      ),
+    );
     return request;
   }
 
@@ -61,12 +66,11 @@ class AuthController extends ChangeNotifier {
     if (_session?.id == sessionId) _setSession(null, expired: true);
   }
 
-  Future<void> restore() => _restore ??= _restoreSession().onError(
-    (Object error, StackTrace stack) {
-      _restore = null;
-      Error.throwWithStackTrace(error, stack);
-    },
-  );
+  Future<void> restore() =>
+      _restore ??= _restoreSession().onError((Object error, StackTrace stack) {
+        _restore = null;
+        Error.throwWithStackTrace(error, stack);
+      });
 
   Future<void> _restoreSession() async {
     final revision = _revision;

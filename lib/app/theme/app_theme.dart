@@ -7,6 +7,18 @@ const _buttonShape = RoundedRectangleBorder(
   borderRadius: WorkspaceLayout.actionRadius,
 );
 
+ButtonStyle visibleButtonFocus(
+  ButtonStyle style,
+  Color color, {
+  BorderSide? restingSide,
+}) => style.copyWith(
+  side: WidgetStateProperty.resolveWith(
+    (states) => states.contains(WidgetState.focused)
+        ? BorderSide(color: color, width: WorkspaceLayout.focusWidth)
+        : restingSide ?? style.side?.resolve(states),
+  ),
+);
+
 final appTheme = chatTheme(dark: false);
 final darkAppTheme = chatTheme(dark: true);
 
@@ -15,16 +27,16 @@ ThemeData chatTheme({required bool dark}) {
   final scheme = ColorScheme(
     brightness: dark ? Brightness.dark : Brightness.light,
     primary: colors.button,
-    onPrimary: dark ? BrandColors.darkShell : BrandColors.paper,
-    secondary: dark ? colors.button : BrandColors.primaryHover,
-    onSecondary: dark ? BrandColors.darkShell : BrandColors.paper,
+    onPrimary: colors.onButton,
+    secondary: colors.button,
+    onSecondary: colors.onButton,
     primaryContainer: colors.selected,
     onPrimaryContainer: colors.ink,
-    error: dark ? BrandColors.darkDanger : BrandColors.danger,
-    onError: dark ? BrandColors.darkShell : BrandColors.paper,
-    errorContainer: colors.warning,
-    onErrorContainer: colors.ink,
-    surface: colors.background,
+    error: colors.danger,
+    onError: colors.onButton,
+    errorContainer: colors.dangerBackground,
+    onErrorContainer: colors.danger,
+    surface: colors.card,
     surfaceContainerLow: colors.card,
     surfaceContainerHighest: colors.soft,
     onSurface: colors.ink,
@@ -33,7 +45,11 @@ ThemeData chatTheme({required bool dark}) {
     outlineVariant: colors.line,
     scrim: BrandColors.text,
   );
-  final base = ThemeData(colorScheme: scheme, fontFamily: 'Inter');
+  final base = ThemeData(
+    colorScheme: scheme,
+    fontFamily: 'Inter',
+    focusColor: colors.button.withValues(alpha: .28),
+  );
   final body = BrandTypography.body.copyWith(color: colors.ink);
   final page = BrandTypography.workspaceTitle.copyWith(color: colors.ink);
   final title = BrandTypography.sectionTitle.copyWith(color: colors.ink);
@@ -42,8 +58,14 @@ ThemeData chatTheme({required bool dark}) {
     borderRadius: WorkspaceLayout.modalRadius,
     side: BorderSide(color: colors.line),
   );
+  OutlineInputBorder fieldBorder(Color color, {double width = 1}) =>
+      OutlineInputBorder(
+        borderRadius: WorkspaceLayout.actionRadius,
+        borderSide: BorderSide(color: color, width: width),
+      );
 
   return base.copyWith(
+    visualDensity: VisualDensity.standard,
     scaffoldBackgroundColor: colors.shell,
     dividerColor: colors.line,
     textTheme: base.textTheme.copyWith(
@@ -55,24 +77,46 @@ ThemeData chatTheme({required bool dark}) {
       titleLarge: title,
       titleMedium: title,
       labelLarge: button,
+      labelMedium: BrandTypography.chip.copyWith(color: colors.muted),
     ),
     filledButtonTheme: FilledButtonThemeData(
-      style: FilledButton.styleFrom(
-        minimumSize: const Size(0, WorkspaceLayout.actionHeight),
-        shape: _buttonShape,
-        textStyle: button,
+      style: visibleButtonFocus(
+        FilledButton.styleFrom(
+          minimumSize: const Size(0, WorkspaceLayout.actionHeight),
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          padding: WorkspaceLayout.actionPadding,
+          shape: _buttonShape,
+          textStyle: button,
+        ),
+        colors.onButton,
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
-      style: OutlinedButton.styleFrom(
-        minimumSize: const Size(0, WorkspaceLayout.actionHeight),
-        shape: _buttonShape,
-        side: BorderSide(color: colors.line),
-        textStyle: button,
+      style: visibleButtonFocus(
+        OutlinedButton.styleFrom(
+          minimumSize: const Size(0, WorkspaceLayout.actionHeight),
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          padding: WorkspaceLayout.actionPadding,
+          shape: _buttonShape,
+          foregroundColor: colors.ink,
+          backgroundColor: colors.card,
+          textStyle: button,
+        ),
+        colors.button,
+        restingSide: BorderSide(color: colors.line),
       ),
     ),
     textButtonTheme: TextButtonThemeData(
-      style: TextButton.styleFrom(shape: _buttonShape, textStyle: button),
+      style: visibleButtonFocus(
+        TextButton.styleFrom(
+          minimumSize: const Size(0, WorkspaceLayout.actionHeight),
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          padding: WorkspaceLayout.actionPadding,
+          shape: _buttonShape,
+          textStyle: button,
+        ),
+        colors.button,
+      ),
     ),
     dialogTheme: DialogThemeData(
       backgroundColor: colors.card,
@@ -84,7 +128,7 @@ ThemeData chatTheme({required bool dark}) {
     tooltipTheme: TooltipThemeData(
       decoration: BoxDecoration(
         color: colors.ink,
-        borderRadius: const BorderRadius.all(Radius.circular(4)),
+        borderRadius: WorkspaceLayout.actionRadius,
       ),
       textStyle: BrandTypography.caption.copyWith(color: colors.background),
     ),
@@ -94,25 +138,36 @@ ThemeData chatTheme({required bool dark}) {
       elevation: 0,
       margin: EdgeInsets.zero,
       shape: RoundedRectangleBorder(
-        borderRadius: ChatLayout.cardRadius,
+        borderRadius: WorkspaceLayout.cardRadius,
         side: BorderSide(color: colors.line),
       ),
     ),
     inputDecorationTheme: InputDecorationThemeData(
       isDense: true,
-      contentPadding: WorkspaceLayout.listPadding,
-      border: OutlineInputBorder(
-        borderRadius: WorkspaceLayout.actionRadius,
-        borderSide: BorderSide(color: colors.line),
+      filled: true,
+      fillColor: colors.card,
+      hintStyle: BrandTypography.caption.copyWith(color: colors.muted),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+      constraints: const BoxConstraints(minHeight: 40),
+      floatingLabelStyle: BrandTypography.caption.copyWith(color: colors.ink),
+      border: fieldBorder(colors.muted),
+      enabledBorder: fieldBorder(colors.muted),
+      disabledBorder: fieldBorder(colors.line),
+      errorBorder: fieldBorder(colors.danger),
+      focusedBorder: fieldBorder(
+        colors.button,
+        width: WorkspaceLayout.focusWidth,
       ),
-      enabledBorder: OutlineInputBorder(
-        borderRadius: WorkspaceLayout.actionRadius,
-        borderSide: BorderSide(color: colors.line),
+      focusedErrorBorder: fieldBorder(
+        colors.danger,
+        width: WorkspaceLayout.focusWidth,
       ),
     ),
     progressIndicatorTheme: ProgressIndicatorThemeData(
       color: colors.button,
       linearTrackColor: colors.selected,
+      circularTrackColor: colors.selected,
+      borderRadius: WorkspaceLayout.statusRadius,
     ),
     textSelectionTheme: TextSelectionThemeData(
       cursorColor: colors.ink,

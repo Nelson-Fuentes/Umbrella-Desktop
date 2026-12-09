@@ -1,9 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
-import 'project_config_dialog.dart';
 import '../../../../../app/theme/tokens.dart';
+import '../../../../../shared/widgets/dialog_frame.dart';
 import '../../../../../shared/widgets/icon_action.dart';
-import '../widgets/config_pill.dart';
+import '../../../../../shared/widgets/state_card.dart';
+import '../../../../../shared/widgets/status_chip.dart';
 
 import '../../../domain/entities/project_configuration.dart';
 
@@ -45,15 +46,12 @@ class _SelectOrCreateRepoDialogState extends State<SelectOrCreateRepoDialog> {
   RepositoryRef? _selected;
 
   @override
-  Widget build(BuildContext context) => ProjectConfigDialog(
-    title: Text(
-      widget.role == RepositoryRole.specs
-          ? 'Seleccionar repositorio de especificaciones'
-          : 'Seleccionar repositorio de la base de conocimiento',
-    ),
+  Widget build(BuildContext context) => DialogFrame(
+    title: widget.role == RepositoryRole.specs
+        ? 'Seleccionar repositorio de especificaciones'
+        : 'Seleccionar repositorio de la base de conocimiento',
     content: SizedBox(
-      width: 500,
-      height: 340,
+      height: ProjectConfigLayout.repositoryPickerHeight,
       child: Column(
         spacing: 10,
         children: [
@@ -82,14 +80,15 @@ class _SelectOrCreateRepoDialogState extends State<SelectOrCreateRepoDialog> {
               future: _repositories,
               builder: (context, snapshot) {
                 if (snapshot.connectionState != ConnectionState.done) {
-                  return const Center(child: CircularProgressIndicator());
+                  return const Center(
+                    child: StateCard.loading(title: 'Cargando repositorios…'),
+                  );
                 }
                 if (snapshot.hasError) {
-                  return Center(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(snapshot.error.toString()),
+                  return SingleChildScrollView(
+                    child: StateCard.error(
+                      title: snapshot.error.toString(),
+                      actions: [
                         IconAction(
                           label: 'Reintentar',
                           icon: Icons.refresh,
@@ -107,7 +106,9 @@ class _SelectOrCreateRepoDialogState extends State<SelectOrCreateRepoDialog> {
                 }).toList();
                 if (repos.isEmpty) {
                   return const Center(
-                    child: Text('No hay repositorios disponibles.'),
+                    child: StateCard.empty(
+                      title: 'No hay repositorios disponibles.',
+                    ),
                   );
                 }
                 return ListView.separated(
@@ -126,7 +127,7 @@ class _SelectOrCreateRepoDialogState extends State<SelectOrCreateRepoDialog> {
                       selected: _selected == repository,
                       selectedTileColor: context.brand.primaryContainer,
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
+                        borderRadius: WorkspaceLayout.cardRadius,
                         side: BorderSide(
                           color: _selected == repository
                               ? context.brand.primary
@@ -139,7 +140,7 @@ class _SelectOrCreateRepoDialogState extends State<SelectOrCreateRepoDialog> {
                             : Icons.radio_button_unchecked,
                       ),
                       trailing: linked
-                          ? const ConfigPill('Ya vinculado')
+                          ? const StatusChip(label: 'Ya vinculado')
                           : null,
                       title: Text(repository.fullName),
                       subtitle: Text(

@@ -5,6 +5,9 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../app/theme/tokens.dart';
 import '../../../../app/theme/typography.dart';
 import '../../../../shared/widgets/icon_action.dart';
+import '../../../../shared/widgets/notice.dart';
+import '../../../../shared/widgets/state_card.dart';
+import '../../../../shared/widgets/status_chip.dart';
 import '../../application/changes_controller.dart';
 import 'markdown_preview.dart';
 
@@ -99,7 +102,10 @@ class _DiffViewerState extends State<DiffViewer> {
   Future<void> _load(DiffMode mode, int chunk) async {
     final request = ++_request;
     final anchor = chunk == _chunk
-        ? _anchor() ?? (_scroll.hasClients && _scroll.offset == _previewStart ? _lastLine : null)
+        ? _anchor() ??
+              (_scroll.hasClients && _scroll.offset == _previewStart
+                  ? _lastLine
+                  : null)
         : null;
     _lastLine = anchor;
     _previewStart = null;
@@ -161,19 +167,24 @@ class _DiffViewerState extends State<DiffViewer> {
     final next = data?['next_chunk'] as int?;
     final reason = data?['reason'] as String?;
     return ColoredBox(
-      color: colors.background,
+      color: colors.card,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+            decoration: BoxDecoration(
+              color: colors.card,
+              border: Border(bottom: BorderSide(color: colors.line)),
+            ),
             child: Row(
-              spacing: 8,
+              spacing: WorkspaceLayout.controlGap,
               children: [
                 if (widget.onBack != null)
                   IconAction(
                     label: 'Volver a la lista',
                     icon: Icons.arrow_back,
+                    borderless: true,
                     onPressed: widget.onBack,
                   ),
                 Expanded(
@@ -193,27 +204,18 @@ class _DiffViewerState extends State<DiffViewer> {
                         ),
                       ),
                       Wrap(
-                        spacing: 8,
+                        spacing: WorkspaceLayout.controlGap,
                         crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
                           if (change.added != null)
                             Text(
-                              '+${change.added}  −${change.removed}',
-                              style: _mono,
+                              '+${change.added} −${change.removed}',
+                              style: _mono.copyWith(color: colors.muted),
                             ),
                           if (widget.pendingStatus case final pendingStatus?)
-                            DecoratedBox(
-                              decoration: BoxDecoration(
-                                color: colors.warning,
-                                borderRadius: BorderRadius.circular(6),
-                              ),
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 6,
-                                  vertical: 3,
-                                ),
-                                child: Text(pendingStatus, style: _mono),
-                              ),
+                            StatusChip(
+                              label: pendingStatus,
+                              tone: StatusTone.warning,
                             ),
                         ],
                       ),
@@ -221,9 +223,10 @@ class _DiffViewerState extends State<DiffViewer> {
                   ),
                 ),
                 if (widget.approve != null)
-                  TextButton(
+                  FilledButton.icon(
                     onPressed: widget.approve,
-                    child: const Text('Aprobar'),
+                    icon: const Icon(Icons.check, size: 18),
+                    label: const Text('Aprobar'),
                   ),
                 IconAction(
                   label: _mode == DiffMode.source
@@ -246,46 +249,78 @@ class _DiffViewerState extends State<DiffViewer> {
               ],
             ),
           ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            decoration: BoxDecoration(
+              color: colors.background,
+              border: Border(bottom: BorderSide(color: colors.line)),
+            ),
             child: Wrap(
-              spacing: 6,
+              spacing: 4,
               children: [
                 for (final (mode, label, icon) in const [
                   (DiffMode.inline, 'Modificaciones', Icons.view_headline),
                   (DiffMode.split, 'Dos versiones', Icons.view_column_outlined),
                   (DiffMode.preview, 'Vista previa', Icons.visibility_outlined),
                 ])
-                  ChoiceChip(
-                    selected: _mode == mode,
-                    label: Text(label),
-                    avatar: Icon(icon, size: 16),
-                    onSelected: _loading
+                  TextButton.icon(
+                    onPressed: _loading
                         ? null
-                        : (_) => unawaited(_load(mode, _chunk)),
+                        : () => unawaited(_load(mode, _chunk)),
+                    style: TextButton.styleFrom(
+                      foregroundColor: _mode == mode
+                          ? colors.ink
+                          : colors.muted,
+                      backgroundColor: _mode == mode
+                          ? colors.selected
+                          : Colors.transparent,
+                      shape: const RoundedRectangleBorder(
+                        borderRadius: WorkspaceLayout.actionRadius,
+                      ),
+                    ),
+                    icon: Icon(icon, size: 16),
+                    label: Text(label),
                   ),
               ],
             ),
           ),
-          Divider(color: colors.line),
           if (!_loading &&
               !_failed &&
               (reason != null || data?['large'] == true))
             Padding(
-              padding: const EdgeInsets.all(12),
-              child: Text(
-                reason ?? 'Archivo grande. Comparación por tramos de bytes.',
-                style: _mono,
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+              child: Notice(
+                compact: true,
+                tone: StatusTone.neutral,
+                title:
+                    reason ??
+                    'Archivo grande. Comparación por tramos de bytes.',
               ),
             ),
           Expanded(
             child: _loading
-                ? const Center(child: CircularProgressIndicator())
+                ? const Center(
+                    child: Padding(
+                      padding: WorkspaceLayout.cardPadding,
+                      child: StateCard.loading(
+                        title: 'Cargando…',
+                        compact: true,
+                      ),
+                    ),
+                  )
                 : _failed
                 ? Center(
-                    child: TextButton(
-                      onPressed: () => _load(_mode, _chunk),
-                      child: const Text('Reintentar la carga'),
+                    child: Padding(
+                      padding: WorkspaceLayout.cardPadding,
+                      child: StateCard.error(
+                        title: 'No se pudo cargar el archivo',
+                        actions: [
+                          OutlinedButton(
+                            onPressed: () => _load(_mode, _chunk),
+                            child: const Text('Reintentar la carga'),
+                          ),
+                        ],
+                      ),
                     ),
                   )
                 : _content(data!),
@@ -428,9 +463,9 @@ class _DiffViewerState extends State<DiffViewer> {
     final colors = widget.colors;
     final kind = line?['kind'];
     final shade = switch (kind) {
-      'added' => const Color(0xff28865c).withValues(alpha: .17),
-      'removed' => colors.danger.withValues(alpha: .14),
-      _ => colors.background,
+      'added' => colors.successBackground,
+      'removed' => colors.dangerBackground,
+      _ => colors.card,
     };
     return ColoredBox(
       color: shade,

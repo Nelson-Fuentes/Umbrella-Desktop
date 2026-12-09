@@ -1,7 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../app/theme/tokens.dart';
+import '../../../../app/theme/typography.dart';
 import '../../../../shared/widgets/icon_action.dart';
+import '../../../../shared/widgets/notice.dart';
+import '../../../../shared/widgets/screen_header.dart';
+import '../../../../shared/widgets/status_chip.dart';
+import '../../../../shared/widgets/surface_card.dart';
 import '../../application/vault_template_gateway.dart';
 
 enum _Starter { karpathy, empty }
@@ -13,7 +18,11 @@ class VaultTemplatePage extends StatefulWidget {
     required this.projectId,
     required this.path,
     required this.onCreated,
+    this.repositoryUrl,
   });
+
+  /// Repositorio recién creado que se agrega como submódulo al crear el Vault.
+  final String? repositoryUrl;
 
   final VaultTemplateGateway gateway;
   final String projectId;
@@ -39,16 +48,28 @@ class _VaultTemplatePageState extends State<VaultTemplatePage> {
       _error = null;
     });
     try {
-      await widget.gateway.createVault(
-        widget.projectId,
-        widget.path,
-        useTemplate: starter == _Starter.karpathy,
-      );
+      final url = widget.repositoryUrl;
+      final useTemplate = starter == _Starter.karpathy;
+      if (url == null) {
+        await widget.gateway.createVault(
+          widget.projectId,
+          widget.path,
+          useTemplate: useTemplate,
+        );
+      } else {
+        await widget.gateway.createVaultInRepository(
+          widget.projectId,
+          url,
+          widget.path,
+          useTemplate: useTemplate,
+        );
+      }
     } catch (failure) {
       if (!mounted) return;
       setState(() {
         _busy = false;
-        _unavailable = starter == _Starter.karpathy &&
+        _unavailable =
+            starter == _Starter.karpathy &&
             failure.toString().contains('template_unavailable:');
         if (!_unavailable) _error = failure.toString();
       });
@@ -61,99 +82,99 @@ class _VaultTemplatePageState extends State<VaultTemplatePage> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final colors = context.palette;
     return PopScope(
       canPop: !_busy,
       child: Scaffold(
-        backgroundColor: context.brand.surface,
-        appBar: AppBar(
-          automaticallyImplyLeading: false,
-          toolbarHeight: 44,
-          title: const Text('Umbrella'),
-          actions: const [
-            Padding(
-              padding: EdgeInsets.symmetric(horizontal: 24),
-              child: Center(child: Text('Base de conocimiento')),
+        body: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            ScreenHeader(
+              title: 'Vault nuevo',
+              subtitle: '¿Con qué parte el Vault?',
+              leading: [
+                IconAction(
+                  label: 'Atrás',
+                  icon: Icons.arrow_back,
+                  onPressed: _busy ? null : () => Navigator.of(context).pop(),
+                ),
+              ],
             ),
-          ],
-        ),
-        body: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(24, 32, 24, 24),
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 900),
-              child: Column(
-                spacing: 16,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(
-                    'Vault nuevo',
-                    style: theme.textTheme.labelLarge?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
+            if (_busy)
+              const LinearProgressIndicator(
+                minHeight: WorkspaceLayout.progressHeight,
+              ),
+            Expanded(
+              child: SingleChildScrollView(
+                padding: WorkspaceLayout.pagePadding,
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(
+                      maxWidth: WorkspaceLayout.maxWidth,
+                    ),
+                    child: Column(
+                      spacing: WorkspaceLayout.sectionGap,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Text(
+                          'La plantilla solo aplica a un Vault nuevo.',
+                          style: BrandTypography.body.copyWith(
+                            color: colors.muted,
+                          ),
+                        ),
+                        LayoutBuilder(
+                          builder: (context, constraints) {
+                            final options = _options(context);
+                            final preview = _preview(context);
+                            if (constraints.maxWidth < 680) {
+                              return Column(
+                                spacing: 18,
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [options, preview],
+                              );
+                            }
+                            return Row(
+                              spacing: 18,
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Expanded(flex: 6, child: options),
+                                Expanded(flex: 5, child: preview),
+                              ],
+                            );
+                          },
+                        ),
+                        if (_error case final error?)
+                          Notice(title: error, tone: StatusTone.error),
+                        const Divider(height: 1),
+                        Wrap(
+                          spacing: WorkspaceLayout.controlGap,
+                          runSpacing: WorkspaceLayout.controlGap,
+                          alignment: WrapAlignment.end,
+                          children: [
+                            if (_unavailable)
+                              OutlinedButton(
+                                onPressed: () => _create(_Starter.empty),
+                                child: const Text('Continuar sin plantilla'),
+                              )
+                            else
+                              IconAction(
+                                label: 'Crear el Vault',
+                                icon: Icons.check,
+                                compact: true,
+                                filled: true,
+                                onPressed: _busy
+                                    ? null
+                                    : () => _create(_starter),
+                              ),
+                          ],
+                        ),
+                      ],
                     ),
                   ),
-                  Text(
-                    '¿Con qué parte el Vault?',
-                    style: theme.textTheme.headlineLarge,
-                  ),
-                  const Text('La plantilla solo aplica a un Vault nuevo.'),
-                  LayoutBuilder(
-                    builder: (context, constraints) {
-                      final options = _options(context);
-                      final preview = _preview(context);
-                      if (constraints.maxWidth < 680) {
-                        return Column(
-                          spacing: 18,
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [options, preview],
-                        );
-                      }
-                      return Row(
-                        spacing: 18,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Expanded(flex: 6, child: options),
-                          Expanded(flex: 5, child: preview),
-                        ],
-                      );
-                    },
-                  ),
-                  if (_busy) const LinearProgressIndicator(),
-                  if (_error case final error?)
-                    Semantics(liveRegion: true, child: Text(
-                      error, style: TextStyle(color: context.brand.error),
-                    )),
-                  const Divider(height: 1),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    alignment: WrapAlignment.spaceBetween,
-                    children: [
-                      IconAction(
-                        label: 'Atrás',
-                        icon: Icons.arrow_back,
-                        compact: true,
-                        onPressed: _busy ? null : () => Navigator.of(context).pop(),
-                      ),
-                      if (_unavailable)
-                        TextButton(
-                          onPressed: () => _create(_Starter.empty),
-                          child: const Text('Continuar sin plantilla'),
-                        )
-                      else
-                        IconAction(
-                          label: 'Crear el Vault',
-                          icon: Icons.check,
-                          compact: true,
-                          filled: true,
-                          onPressed: _busy ? null : () => _create(_starter),
-                        ),
-                    ],
-                  ),
-                ],
+                ),
               ),
             ),
-          ),
+          ],
         ),
       ),
     );
@@ -173,13 +194,20 @@ class _VaultTemplatePageState extends State<VaultTemplatePage> {
       spacing: 8,
       children: [
         for (final (value, title, description) in const [
-          (_Starter.karpathy, 'Plantilla de Karpathy para Obsidian',
-            'Estructura lista para un wiki mantenido por agentes.'),
-          (_Starter.empty, 'Vault vacío',
-            'Solo la configuración inicial de Obsidian.'),
+          (
+            _Starter.karpathy,
+            'Plantilla de Karpathy para Obsidian',
+            'Estructura lista para un wiki mantenido por agentes.',
+          ),
+          (
+            _Starter.empty,
+            'Vault vacío',
+            'Solo la configuración inicial de Obsidian.',
+          ),
         ])
-          Card(
-            margin: EdgeInsets.zero,
+          SurfaceCard(
+            padding: EdgeInsets.zero,
+            highlighted: _starter == value,
             child: RadioListTile<_Starter>(
               value: value,
               selected: _starter == value,
@@ -189,22 +217,18 @@ class _VaultTemplatePageState extends State<VaultTemplatePage> {
             ),
           ),
         if (_unavailable)
-          Card(
-            margin: EdgeInsets.zero,
-            child: Semantics(
-              liveRegion: true,
-              child: ListTile(
-                leading: Icon(Icons.error_outline, color: context.brand.error),
-                title: const Text('La plantilla de Karpathy no está disponible ahora.'),
-                subtitle: const Text('El Vault sigue sin crearse.'),
-                trailing: IconAction(
-                  label: 'Reintentar',
-                  icon: Icons.refresh,
-                  compact: true,
-                  onPressed: () => _create(_Starter.karpathy),
-                ),
+          Notice(
+            title: 'La plantilla de Karpathy no está disponible ahora.',
+            message: 'El Vault sigue sin crearse.',
+            tone: StatusTone.warning,
+            actions: [
+              IconAction(
+                label: 'Reintentar',
+                icon: Icons.refresh,
+                compact: true,
+                onPressed: () => _create(_Starter.karpathy),
               ),
-            ),
+            ],
           ),
       ],
     ),
@@ -216,27 +240,21 @@ class _VaultTemplatePageState extends State<VaultTemplatePage> {
     children: [
       Text(
         'Contenido inicial',
-        style: Theme.of(context).textTheme.labelLarge?.copyWith(
-          color: Theme.of(context).colorScheme.onSurfaceVariant,
-        ),
+        style: ChatTypography.section.copyWith(color: context.palette.muted),
       ),
-      Card(
-        margin: EdgeInsets.zero,
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            spacing: 8,
-            children: [
-              _entry(widget.path, Icons.folder_outlined),
-              _entry('.obsidian/', Icons.folder_outlined, nested: true),
-              if (_starter == _Starter.karpathy) ...[
-                for (final folder in ['output/', 'raw/', 'wiki/'])
-                  _entry(folder, Icons.folder_outlined, nested: true),
-                for (final file in ['CLAUDE.md', 'README.md'])
-                  _entry(file, Icons.description_outlined, nested: true),
-              ],
+      SurfaceCard(
+        child: Column(
+          spacing: 8,
+          children: [
+            _entry(widget.path, Icons.folder_outlined),
+            _entry('.obsidian/', Icons.folder_outlined, nested: true),
+            if (_starter == _Starter.karpathy) ...[
+              for (final folder in ['output/', 'raw/', 'wiki/'])
+                _entry(folder, Icons.folder_outlined, nested: true),
+              for (final file in ['CLAUDE.md', 'README.md'])
+                _entry(file, Icons.description_outlined, nested: true),
             ],
-          ),
+          ],
         ),
       ),
     ],
@@ -246,7 +264,10 @@ class _VaultTemplatePageState extends State<VaultTemplatePage> {
     padding: EdgeInsetsDirectional.only(start: nested ? 16 : 0),
     child: Row(
       spacing: 8,
-      children: [Icon(icon, size: 18), Expanded(child: Text(name))],
+      children: [
+        Icon(icon, size: 18),
+        Expanded(child: Text(name)),
+      ],
     ),
   );
 }

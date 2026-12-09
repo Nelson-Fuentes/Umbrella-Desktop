@@ -1,7 +1,13 @@
 [Desktop Entry]
+Version=1.0
 Type=Application
 Name=Umbrella Projects
+GenericName=Gestor de proyectos Umbrella
+Comment=Proyectos, base de conocimiento y chat con agentes
 Exec=umbrella_desktop
 Icon=dev.umbrella.projects
+Categories=Development;ProjectManagement;
+Keywords=umbrella;proyectos;vault;agentes;
+StartupNotify=true
 StartupWMClass=dev.umbrella.projects
 Terminal=false

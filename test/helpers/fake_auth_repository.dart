@@ -23,9 +23,7 @@ class FakeAuthRepository implements AuthRepository {
   @override
   Future<List<IdentityProvider>> listProviders() async {
     if (providersFail) throw Exception('providers unavailable');
-    return const [
-    IdentityProvider('github', 'GitHub'),
-  ];
+    return const [IdentityProvider('github', 'GitHub')];
   }
 
   @override

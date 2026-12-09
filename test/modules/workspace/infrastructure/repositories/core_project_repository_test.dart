@@ -71,7 +71,10 @@ void main() {
       expect((workspace.state as WorkspaceError).unauthenticated, isTrue);
       var redirects = 0;
       await expectLater(
-        project.previewAddProject('project', onUnauthenticated: () => redirects++),
+        project.previewAddProject(
+          'project',
+          onUnauthenticated: () => redirects++,
+        ),
         throwsA(ProjectFailureKind.unauthenticated),
       );
       expect(redirects, 1);

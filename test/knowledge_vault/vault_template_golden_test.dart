@@ -76,4 +76,12 @@ class _Gateway implements VaultTemplateGateway {
     requests.add(useTemplate);
     if (useTemplate) throw StateError('template_unavailable: Sin conexión.');
   }
+
+  @override
+  Future<void> createVaultInRepository(
+    String projectId,
+    String repositoryUrl,
+    String path, {
+    required bool useTemplate,
+  }) => createVault(projectId, path, useTemplate: useTemplate);
 }

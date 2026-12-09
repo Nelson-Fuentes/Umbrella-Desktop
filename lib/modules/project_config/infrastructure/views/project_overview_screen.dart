@@ -1,9 +1,14 @@
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../app/theme/tokens.dart';
 import '../../../../app/theme/typography.dart';
 import '../../../../shared/widgets/icon_action.dart';
+import '../../../../shared/widgets/notice.dart';
+import '../../../../shared/widgets/screen_header.dart';
+import '../../../../shared/widgets/state_card.dart';
+import '../../../../shared/widgets/status_chip.dart';
+import '../../../../shared/widgets/surface_card.dart';
+import '../../../../shared/widgets/surface_row.dart';
 import '../../application/services/project_config_controller.dart';
 
 typedef OverviewRow = ({String title, String detail, VoidCallback? open});
@@ -39,188 +44,116 @@ class ProjectOverviewScreen extends StatelessWidget {
   final VoidCallback onNewSession;
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    body: Padding(
-      padding: ChatLayout.shellPadding,
-      child: LayoutBuilder(
-        builder: (context, constraints) => Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: ChatLayout.gap,
-          children: [
-            if (constraints.maxWidth >=
-                ChatLayout.conversationMinWidth + ChatLayout.sidebarWidth)
-              SizedBox(
-                width: ChatLayout.sidebarWidth,
-                child: _card(
-                  context,
-                  Padding(
-                    padding: ChatLayout.sidebarPadding,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Padding(
-                          padding: ChatLayout.brandPadding,
-                          child: Row(
-                            spacing: ChatLayout.gap,
-                            children: [
-                              SvgPicture.asset(
-                                context.palette.logo,
-                                height: 24,
-                              ),
-                              Text(
-                                'Umbrella',
-                                style: BrandTypography.loginTitle.copyWith(
-                                  fontSize: 16,
-                                  color: context.brand.onSurface,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        _nav(context, 'Inicio', onProjects),
-                        _nav(context, 'Proyectos', onProjects),
-                        Padding(
-                          padding: ChatLayout.groupPadding,
-                          child: Text(
-                            'PROYECTO ACTIVO',
-                            style: BrandTypography.caption.copyWith(
-                              color: context.brand.onSurfaceVariant,
-                            ),
-                          ),
-                        ),
-                        _nav(context, 'Vista general', null, selected: true),
-                        _nav(context, 'Chat', onChat),
-                        _nav(context, 'Configuración', onConfigure),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            Expanded(
-              child: _card(
-                context,
-                SingleChildScrollView(
-                  padding: OverviewLayout.pagePadding,
-                  child: Center(
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(
-                        maxWidth: OverviewLayout.maxWidth,
-                      ),
-                      child: ListenableBuilder(
-                        listenable: controller,
-                        builder: (context, _) => FutureBuilder(
-                          future: data,
-                          builder: (context, snapshot) =>
-                              _content(context, snapshot.data),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    ),
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: controller,
+    builder: (context, _) => FutureBuilder(future: data, builder: _screen),
   );
 
-  Widget _nav(
-    BuildContext context,
-    String label,
-    VoidCallback? onPressed, {
-    bool selected = false,
-  }) => TextButton(
-    style: TextButton.styleFrom(
-      alignment: Alignment.centerLeft,
-      foregroundColor: context.brand.onSurface,
-      disabledForegroundColor: context.brand.onSurface,
-      backgroundColor: selected ? context.brand.primaryContainer : null,
-    ),
-    onPressed: onPressed,
-    child: Text(label),
-  );
-
-  Widget _content(BuildContext context, OverviewData? data) {
+  Widget _screen(BuildContext context, AsyncSnapshot<OverviewData> snapshot) {
     final project = controller.activeProject;
     final configuration = controller.configuration;
-    if (project == null) {
-      return Column(
+    return ColoredBox(
+      color: context.palette.background,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            controller.loadingProjects
-                ? 'Cargando proyecto…'
-                : 'Sin proyecto activo',
-          ),
-          IconAction(
-            label: 'Proyectos',
-            icon: Icons.folder_outlined,
-            onPressed: onProjects,
-          ),
-        ],
-      );
-    }
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: OverviewLayout.sectionGap,
-      children: [
-        DecoratedBox(
-          decoration: BoxDecoration(
-            color: context.brand.surface,
-            border: Border.all(color: context.brand.outline),
-            borderRadius: BorderRadius.circular(OverviewLayout.heroRadius),
-          ),
-          child: Padding(
-            padding: OverviewLayout.heroPadding,
-            child: Wrap(
-              alignment: WrapAlignment.spaceBetween,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              spacing: OverviewLayout.sectionGap,
-              runSpacing: OverviewLayout.sectionGap,
-              children: [
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      '${project.owner.toUpperCase()}${configuration == null
-                          ? ''
-                          : configuration.specsRepository.isPrivate
-                          ? ' · PRIVADO'
-                          : ' · PÚBLICO'}',
-                      style: BrandTypography.caption.copyWith(
-                        color: context.brand.onSurfaceVariant,
-                      ),
-                    ),
-                    Text(
-                      project.name,
-                      style: BrandTypography.loginTitle.copyWith(
-                        color: context.brand.onSurface,
-                        fontSize: OverviewLayout.titleSize,
-                      ),
-                    ),
-                  ],
+          ScreenHeader(
+            title: project?.title ?? 'Vista general',
+            subtitle: project == null
+                ? null
+                : [
+                    project.owner,
+                    if (configuration != null)
+                      configuration.specsRepository.isPrivate
+                          ? 'Privado'
+                          : 'Público',
+                  ].join(' · '),
+            actions: [
+              if (project == null && controller.loadingProjects)
+                IconAction(
+                  label: 'Proyectos',
+                  icon: Icons.folder_outlined,
+                  onPressed: onProjects,
                 ),
-                Wrap(
-                  spacing: ChatLayout.gap,
-                  runSpacing: ChatLayout.gap,
-                  children: [
-                    IconAction(
-                      label: 'Configuración',
-                      icon: Icons.settings_outlined,
-                      onPressed: onConfigure,
-                    ),
-                    IconAction(
-                      label: 'Abrir chat →',
-                      icon: Icons.chat_bubble_outline,
-                      foreground: context.brand.onSurface,
-                      onPressed: onChat,
-                    ),
-                  ],
+              if (project != null) ...[
+                IconAction(
+                  label: 'Configuración',
+                  icon: Icons.settings_outlined,
+                  onPressed: onConfigure,
+                ),
+                IconAction(
+                  label: 'Abrir chat →',
+                  icon: Icons.chat_bubble_outline,
+                  onPressed: onChat,
+                ),
+                FilledButton.icon(
+                  label: const Text('Nueva sesión'),
+                  icon: const Icon(Icons.add),
+                  onPressed: onNewSession,
                 ),
               ],
+            ],
+          ),
+          Expanded(
+            child: SingleChildScrollView(
+              padding: WorkspaceLayout.pagePadding,
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    maxWidth: WorkspaceLayout.maxWidth,
+                  ),
+                  child: project != null
+                      ? _content(context, snapshot)
+                      : controller.loadingProjects
+                      ? const StateCard.loading(title: 'Cargando proyecto…')
+                      : StateCard.empty(
+                          title: 'Sin proyecto activo',
+                          actions: [
+                            OutlinedButton.icon(
+                              onPressed: onProjects,
+                              icon: const Icon(Icons.folder_outlined),
+                              label: const Text('Proyectos'),
+                            ),
+                          ],
+                        ),
+                ),
+              ),
             ),
           ),
-        ),
+        ],
+      ),
+    );
+  }
+
+  Widget _content(BuildContext context, AsyncSnapshot<OverviewData> snapshot) {
+    final configuration = controller.configuration;
+    final data = snapshot.data;
+    final loading =
+        snapshot.connectionState == ConnectionState.waiting && data == null;
+    final limits = data?.usage ?? const <OverviewLimit>[];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: OverviewLayout.cardGap,
+      children: [
+        if (loading)
+          const StateCard.loading(title: 'Cargando actividad del proyecto…'),
+        if (snapshot.hasError)
+          const StateCard.error(
+            title: 'No se pudo cargar la actividad del proyecto.',
+          ),
+        for (final limit in limits.where(
+          (limit) => (limit.percent ?? 0) >= OverviewLayout.usageWarning,
+        ))
+          Notice(
+            title:
+                '${limit.agent} usó el ${limit.percent!.round()} % de su cuota (${limit.label}).',
+            message: limit.resetAt == null
+                ? null
+                : 'Se renueva: ${_resetTime(limit.resetAt!)}',
+            tone: limit.percent! >= OverviewLayout.usageCritical
+                ? StatusTone.error
+                : StatusTone.warning,
+          ),
         LayoutBuilder(
           builder: (context, constraints) {
             final columns =
@@ -256,7 +189,10 @@ class ProjectOverviewScreen extends StatelessWidget {
                   width: width,
                   child: _section(context, 'Agentes', [
                     if (data == null || data.agents.isEmpty)
-                      const Text('No disponible'),
+                      StateCard.empty(
+                        title: loading ? 'Cargando…' : 'No disponible',
+                        compact: true,
+                      ),
                     for (final row in data?.agents ?? [])
                       _row(context, row.title, row.detail),
                   ]),
@@ -265,79 +201,59 @@ class ProjectOverviewScreen extends StatelessWidget {
                   width: width,
                   child: _section(context, 'Uso de agentes', [
                     if (data == null || data.usage.isEmpty)
-                      const Text('No disponible'),
-                    ..._usageWidgets(context, data?.usage ?? const []),
+                      StateCard.empty(
+                        title: loading ? 'Cargando…' : 'No disponible',
+                        compact: true,
+                      ),
+                    ..._usageWidgets(context, limits),
                   ]),
                 ),
               ],
             );
           },
         ),
-        _section(
-          context,
-          'Sesiones recientes',
-          [
-            if (data == null || data.sessions.isEmpty)
-              Text(data == null ? 'No disponible' : 'Aún no hay sesiones'),
-            for (final row in data?.sessions ?? [])
-              InkWell(
-                onTap: row.open,
-                child: _row(context, row.title, row.detail),
-              ),
-          ],
-          action: OutlinedButton.icon(
-            label: const Text('Nueva sesión'),
-            icon: const Icon(Icons.add, size: 18),
-            onPressed: onNewSession,
-          ),
-        ),
+        _section(context, 'Sesiones recientes', [
+          if (data == null || data.sessions.isEmpty)
+            StateCard.empty(
+              title: loading
+                  ? 'Cargando…'
+                  : data == null
+                  ? 'No disponible'
+                  : 'Aún no hay sesiones',
+              compact: true,
+            ),
+          for (final row in data?.sessions ?? [])
+            _row(context, row.title, row.detail, onTap: row.open),
+        ]),
       ],
     );
   }
 
-  Widget _section(
-    BuildContext context,
-    String title,
-    List<Widget> children, {
-    Widget? action,
-  }) => _card(
-    context,
-    Padding(
-      padding: OverviewLayout.sectionPadding,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  title,
-                  style: BrandTypography.loginTitle.copyWith(
-                    fontSize: 16,
-                    color: context.brand.onSurface,
-                  ),
-                ),
-              ),
-              ?action,
-            ],
-          ),
-          ...children,
-        ],
-      ),
-    ),
-  );
+  Widget _section(BuildContext context, String title, List<Widget> children) =>
+      SurfaceCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: WorkspaceLayout.gap,
+          children: [
+            Text(title, style: BrandTypography.sectionTitle),
+            ...children,
+          ],
+        ),
+      );
 
-  Widget _row(BuildContext context, String label, String detail) => Container(
-    constraints: const BoxConstraints(minHeight: OverviewLayout.rowHeight),
-    decoration: BoxDecoration(
-      border: Border(top: BorderSide(color: context.brand.outline)),
-    ),
-    alignment: Alignment.centerLeft,
+  Widget _row(
+    BuildContext context,
+    String label,
+    String detail, {
+    VoidCallback? onTap,
+  }) => SurfaceRow(
+    onTap: onTap,
     child: Row(
       spacing: ChatLayout.gap,
       children: [
-        Expanded(child: Text(label)),
+        Expanded(flex: 3, child: Text(label)),
         Flexible(
+          flex: 2,
           child: Align(
             alignment: Alignment.centerRight,
             child: _detail(context, detail),
@@ -348,24 +264,18 @@ class ProjectOverviewScreen extends StatelessWidget {
   );
 
   Widget _detail(BuildContext context, String detail) {
-    final active = detail == 'Disponible' || detail == 'Vinculado';
-    final text = Text(
+    if (detail == 'Disponible' || detail == 'Vinculado') {
+      return StatusChip(
+        label: detail,
+        tone: StatusTone.success,
+        icon: Icons.check,
+      );
+    }
+    if (detail == 'No instalado') return StatusChip(label: detail);
+    return Text(
       detail,
-      style: BrandTypography.caption.copyWith(
-        color: active
-            ? context.brand.onPrimaryContainer
-            : context.brand.onSurfaceVariant,
-      ),
+      style: BrandTypography.caption.copyWith(color: context.palette.muted),
     );
-    return active
-        ? DecoratedBox(
-            decoration: BoxDecoration(
-              color: context.brand.primaryContainer,
-              borderRadius: ChatLayout.overlayRadius,
-            ),
-            child: Padding(padding: ChatLayout.selectorRowPadding, child: text),
-          )
-        : text;
   }
 
   List<Widget> _usageWidgets(BuildContext context, List<OverviewLimit> usage) {
@@ -375,19 +285,10 @@ class ProjectOverviewScreen extends StatelessWidget {
     }
     final muted = Theme.of(context).colorScheme.onSurfaceVariant;
     final scheme = Theme.of(context).colorScheme;
-    String two(int v) => v.toString().padLeft(2, '0');
-    String when(int seconds) {
-      final t = DateTime.fromMillisecondsSinceEpoch(seconds * 1000);
-      return '${two(t.day)}/${two(t.month)} ${two(t.hour)}:${two(t.minute)}';
-    }
 
     return [
       for (final entry in byAgent.entries)
-        Container(
-          padding: const EdgeInsets.only(top: 8, bottom: 4),
-          decoration: BoxDecoration(
-            border: Border(top: BorderSide(color: context.brand.outline)),
-          ),
+        SurfaceRow(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: 6,
@@ -426,16 +327,16 @@ class ProjectOverviewScreen extends StatelessWidget {
                           value: (limit.percent! / 100).clamp(0.0, 1.0),
                           minHeight: 6,
                           backgroundColor: context.brand.outline,
-                          color: limit.percent! >= 90
+                          color: limit.percent! >= OverviewLayout.usageCritical
                               ? scheme.error
-                              : limit.percent! >= 70
-                              ? const Color(0xFFD99A1E)
+                              : limit.percent! >= OverviewLayout.usageWarning
+                              ? StatusTone.warning.colors(context.palette).$1
                               : scheme.primary,
                         ),
                       ),
                     if (limit.resetAt case final at?)
                       Text(
-                        'Se renueva: ${when(at)}',
+                        'Se renueva: ${_resetTime(at)}',
                         style: TextStyle(fontSize: 11, color: muted),
                       ),
                   ],
@@ -446,13 +347,9 @@ class ProjectOverviewScreen extends StatelessWidget {
     ];
   }
 
-  Widget _card(BuildContext context, Widget child) => DecoratedBox(
-    decoration: BoxDecoration(
-      color: context.brand.surface,
-      border: Border.all(color: context.brand.outline),
-      borderRadius: ChatLayout.cardRadius,
-      boxShadow: [WorkspaceLayout.cardShadow],
-    ),
-    child: child,
-  );
+  String _resetTime(int seconds) {
+    String two(int value) => value.toString().padLeft(2, '0');
+    final time = DateTime.fromMillisecondsSinceEpoch(seconds * 1000);
+    return '${two(time.day)}/${two(time.month)} ${two(time.hour)}:${two(time.minute)}';
+  }
 }

@@ -1,5 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../app/theme/tokens.dart';
+import '../../../../shared/widgets/dialog_frame.dart';
+import '../../../../shared/widgets/notice.dart';
 import '../../application/vault_feed_gateway.dart';
 
 class CommitDialog extends StatefulWidget {
@@ -36,24 +39,24 @@ class _CommitDialogState extends State<CommitDialog> {
     try {
       final pointer = widget.isSubmodule
           ? await showDialog<bool>(
-                context: context,
-                builder: (context) => AlertDialog(
-                  title: const Text('Actualizar el puntero del submódulo'),
-                  content: const Text(
-                    '¿Confirmas también el commit y push del puntero del Vault en el repositorio de especificaciones?',
-                  ),
-                  actions: [
-                    TextButton(
-                      onPressed: () => Navigator.pop(context, false),
-                      child: const Text('Solo el Vault'),
-                    ),
-                    FilledButton(
-                      onPressed: () => Navigator.pop(context, true),
-                      child: const Text('Actualizar puntero'),
-                    ),
-                  ],
+              context: context,
+              builder: (context) => DialogFrame(
+                title: 'Actualizar el puntero del submódulo',
+                content: const Text(
+                  '¿Confirmas también el commit y push del puntero del Vault en el repositorio de especificaciones?',
                 ),
-              )
+                actions: [
+                  TextButton(
+                    onPressed: () => Navigator.pop(context, false),
+                    child: const Text('Solo el Vault'),
+                  ),
+                  FilledButton(
+                    onPressed: () => Navigator.pop(context, true),
+                    child: const Text('Actualizar puntero'),
+                  ),
+                ],
+              ),
+            )
           : false;
       if (!mounted || pointer == null) return;
       setState(() => _busy = true);
@@ -73,30 +76,27 @@ class _CommitDialogState extends State<CommitDialog> {
   @override
   Widget build(BuildContext context) => PopScope(
     canPop: !_busy,
-    child: AlertDialog(
-      scrollable: true,
-      title: const Text('Guardar en Git'),
-      content: SizedBox(
-        width: 460,
-        child: Column(
-          spacing: 16,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const Text(
-              'Haz un commit y un push de los cambios del Vault en la rama actual.',
+    child: DialogFrame(
+      title: 'Guardar en Git',
+      content: Column(
+        spacing: WorkspaceLayout.sectionGap,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Text(
+            'Haz un commit y un push de los cambios del Vault en la rama actual.',
+          ),
+          TextField(
+            controller: _message,
+            enabled: !_busy,
+            onChanged: (_) => setState(() {}),
+            decoration: const InputDecoration(labelText: 'Mensaje del commit'),
+          ),
+          if (_busy)
+            const LinearProgressIndicator(
+              minHeight: WorkspaceLayout.progressHeight,
             ),
-            TextField(
-              controller: _message,
-              enabled: !_busy,
-              onChanged: (_) => setState(() {}),
-              decoration: const InputDecoration(
-                labelText: 'Mensaje del commit',
-              ),
-            ),
-            if (_busy) const LinearProgressIndicator(),
-            if (_error case final error?) Text(error),
-          ],
-        ),
+          if (_error case final error?) Notice(compact: true, title: error),
+        ],
       ),
       actions: [
         TextButton(

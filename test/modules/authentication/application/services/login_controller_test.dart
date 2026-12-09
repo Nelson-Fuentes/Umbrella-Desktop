@@ -51,7 +51,9 @@ void main() {
     expect(controller.failure, isNull);
   });
 
-  testWidgets('cancel wins over a successful poll already in flight', (tester) async {
+  testWidgets('cancel wins over a successful poll already in flight', (
+    tester,
+  ) async {
     final poll = Completer<LoginOutcome>();
     final repository = FakeAuthRepository()..pendingPoll = poll;
     final auth = AuthController(repository);
@@ -71,11 +73,20 @@ void main() {
     final canceled = login.cancel();
     expect(login.challenge, isNull);
     expect(login.busy, isTrue);
-    poll.complete(LoginAuthenticated(AuthSession(
-      id: 'late-session',
-      user: const AuthUser(id: 'user', displayName: 'Octocat', login: 'octocat', providerId: 'github'),
-      createdAt: DateTime.utc(2026),
-    )));
+    poll.complete(
+      LoginAuthenticated(
+        AuthSession(
+          id: 'late-session',
+          user: const AuthUser(
+            id: 'user',
+            displayName: 'Octocat',
+            login: 'octocat',
+            providerId: 'github',
+          ),
+          createdAt: DateTime.utc(2026),
+        ),
+      ),
+    );
     await canceled;
     expect(repository.cancelCount, 1);
     expect(repository.session, isNull);
@@ -83,35 +94,49 @@ void main() {
     expect(login.busy, isFalse);
   });
 
-  testWidgets('simulation starts polling and a stream error releases the attempt', (tester) async {
-    final poll = Completer<LoginOutcome>();
-    final repository = FakeAuthRepository()
-      ..simulated = true
-      ..pendingPoll = poll;
-    final launcher = RecordingLauncher();
-    final login = LoginController(repository, launcher, (_) => fail('Unexpected login'));
-    addTearDown(repository.events.close);
-    addTearDown(login.dispose);
-    await login.start('github');
-    expect(login.polling, isFalse);
-    expect(launcher.opened, isEmpty);
-    login.simulateAuthorization();
-    expect(login.polling, isTrue);
-    await tester.pump();
-    await tester.pump(const Duration(seconds: 1));
-    poll.completeError(StateError('poll failed'));
-    await tester.pump();
-    expect(repository.cancelCount, 1);
-    expect(login.polling, isFalse);
-    expect(login.failure, LoginFailure.providerUnavailable);
-  });
+  testWidgets(
+    'simulation starts polling and a stream error releases the attempt',
+    (tester) async {
+      final poll = Completer<LoginOutcome>();
+      final repository = FakeAuthRepository()
+        ..simulated = true
+        ..pendingPoll = poll;
+      final launcher = RecordingLauncher();
+      final login = LoginController(
+        repository,
+        launcher,
+        (_) => fail('Unexpected login'),
+      );
+      addTearDown(repository.events.close);
+      addTearDown(login.dispose);
+      await login.start('github');
+      expect(login.polling, isFalse);
+      expect(launcher.opened, isEmpty);
+      login.simulateAuthorization();
+      expect(login.polling, isTrue);
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      poll.completeError(StateError('poll failed'));
+      await tester.pump();
+      expect(repository.cancelCount, 1);
+      expect(login.polling, isFalse);
+      expect(login.failure, LoginFailure.providerUnavailable);
+    },
+  );
 
-  testWidgets('retries a timed-out poll and then authenticates', (tester) async {
+  testWidgets('retries a timed-out poll and then authenticates', (
+    tester,
+  ) async {
     final poll = Completer<LoginOutcome>();
     final repository = FakeAuthRepository()..pendingPoll = poll;
     final session = AuthSession(
       id: 'session',
-      user: const AuthUser(id: 'user', displayName: 'Octocat', login: 'octocat', providerId: 'github'),
+      user: const AuthUser(
+        id: 'user',
+        displayName: 'Octocat',
+        login: 'octocat',
+        providerId: 'github',
+      ),
       createdAt: DateTime.utc(2026),
     );
     AuthSession? authenticated;

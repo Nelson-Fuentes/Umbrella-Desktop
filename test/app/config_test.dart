@@ -28,24 +28,27 @@ void main() {
     );
   });
 
-  test('release uses the embedded OAuth App ID unless overridden at build time', () {
-    expect(
-      resolveGithubClientId(
-        dartDefine: '',
-        runtimeEnvironment: 'runtime-id',
-        debugMode: false,
-      ),
-      umbrellaGithubClientId,
-    );
-    expect(
-      resolveGithubClientId(
-        dartDefine: 'build-id',
-        runtimeEnvironment: 'runtime-id',
-        debugMode: false,
-      ),
-      'build-id',
-    );
-  });
+  test(
+    'release uses the embedded OAuth App ID unless overridden at build time',
+    () {
+      expect(
+        resolveGithubClientId(
+          dartDefine: '',
+          runtimeEnvironment: 'runtime-id',
+          debugMode: false,
+        ),
+        umbrellaGithubClientId,
+      );
+      expect(
+        resolveGithubClientId(
+          dartDefine: 'build-id',
+          runtimeEnvironment: 'runtime-id',
+          debugMode: false,
+        ),
+        'build-id',
+      );
+    },
+  );
 
   test(
     'falls back to the embedded ID or leaves it empty for Core validation',

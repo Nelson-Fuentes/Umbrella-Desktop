@@ -333,6 +333,7 @@ class KnownProjectView {
   final String provider;
   final String owner;
   final String name;
+  final String? displayName;
   final String? localPath;
   final bool isActive;
   final String lastOpenedAt;
@@ -342,6 +343,7 @@ class KnownProjectView {
     required this.provider,
     required this.owner,
     required this.name,
+    this.displayName,
     this.localPath,
     required this.isActive,
     required this.lastOpenedAt,
@@ -353,6 +355,7 @@ class KnownProjectView {
       provider.hashCode ^
       owner.hashCode ^
       name.hashCode ^
+      displayName.hashCode ^
       localPath.hashCode ^
       isActive.hashCode ^
       lastOpenedAt.hashCode;
@@ -366,6 +369,7 @@ class KnownProjectView {
           provider == other.provider &&
           owner == other.owner &&
           name == other.name &&
+          displayName == other.displayName &&
           localPath == other.localPath &&
           isActive == other.isActive &&
           lastOpenedAt == other.lastOpenedAt;

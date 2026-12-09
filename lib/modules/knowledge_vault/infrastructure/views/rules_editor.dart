@@ -3,7 +3,14 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../app/theme/tokens.dart';
+import '../../../../app/theme/typography.dart';
+import '../../../../shared/widgets/dialog_frame.dart';
 import '../../../../shared/widgets/icon_action.dart';
+import '../../../../shared/widgets/notice.dart';
+import '../../../../shared/widgets/screen_header.dart';
+import '../../../../shared/widgets/state_card.dart';
+import '../../../../shared/widgets/status_chip.dart';
+import '../../../../shared/widgets/surface_card.dart';
 import '../../application/agent_rules_gateway.dart';
 import '../../application/vault_rules_gateway.dart';
 import 'rules_merge_dialog.dart';
@@ -59,10 +66,8 @@ class _RulesEditorState extends State<RulesEditor> {
     final proposal = _editor.text;
     final approved = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Text(
-          rules.reviewed ? 'Cambiar reglas revisadas' : 'Aprobar reglas',
-        ),
+      builder: (context) => DialogFrame(
+        title: rules.reviewed ? 'Cambiar reglas revisadas' : 'Aprobar reglas',
         content: Text(
           rules.reviewed
               ? 'Se reemplazará el texto revisado de ${rules.path} por la propuesta del editor.'
@@ -91,8 +96,11 @@ class _RulesEditorState extends State<RulesEditor> {
       if (!mounted) return;
       _editor.text = saved.content;
       setState(() => _loading = Future.value(saved));
-      ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('Reglas guardadas.')));
+      Notice.show(
+        context,
+        title: 'Reglas guardadas.',
+        tone: StatusTone.success,
+      );
     });
   }
 
@@ -127,7 +135,10 @@ class _RulesEditorState extends State<RulesEditor> {
       builder: (_) => RulesMergeDialog(
         load: () => gateway.proposeRulesMerge(widget.projectId),
         save: (merge, content, synchronized) => gateway.linkRuleFiles(
-          widget.projectId, merge, content, synchronized: synchronized,
+          widget.projectId,
+          merge,
+          content,
+          synchronized: synchronized,
         ),
         agentHelp: (proposal) => _AgentHelp(
           agents: _agents,
@@ -135,26 +146,27 @@ class _RulesEditorState extends State<RulesEditor> {
           onStart: (agent, model) async {
             try {
               final chat = await gateway.startAgentRulesChat(
-                widget.projectId, agent, model, proposal(),
+                widget.projectId,
+                agent,
+                model,
+                proposal(),
               );
               if (mounted) widget.onOpenChat(chat);
             } catch (error) {
-              if (mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text(error.toString())),
-                );
-              }
+              if (mounted) Notice.show(context, title: error.toString());
             }
           },
         ),
       ),
     );
     if (!mounted || result == null) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text(result == RulesLinkOutcome.linked
+    Notice.show(
+      context,
+      title: result == RulesLinkOutcome.linked
           ? 'Archivos de agentes vinculados.'
-          : 'Copias de las reglas sincronizadas.'),
-    ));
+          : 'Copias de las reglas sincronizadas.',
+      tone: StatusTone.success,
+    );
   }
 
   Future<void> _run(Future<void> Function() action) async {
@@ -177,147 +189,165 @@ class _RulesEditorState extends State<RulesEditor> {
     builder: (context, snapshot) {
       final rules = snapshot.data;
       return Scaffold(
-        backgroundColor: context.brand.surface,
-        appBar: AppBar(
-          automaticallyImplyLeading: false,
-          title: const Text('Reglas del Vault'),
-          actions: [
-            if (widget.agentRulesGateway case final gateway? when rules != null)
-              TextButton.icon(
-                onPressed: _busy ? null : () => _mergeAgentRules(gateway),
-                icon: const Icon(Icons.rule),
-                label: const Text('Reglas de los agentes'),
-              ),
-            IconAction(
-              label: 'Cerrar editor',
-              icon: Icons.close,
-              compact: true,
-              onPressed: _busy ? null : widget.onClose,
-            ),
-            if (rules != null)
-              ValueListenableBuilder(
-                valueListenable: _editor,
-                builder: (context, value, _) {
-                  return IconAction(
-                  label: 'Guardar reglas',
-                  icon: Icons.check,
-                  compact: true,
-                  filled: true,
-                  onPressed:
-                      _busy ||
-                          value.text.trim().isEmpty ||
-                          (value.text == rules.content &&
-                              !rules.draft &&
-                              !rules.isDefault)
-                      ? null
-                      : () => _save(rules),
-                  );
-                },
-              ),
-            const SizedBox(width: 16),
-          ],
-        ),
-        body: switch (snapshot.connectionState) {
-          ConnectionState.waiting when rules == null => const Center(
-            child: CircularProgressIndicator(),
-          ),
-          _ when snapshot.hasError => Center(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text('No se pudieron leer las reglas. ${snapshot.error}'),
-                TextButton(
-                  onPressed: () => setState(() => _loading = _read()),
-                  child: const Text('Reintentar'),
+        backgroundColor: context.palette.background,
+        body: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            ScreenHeader(
+              title: 'Reglas del Vault',
+              subtitle: rules != null
+                  ? 'Organiza las carpetas, los tipos de nota y los enlaces. '
+                        'Las reglas propias del Vault tienen prioridad sobre las de SDD Umbrella.'
+                  : null,
+              actions: [
+                if (widget.agentRulesGateway case final gateway?
+                    when rules != null)
+                  IconAction(
+                    label: 'Reglas de los agentes',
+                    icon: Icons.rule,
+                    onPressed: _busy ? null : () => _mergeAgentRules(gateway),
+                  ),
+                IconAction(
+                  label: 'Cerrar editor',
+                  icon: Icons.close,
+                  onPressed: _busy ? null : widget.onClose,
                 ),
+                if (rules != null)
+                  ValueListenableBuilder(
+                    valueListenable: _editor,
+                    builder: (context, value, _) => Tooltip(
+                      message: 'Guardar reglas',
+                      child: FilledButton.icon(
+                        onPressed:
+                            _busy ||
+                                value.text.trim().isEmpty ||
+                                (value.text == rules.content &&
+                                    !rules.draft &&
+                                    !rules.isDefault)
+                            ? null
+                            : () => _save(rules),
+                        icon: const Icon(Icons.check),
+                        label: const Text('Guardar reglas'),
+                      ),
+                    ),
+                  ),
               ],
             ),
-          ),
-          _ when rules == null => const Center(
-            child: Text('Vincula el Vault para editar sus reglas.'),
-          ),
-          _ => _body(context, rules),
-        },
+            Expanded(
+              child: switch (snapshot.connectionState) {
+                ConnectionState.waiting when rules == null => Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(
+                      maxWidth: WorkspaceLayout.dialogWidth,
+                    ),
+                    child: const Padding(
+                      padding: WorkspaceLayout.pagePadding,
+                      child: StateCard.loading(
+                        title: 'Cargando reglas del Vault…',
+                      ),
+                    ),
+                  ),
+                ),
+                _ when snapshot.hasError => Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(
+                      maxWidth: WorkspaceLayout.dialogWidth,
+                    ),
+                    child: Padding(
+                      padding: WorkspaceLayout.pagePadding,
+                      child: StateCard.error(
+                        title: 'No se pudieron leer las reglas.',
+                        message: snapshot.error.toString(),
+                        actions: [
+                          FilledButton(
+                            onPressed: () => setState(() => _loading = _read()),
+                            child: const Text('Reintentar'),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                _ when rules == null => Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(
+                      maxWidth: WorkspaceLayout.dialogWidth,
+                    ),
+                    child: const Padding(
+                      padding: WorkspaceLayout.pagePadding,
+                      child: StateCard.empty(
+                        title: 'Configurar la base de conocimiento',
+                        message: 'Vincula el Vault para editar sus reglas.',
+                      ),
+                    ),
+                  ),
+                ),
+                _ => _body(context, rules),
+              },
+            ),
+          ],
+        ),
       );
     },
   );
 
   Widget _body(BuildContext context, VaultRules rules) {
-    final markdown = Card(
-      margin: EdgeInsets.zero,
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: 12,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    rules.path,
-                    style: const TextStyle(fontFamily: 'monospace'),
-                  ),
-                ),
-                const Text('Markdown'),
-              ],
+    final markdown = SurfaceCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: WorkspaceLayout.controlGap,
+        children: [
+          Row(
+            spacing: WorkspaceLayout.controlGap,
+            children: [
+              Expanded(child: Text(rules.path, style: BrandTypography.code)),
+              const StatusChip(label: 'Markdown'),
+            ],
+          ),
+          const Divider(height: 1),
+          TextField(
+            controller: _editor,
+            enabled: !_busy,
+            minLines: 14,
+            maxLines: 14,
+            style: BrandTypography.code,
+            decoration: const InputDecoration(
+              labelText: 'Reglas de estructura',
             ),
-            const Divider(height: 1),
-            TextField(
-              controller: _editor,
-              enabled: !_busy,
-              minLines: 14,
-              maxLines: 14,
-              style: const TextStyle(fontFamily: 'monospace'),
-              decoration: const InputDecoration(
-                labelText: 'Reglas de estructura',
-              ),
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
     final help = _AgentHelp(agents: _agents, busy: _busy, onStart: _startChat);
     return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(24, 32, 24, 24),
+      padding: WorkspaceLayout.pagePadding,
       child: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 1020),
+          constraints: const BoxConstraints(maxWidth: WorkspaceLayout.maxWidth),
           child: Column(
-            spacing: 16,
+            spacing: WorkspaceLayout.sectionGap,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(
-                'Reglas del Vault',
-                style: Theme.of(context).textTheme.headlineLarge,
-              ),
-              const Text(
-                'Organiza las carpetas, los tipos de nota y los enlaces. '
-                'Las reglas propias del Vault tienen prioridad sobre las de SDD Umbrella.',
-              ),
               if (rules.isDefault || rules.draft)
-                Card(
-                  margin: EdgeInsets.zero,
-                  child: ListTile(
-                    leading: const Icon(Icons.info_outline),
-                    title: Text(
-                      rules.draft
-                          ? 'Propuesta pendiente de aprobación'
-                          : 'Este Vault aún no tiene reglas propias',
-                    ),
-                    subtitle: const Text(
+                Notice(
+                  tone: rules.draft ? StatusTone.warning : StatusTone.neutral,
+                  title: rules.draft
+                      ? 'Propuesta pendiente de aprobación'
+                      : 'Este Vault aún no tiene reglas propias',
+                  message:
                       'Se aplican las reglas de SDD Umbrella hasta que apruebes las tuyas.',
-                    ),
-                  ),
                 ),
               if (rules.reviewed)
-                const Text(
-                  'Reglas revisadas. Los cambios requieren confirmación.',
+                const Notice(
+                  compact: true,
+                  tone: StatusTone.neutral,
+                  title:
+                      'Reglas revisadas. Los cambios requieren confirmación.',
                 ),
               LayoutBuilder(
                 builder: (context, constraints) => constraints.maxWidth >= 720
                     ? Row(
-                        spacing: 14,
+                        spacing: WorkspaceLayout.sectionGap,
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Expanded(child: markdown),
@@ -325,20 +355,16 @@ class _RulesEditorState extends State<RulesEditor> {
                         ],
                       )
                     : Column(
-                        spacing: 14,
+                        spacing: WorkspaceLayout.sectionGap,
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [markdown, help],
                       ),
               ),
-              if (_busy) const LinearProgressIndicator(),
-              if (_error case final error?)
-                Semantics(
-                  liveRegion: true,
-                  child: Text(
-                    error,
-                    style: TextStyle(color: context.brand.error),
-                  ),
+              if (_busy)
+                const LinearProgressIndicator(
+                  minHeight: WorkspaceLayout.progressHeight,
                 ),
+              if (_error case final error?) Notice(title: error),
             ],
           ),
         ),
@@ -375,107 +401,106 @@ class _AgentHelpState extends State<_AgentHelp> {
   }
 
   @override
-  Widget build(BuildContext context) => Card(
-    margin: EdgeInsets.zero,
-    child: Padding(
-      padding: const EdgeInsets.all(16),
-      child: FutureBuilder<List<RulesAgent>>(
-        future: widget.agents,
-        builder: (context, snapshot) {
-          final agents = snapshot.data ?? const <RulesAgent>[];
-          final agent =
-              agents.where((agent) => agent.id == _agentId).firstOrNull ??
-              agents.firstOrNull;
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: 12,
-            children: [
-              Text(
-                'Ayuda de un agente',
-                style: Theme.of(context).textTheme.titleMedium,
+  Widget build(BuildContext context) => SurfaceCard(
+    child: FutureBuilder<List<RulesAgent>>(
+      future: widget.agents,
+      builder: (context, snapshot) {
+        final agents = snapshot.data ?? const <RulesAgent>[];
+        final agent =
+            agents.where((agent) => agent.id == _agentId).firstOrNull ??
+            agents.firstOrNull;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: WorkspaceLayout.controlGap,
+          children: [
+            Text('Ayuda de un agente', style: BrandTypography.sectionTitle),
+            Text(
+              'Copia la propuesta del chat al editor para revisarla y aprobarla.',
+              style: BrandTypography.caption.copyWith(
+                color: context.palette.muted,
               ),
-              const Text(
-                'Copia la propuesta del chat al editor para revisarla y aprobarla.',
+            ),
+            if (snapshot.connectionState == ConnectionState.waiting)
+              const LinearProgressIndicator(
+                minHeight: WorkspaceLayout.progressHeight,
+              )
+            else if (agent == null)
+              Notice(
+                compact: true,
+                tone: snapshot.hasError ? StatusTone.error : StatusTone.neutral,
+                title: snapshot.hasError
+                    ? 'No se pudieron consultar los agentes.'
+                    : 'No hay agentes disponibles.',
+              )
+            else ...[
+              DropdownButtonFormField<String>(
+                initialValue: agent.id,
+                isExpanded: true,
+                decoration: const InputDecoration(labelText: 'Agente'),
+                items: [
+                  for (final option in agents)
+                    DropdownMenuItem(
+                      value: option.id,
+                      child: Text(option.name),
+                    ),
+                ],
+                onChanged: widget.busy
+                    ? null
+                    : (id) => setState(() {
+                        _agentId = id;
+                        _model = null;
+                        _custom = false;
+                        _customModel.clear();
+                      }),
               ),
-              if (snapshot.connectionState == ConnectionState.waiting)
-                const LinearProgressIndicator()
-              else if (agent == null)
-                Text(
-                  snapshot.hasError
-                      ? 'No se pudieron consultar los agentes.'
-                      : 'No hay agentes disponibles.',
-                )
-              else ...[
-                DropdownButtonFormField<String>(
-                  initialValue: agent.id,
-                  isExpanded: true,
-                  decoration: const InputDecoration(labelText: 'Agente'),
-                  items: [
-                    for (final option in agents)
-                      DropdownMenuItem(
-                        value: option.id,
-                        child: Text(option.name),
-                      ),
-                  ],
+              DropdownButtonFormField<String>(
+                key: ValueKey(agent.id),
+                initialValue: _model,
+                isExpanded: true,
+                decoration: const InputDecoration(labelText: 'Modelo'),
+                items: [
+                  const DropdownMenuItem(child: Text('Predeterminado')),
+                  for (final model in agent.models.toSet())
+                    DropdownMenuItem(
+                      value: model,
+                      child: Text(model, overflow: TextOverflow.ellipsis),
+                    ),
+                ],
+                onChanged: widget.busy
+                    ? null
+                    : (model) => setState(() => _model = model),
+              ),
+              if (agent.freeModelEntry)
+                CheckboxListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Escribir otro modelo'),
+                  value: _custom,
                   onChanged: widget.busy
                       ? null
-                      : (id) => setState(() {
-                          _agentId = id;
-                          _model = null;
-                          _custom = false;
-                          _customModel.clear();
-                        }),
+                      : (value) => setState(() => _custom = value == true),
                 ),
-                DropdownButtonFormField<String>(
-                  key: ValueKey(agent.id),
-                  initialValue: _model,
-                  isExpanded: true,
-                  decoration: const InputDecoration(labelText: 'Modelo'),
-                  items: [
-                    const DropdownMenuItem(child: Text('Predeterminado')),
-                    for (final model in agent.models.toSet())
-                      DropdownMenuItem(
-                        value: model,
-                        child: Text(model, overflow: TextOverflow.ellipsis),
+              if (_custom)
+                TextField(
+                  controller: _customModel,
+                  enabled: !widget.busy,
+                  onChanged: (_) => setState(() {}),
+                  decoration: const InputDecoration(labelText: 'Otro modelo'),
+                ),
+              FilledButton.icon(
+                onPressed:
+                    widget.busy || (_custom && _customModel.text.trim().isEmpty)
+                    ? null
+                    : () => widget.onStart(
+                        agent.id,
+                        _custom ? _customModel.text.trim() : _model,
                       ),
-                  ],
-                  onChanged: widget.busy
-                      ? null
-                      : (model) => setState(() => _model = model),
-                ),
-                if (agent.freeModelEntry)
-                  CheckboxListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: const Text('Escribir otro modelo'),
-                    value: _custom,
-                    onChanged: widget.busy
-                        ? null
-                        : (value) => setState(() => _custom = value == true),
-                  ),
-                if (_custom)
-                  TextField(
-                    controller: _customModel,
-                    enabled: !widget.busy,
-                    onChanged: (_) => setState(() {}),
-                    decoration: const InputDecoration(labelText: 'Otro modelo'),
-                  ),
-                FilledButton.icon(
-                  onPressed:
-                      widget.busy ||
-                          (_custom && _customModel.text.trim().isEmpty)
-                      ? null
-                      : () => widget.onStart(
-                          agent.id,
-                          _custom ? _customModel.text.trim() : _model,
-                        ),
-                  icon: const Icon(Icons.chat_bubble_outline),
-                  label: const Text('Definir con un agente'),
-                ),
-              ],
+                icon: const Icon(Icons.chat_bubble_outline),
+                label: const Text('Definir con un agente'),
+              ),
             ],
-          );
-        },
-      ),
+          ],
+        );
+      },
     ),
   );
 }

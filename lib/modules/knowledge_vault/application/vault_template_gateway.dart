@@ -4,4 +4,12 @@ abstract interface class VaultTemplateGateway {
     String path, {
     required bool useTemplate,
   });
+
+  /// Agrega un repositorio recién creado como submódulo y lo inicializa.
+  Future<void> createVaultInRepository(
+    String projectId,
+    String repositoryUrl,
+    String path, {
+    required bool useTemplate,
+  });
 }

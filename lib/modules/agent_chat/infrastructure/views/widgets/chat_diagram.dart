@@ -20,6 +20,8 @@ import 'package:mermaid_flutter/mermaid_flutter.dart';
 import '../../../../../app/theme/tokens.dart';
 import '../../../../../app/theme/typography.dart';
 import '../../../../../shared/widgets/icon_action.dart';
+import '../../../../../shared/widgets/screen_header.dart';
+import '../../../../../shared/widgets/surface_card.dart';
 import 'chat_code.dart';
 
 class ChatDiagram extends StatefulWidget {
@@ -80,7 +82,8 @@ class _ChatDiagramState extends State<ChatDiagram> {
   void didUpdateWidget(covariant ChatDiagram oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.source != widget.source ||
-        oldWidget.colors != widget.colors || oldWidget.preview != widget.preview) {
+        oldWidget.colors != widget.colors ||
+        oldWidget.preview != widget.preview) {
       _parse();
     }
   }
@@ -136,70 +139,88 @@ class _ChatDiagramState extends State<ChatDiagram> {
     final canDraw = _scene != null || _repositoryGraph != null;
     if (!canDraw && widget.fallback != null) return widget.fallback!;
     final colors = widget.colors;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: colors.card,
-        border: Border.all(color: colors.line),
-        borderRadius: ChatLayout.cardRadius,
-      ),
-      child: Padding(
-        padding: ChatLayout.cardPadding,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Wrap(
-              crossAxisAlignment: WrapCrossAlignment.center,
-              spacing: ChatLayout.tightGap,
+    return SurfaceCard(
+      padding: EdgeInsets.zero,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(14, 4, 8, 4),
+            child: Row(
               children: [
-                Text(
-                  widget.label,
-                  style: ChatTypography.caption.copyWith(color: colors.muted),
-                ),
-                if (canDraw)
-                  IconAction(
-                    label: _showCode ? 'Ver diagrama' : 'Ver código',
-                    icon: _showCode ? Icons.account_tree_outlined : Icons.code,
-                    compact: true,
-                    foreground: colors.ink,
-                    onPressed: () => setState(() => _showCode = !_showCode),
+                Expanded(
+                  child: Text(
+                    widget.label,
+                    style: ChatTypography.section.copyWith(color: colors.muted),
                   ),
-                IconAction(
-                  label: 'Copiar',
-                  icon: Icons.copy,
-                  compact: true,
-                  foreground: colors.ink,
-                  onPressed: () => unawaited(
-                    Clipboard.setData(
-                      ClipboardData(text: widget.code ?? widget.source),
+                ),
+                Wrap(
+                  spacing: ChatLayout.navGap,
+                  children: [
+                    if (canDraw)
+                      IconAction(
+                        label: _showCode ? 'Ver diagrama' : 'Ver código',
+                        icon: _showCode
+                            ? Icons.account_tree_outlined
+                            : Icons.code,
+                        compact: true,
+                        borderless: true,
+                        foreground: colors.ink,
+                        onPressed: () => setState(() => _showCode = !_showCode),
+                      ),
+                    IconAction(
+                      label: 'Copiar',
+                      icon: Icons.copy,
+                      compact: true,
+                      borderless: true,
+                      foreground: colors.ink,
+                      onPressed: () => unawaited(
+                        Clipboard.setData(
+                          ClipboardData(text: widget.code ?? widget.source),
+                        ),
+                      ),
                     ),
-                  ),
+                    if (canDraw && !_showCode)
+                      IconAction(
+                        compact: true,
+                        borderless: true,
+                        label: 'Ver diagrama a pantalla completa',
+                        foreground: colors.ink,
+                        onPressed: _fullScreen,
+                        icon: Icons.fullscreen,
+                      ),
+                  ],
                 ),
-                if (canDraw && !_showCode)
-                  IconAction(
-                    compact: true,
-                    label: 'Ver diagrama a pantalla completa',
-                    onPressed: _fullScreen,
-                    icon: Icons.fullscreen,
-                  ),
               ],
             ),
-            Divider(height: ChatLayout.lineWidth, color: colors.line),
-            if (canDraw && !_showCode)
-              _viewer()
-            else ...[
-              if (!canDraw)
-                Text(
-                  widget.preview ? _failure! : 'No se pudo dibujar este diagrama Mermaid.',
-                  style: ChatTypography.caption.copyWith(color: colors.muted),
-                ),
-              ChatCode(
-                source: widget.code ?? widget.source,
-                language: widget.label.toLowerCase(),
-                colors: colors,
-              ),
-            ],
-          ],
-        ),
+          ),
+          Divider(height: ChatLayout.lineWidth, color: colors.line),
+          Padding(
+            padding: const EdgeInsets.all(12),
+            child: canDraw && !_showCode
+                ? _viewer()
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    spacing: ChatLayout.tightGap,
+                    children: [
+                      if (!canDraw)
+                        Text(
+                          widget.preview
+                              ? _failure!
+                              : 'No se pudo dibujar este diagrama Mermaid.',
+                          style: ChatTypography.caption.copyWith(
+                            color: colors.muted,
+                          ),
+                        ),
+                      ChatCode(
+                        source: widget.code ?? widget.source,
+                        language: widget.label.toLowerCase(),
+                        colors: colors,
+                      ),
+                    ],
+                  ),
+          ),
+        ],
       ),
     );
   }
@@ -219,24 +240,37 @@ class _ChatDiagramState extends State<ChatDiagram> {
         builder: (context) => Theme(
           data: theme,
           child: Dialog.fullscreen(
-            child: Scaffold(
-              backgroundColor: widget.colors.background,
-              appBar: AppBar(
-                automaticallyImplyLeading: false,
-                title: Text('Diagrama ${widget.label}'),
-                actions: [
-                  IconAction(
-                    compact: true,
-                    label: 'Cerrar pantalla completa',
-                    onPressed: () => Navigator.pop(context),
-                    icon: Icons.close,
+            backgroundColor: widget.colors.background,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                ScreenHeader(
+                  compact: true,
+                  title: 'Diagrama ${widget.label}',
+                  actions: [
+                    IconAction(
+                      label: 'Copiar',
+                      icon: Icons.copy,
+                      onPressed: () => unawaited(
+                        Clipboard.setData(
+                          ClipboardData(text: widget.code ?? widget.source),
+                        ),
+                      ),
+                    ),
+                    IconAction(
+                      label: 'Cerrar pantalla completa',
+                      onPressed: () => Navigator.pop(context),
+                      icon: Icons.close,
+                    ),
+                  ],
+                ),
+                Expanded(
+                  child: Padding(
+                    padding: ChatLayout.cardPadding,
+                    child: _viewer(expanded: true),
                   ),
-                ],
-              ),
-              body: Padding(
-                padding: ChatLayout.cardPadding,
-                child: _viewer(expanded: true),
-              ),
+                ),
+              ],
             ),
           ),
         ),
@@ -408,44 +442,93 @@ class _DiagramViewportState extends State<_DiagramViewport> {
               ),
             ),
           ),
-          Wrap(
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              IconAction(
-                compact: true,
-                label: 'Alejar diagrama',
-                onPressed: _zoom <= _minZoom
-                    ? null
-                    : () => _zoomBy(1 / DiagramLayout.zoomStep),
-                icon: Icons.zoom_out,
-              ),
-              IconAction(
-                compact: true,
-                label: 'Ajustar diagrama',
-                onPressed: () => setState(() {
-                  _zoom = 1;
-                  _offset = Offset.zero;
-                }),
-                icon: Icons.fit_screen_outlined,
-              ),
-              IconAction(
-                compact: true,
-                label: 'Acercar diagrama',
-                onPressed: _zoom >= DiagramLayout.maxZoom
-                    ? null
-                    : () => _zoomBy(DiagramLayout.zoomStep),
-                icon: Icons.zoom_in,
-              ),
-              if (widget.expanded)
-                Text(
-                  '${(fit * _zoom * 100).round()} % · Arrastra o usa la rueda '
-                  'para desplazarte · Ctrl + rueda para zoom · Esc para cerrar',
-                  style: ChatTypography.caption.copyWith(
-                    color: widget.colors.muted,
-                  ),
+          if (widget.expanded)
+            Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: SurfaceCard(
+                padding: WorkspaceLayout.inset,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  spacing: ChatLayout.navGap,
+                  children: [
+                    IconAction(
+                      borderless: true,
+                      label: 'Alejar diagrama',
+                      onPressed: _zoom <= _minZoom
+                          ? null
+                          : () => _zoomBy(1 / DiagramLayout.zoomStep),
+                      icon: Icons.remove,
+                    ),
+                    Flexible(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 6),
+                        child: Text(
+                          '${(fit * _zoom * 100).round()} % · Ctrl + rueda para zoom',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.center,
+                          style: ChatTypography.caption.copyWith(
+                            color: widget.colors.muted,
+                          ),
+                        ),
+                      ),
+                    ),
+                    IconAction(
+                      borderless: true,
+                      label: 'Acercar diagrama',
+                      onPressed: _zoom >= DiagramLayout.maxZoom
+                          ? null
+                          : () => _zoomBy(DiagramLayout.zoomStep),
+                      icon: Icons.add,
+                    ),
+                    IconAction(
+                      borderless: true,
+                      label: 'Ajustar diagrama',
+                      onPressed: () => setState(() {
+                        _zoom = 1;
+                        _offset = Offset.zero;
+                      }),
+                      icon: Icons.fit_screen_outlined,
+                    ),
+                  ],
                 ),
-            ],
-          ),
+              ),
+            )
+          else
+            Wrap(
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: ChatLayout.navGap,
+              children: [
+                IconAction(
+                  compact: true,
+                  borderless: true,
+                  label: 'Alejar diagrama',
+                  onPressed: _zoom <= _minZoom
+                      ? null
+                      : () => _zoomBy(1 / DiagramLayout.zoomStep),
+                  icon: Icons.zoom_out,
+                ),
+                IconAction(
+                  compact: true,
+                  borderless: true,
+                  label: 'Ajustar diagrama',
+                  onPressed: () => setState(() {
+                    _zoom = 1;
+                    _offset = Offset.zero;
+                  }),
+                  icon: Icons.fit_screen_outlined,
+                ),
+                IconAction(
+                  compact: true,
+                  borderless: true,
+                  label: 'Acercar diagrama',
+                  onPressed: _zoom >= DiagramLayout.maxZoom
+                      ? null
+                      : () => _zoomBy(DiagramLayout.zoomStep),
+                  icon: Icons.zoom_in,
+                ),
+              ],
+            ),
         ],
       );
     },

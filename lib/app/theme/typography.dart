@@ -21,13 +21,14 @@ abstract final class BrandTypography {
   static const body = TextStyle(
     textBaseline: TextBaseline.alphabetic,
     fontFamily: 'Inter',
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: FontWeight.w400,
     fontVariations: [FontVariation('wght', 400)],
     height: 1.5,
   );
-  static final caption = body.copyWith(fontSize: 11);
-  static const providerButton = TextStyle(
+  static final caption = body.copyWith(fontSize: 13);
+  static const code = TextStyle(fontFamily: monospace, fontSize: 12.5);
+  static const chip = TextStyle(
     textBaseline: TextBaseline.alphabetic,
     fontFamily: 'Inter',
     fontSize: 12,
@@ -36,8 +37,7 @@ abstract final class BrandTypography {
     letterSpacing: 0,
     height: kTextHeightNone,
   );
-  static final chip = providerButton.copyWith(fontSize: 10, letterSpacing: 1.2);
-  static final workspaceTitle = loginTitle.copyWith(fontSize: 30);
+  static final workspaceTitle = loginTitle.copyWith(fontSize: 26);
 
   static final sectionTitle = loginTitle.copyWith(fontSize: 16);
 
@@ -59,15 +59,13 @@ abstract final class ChatTypography {
   static final input = BrandTypography.body;
   static final caption = BrandTypography.workspaceLabel(11);
   static final chip = BrandTypography.workspaceLabel(11, weight: 500);
-  static final navigation = BrandTypography.workspaceLabel(13);
-  static final emphasized = BrandTypography.workspaceLabel(13, weight: 600);
+  static final navigation = BrandTypography.workspaceLabel(14);
+  static final emphasized = BrandTypography.workspaceLabel(14, weight: 600);
   static final header = BrandTypography.workspaceLabel(13, weight: 600);
-  static final button = BrandTypography.workspaceLabel(12, weight: 600);
-  static final section = BrandTypography.workspaceLabel(
-    10,
-    weight: 600,
-  ).copyWith(letterSpacing: 1.0);
-  static final wordmark = BrandTypography.lockup.copyWith(fontSize: 16);
+  static final button = BrandTypography.workspaceLabel(13, weight: 600);
+  static final section = BrandTypography.workspaceLabel(12, weight: 600);
+  static final shortcut = BrandTypography.workspaceLabel(12);
+  static final wordmark = BrandTypography.lockup.copyWith(fontSize: 17);
   static final emptyTitle = BrandTypography.workspaceTitle;
   static final noticeTitle = BrandTypography.loginTitle.copyWith(fontSize: 16);
   static final dialogTitle = BrandTypography.loginTitle.copyWith(fontSize: 18);

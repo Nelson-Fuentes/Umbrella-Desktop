@@ -1,7 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../../app/theme/tokens.dart';
+import '../../../../../shared/widgets/dialog_frame.dart';
 import '../../../../../shared/widgets/error_message.dart';
 import '../../../../../shared/widgets/icon_action.dart';
+import '../../../../../shared/widgets/state_card.dart';
 
 class RemoveKnownProjectDialog extends StatefulWidget {
   const RemoveKnownProjectDialog({
@@ -43,20 +46,19 @@ class _RemoveKnownProjectDialogState extends State<RemoveKnownProjectDialog> {
   @override
   Widget build(BuildContext context) => PopScope(
     canPop: !_removing,
-    child: AlertDialog(
-      title: Text('¿Quitar ${widget.projectName} de Umbrella?'),
+    child: DialogFrame(
+      title: '¿Quitar ${widget.projectName} de Umbrella?',
       content: Column(
         mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        spacing: 12,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: WorkspaceLayout.sectionGap,
         children: [
           const Text(
             'Se quitarán el registro local de Umbrella y su asociación con '
             'el GitHub Project. El repositorio de GitHub, el GitHub Project, '
             'la carpeta clonada y .umbrella/config.json se conservarán.',
           ),
-          if (_removing)
-            const LinearProgressIndicator(semanticsLabel: 'Quitando proyecto'),
+          if (_removing) const StateCard.loading(title: 'Quitando proyecto'),
           if (_failed)
             const ErrorMessage(
               message: 'No pudimos quitar el proyecto. Vuelve a intentarlo.',

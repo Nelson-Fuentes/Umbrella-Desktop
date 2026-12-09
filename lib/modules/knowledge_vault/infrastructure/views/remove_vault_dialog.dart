@@ -1,5 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../app/theme/tokens.dart';
+import '../../../../shared/widgets/dialog_frame.dart';
+import '../../../../shared/widgets/notice.dart';
+import '../../../../shared/widgets/surface_card.dart';
 import '../../application/vault_removal_gateway.dart';
 
 class RemoveVaultDialog extends StatefulWidget {
@@ -45,51 +49,50 @@ class _RemoveVaultDialogState extends State<RemoveVaultDialog> {
     final colors = Theme.of(context).colorScheme;
     return PopScope(
       canPop: !_busy,
-      child: AlertDialog(
-        scrollable: true,
-        title: Text(
-          widget.replace
-              ? 'Cambiar el Vault de este proyecto'
-              : 'Quitar el Vault de este proyecto',
-        ),
-        content: SizedBox(
-          width: 460,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: 12,
-            children: [
-              Text(
-                widget.vault.submodule
-                    ? 'Se retirará el submódulo de la configuración de Git.'
-                    : 'Se quitará el registro del Vault en la configuración del proyecto.',
-              ),
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    spacing: 8,
-                    children: [
-                      Text('Carpeta actual: ${widget.vault.location}'),
-                      const Text('El repositorio y todas sus notas se conservarán.'),
-                      const Text('Umbrella dejará de usar este Vault y sus reglas para alimentar el proyecto.'),
-                      if (widget.replace)
-                        Text(
-                          widget.vault.submodule
-                              ? 'El proyecto quedará sin Vault hasta que vincules otro en una carpeta distinta.'
-                              : 'El proyecto quedará sin Vault hasta que vincules otro.',
-                        )
-                      else
-                        const Text('Puedes volver a configurar un Vault cuando quieras.'),
-                    ],
+      child: DialogFrame(
+        title: widget.replace
+            ? 'Cambiar el Vault de este proyecto'
+            : 'Quitar el Vault de este proyecto',
+        content: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: WorkspaceLayout.sectionGap,
+          children: [
+            Text(
+              widget.vault.submodule
+                  ? 'Se retirará el submódulo de la configuración de Git.'
+                  : 'Se quitará el registro del Vault en la configuración del proyecto.',
+            ),
+            SurfaceCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: WorkspaceLayout.controlGap,
+                children: [
+                  Text('Carpeta actual: ${widget.vault.location}'),
+                  const Text(
+                    'El repositorio y todas sus notas se conservarán.',
                   ),
-                ),
+                  const Text(
+                    'Umbrella dejará de usar este Vault y sus reglas para alimentar el proyecto.',
+                  ),
+                  if (widget.replace)
+                    Text(
+                      widget.vault.submodule
+                          ? 'El proyecto quedará sin Vault hasta que vincules otro en una carpeta distinta.'
+                          : 'El proyecto quedará sin Vault hasta que vincules otro.',
+                    )
+                  else
+                    const Text(
+                      'Puedes volver a configurar un Vault cuando quieras.',
+                    ),
+                ],
               ),
-              if (_busy) const LinearProgressIndicator(),
-              if (_error case final error?)
-                Text(error, style: TextStyle(color: colors.error)),
-            ],
-          ),
+            ),
+            if (_busy)
+              const LinearProgressIndicator(
+                minHeight: WorkspaceLayout.progressHeight,
+              ),
+            if (_error case final error?) Notice(compact: true, title: error),
+          ],
         ),
         actions: [
           TextButton(
@@ -102,7 +105,9 @@ class _RemoveVaultDialogState extends State<RemoveVaultDialog> {
               backgroundColor: colors.error,
               foregroundColor: colors.onError,
             ),
-            child: Text(widget.replace ? 'Quitar y continuar' : 'Quitar el Vault'),
+            child: Text(
+              widget.replace ? 'Quitar y continuar' : 'Quitar el Vault',
+            ),
           ),
         ],
       ),

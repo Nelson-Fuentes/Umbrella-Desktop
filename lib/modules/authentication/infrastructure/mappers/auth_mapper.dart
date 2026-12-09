@@ -7,10 +7,8 @@ import '../../domain/enums/login_failure.dart';
 import '../../domain/repositories/auth_repository.dart';
 
 abstract final class AuthMapper {
-  static IdentityProvider provider(wire.ProviderView view) => IdentityProvider(
-    view.id,
-    view.displayName,
-  );
+  static IdentityProvider provider(wire.ProviderView view) =>
+      IdentityProvider(view.id, view.displayName);
 
   static LoginChallenge challenge(wire.LoginChallengeView view) =>
       LoginChallenge(
@@ -34,32 +32,37 @@ abstract final class AuthMapper {
     createdAt: DateTime.parse(view.createdAt),
   );
 
-  static LoginOutcome outcome(wire.PollOutcomeView view) =>
-      switch ((view.kind, view.nextPollInSecs, view.session, view.reason)) {
-        ('pending', final int seconds, null, null) when seconds > 0 =>
-          LoginPending(Duration(seconds: seconds)),
-        ('authenticated', null, final wire.SessionView value, null) =>
-          LoginAuthenticated(session(value)),
-        ('failed', null, null, final String reason) => LoginFailed(
-          switch (reason) {
-            'denied' => LoginFailure.denied,
-            'expired' => LoginFailure.expired,
-            'provider_unavailable' => LoginFailure.providerUnavailable,
-            'secure_storage_unavailable' => LoginFailure.secureStorageUnavailable,
-            _ => throw FormatException('Motivo de fallo desconocido', reason),
-          },
-        ),
-        _ => throw FormatException('Resultado de login inválido', view.kind),
-      };
+  static LoginOutcome outcome(wire.PollOutcomeView view) => switch ((
+    view.kind,
+    view.nextPollInSecs,
+    view.session,
+    view.reason,
+  )) {
+    ('pending', final int seconds, null, null) when seconds > 0 => LoginPending(
+      Duration(seconds: seconds),
+    ),
+    ('authenticated', null, final wire.SessionView value, null) =>
+      LoginAuthenticated(session(value)),
+    ('failed', null, null, final String reason) => LoginFailed(switch (reason) {
+      'denied' => LoginFailure.denied,
+      'expired' => LoginFailure.expired,
+      'provider_unavailable' => LoginFailure.providerUnavailable,
+      'secure_storage_unavailable' => LoginFailure.secureStorageUnavailable,
+      _ => throw FormatException('Motivo de fallo desconocido', reason),
+    }),
+    _ => throw FormatException('Resultado de login inválido', view.kind),
+  };
 
-  static SessionEvent event(wire.SessionEventView view) =>
-      switch ((view.kind, view.session)) {
-        ('started', final wire.SessionView value) => SessionStarted(session(value)),
-        ('expired', null) => const SessionExpired(),
-        ('closed', null) => const SessionClosed(),
-        ('lagged', null) => const SessionEventsLagged(),
-        _ => throw FormatException('Evento de sesión inválido', view.kind),
-      };
+  static SessionEvent event(wire.SessionEventView view) => switch ((
+    view.kind,
+    view.session,
+  )) {
+    ('started', final wire.SessionView value) => SessionStarted(session(value)),
+    ('expired', null) => const SessionExpired(),
+    ('closed', null) => const SessionClosed(),
+    ('lagged', null) => const SessionEventsLagged(),
+    _ => throw FormatException('Evento de sesión inválido', view.kind),
+  };
 
   static Uri? _uri(String? value) => value == null ? null : Uri.parse(value);
 }

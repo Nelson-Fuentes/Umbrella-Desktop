@@ -9,7 +9,12 @@ import '../../../../helpers/fake_auth_repository.dart';
 
 final session = AuthSession(
   id: 'session',
-  user: const AuthUser(id: 'user', displayName: 'Octocat', login: 'octocat', providerId: 'github'),
+  user: const AuthUser(
+    id: 'user',
+    displayName: 'Octocat',
+    login: 'octocat',
+    providerId: 'github',
+  ),
   createdAt: DateTime.utc(2026),
 );
 
@@ -89,11 +94,15 @@ void main() {
     var changes = 0;
     controller.addListener(() => changes++);
     await controller.restore();
-    repository.events.add(SessionStarted(AuthSession(
-      id: session.id,
-      user: session.user,
-      createdAt: session.createdAt,
-    )));
+    repository.events.add(
+      SessionStarted(
+        AuthSession(
+          id: session.id,
+          user: session.user,
+          createdAt: session.createdAt,
+        ),
+      ),
+    );
     expect(changes, 1);
     repository.session = null;
     await controller.refresh();
@@ -105,20 +114,23 @@ void main() {
     expect(controller.expired, isFalse);
   });
 
-  test('retries provider lookup and distinguishes malformed restore data', () async {
-    final repository = FakeAuthRepository()
-      ..session = session
-      ..restoreFails = true
-      ..providersFail = true;
-    final controller = AuthController(repository);
-    addTearDown(repository.events.close);
-    addTearDown(controller.dispose);
-    await expectLater(controller.restore(), throwsFormatException);
-    expect(controller.status, AuthStatus.unknown);
-    repository.restoreFails = false;
-    await controller.restore();
-    await expectLater(controller.providerName, throwsException);
-    repository.providersFail = false;
-    expect(await controller.providerName, 'GitHub');
-  });
+  test(
+    'retries provider lookup and distinguishes malformed restore data',
+    () async {
+      final repository = FakeAuthRepository()
+        ..session = session
+        ..restoreFails = true
+        ..providersFail = true;
+      final controller = AuthController(repository);
+      addTearDown(repository.events.close);
+      addTearDown(controller.dispose);
+      await expectLater(controller.restore(), throwsFormatException);
+      expect(controller.status, AuthStatus.unknown);
+      repository.restoreFails = false;
+      await controller.restore();
+      await expectLater(controller.providerName, throwsException);
+      repository.providersFail = false;
+      expect(await controller.providerName, 'GitHub');
+    },
+  );
 }

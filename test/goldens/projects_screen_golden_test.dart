@@ -27,10 +27,7 @@ List<ProjectGroup> _mockGroups() {
       'Módulo identidad visual',
       'Sincronización de submódulos',
     ],
-    'Sin carpeta': [
-      'Exportar historial de sesión',
-      'Notas de onboarding',
-    ],
+    'Sin carpeta': ['Exportar historial de sesión', 'Notas de onboarding'],
   };
   return [
     for (final entry in groups.entries)
@@ -97,4 +94,34 @@ void main() {
       );
     });
   }
+
+  testWidgets('diálogo crear proyecto a 1440 × 900', (tester) async {
+    final auth = FakeAuthRepository()
+      ..session = AuthSession(
+        id: 'session',
+        user: const AuthUser(
+          id: 'user',
+          displayName: 'Nelson',
+          login: 'usuario-prueba',
+          providerId: 'github',
+        ),
+        createdAt: DateTime.utc(2026),
+      );
+    addTearDown(auth.events.close);
+    await pumpGoldenApp(tester, [
+      authRepositoryProvider.overrideWithValue(auth),
+      projectConfigRepositoryProvider.overrideWithValue(
+        FakeProjectConfigRepository(),
+      ),
+      projectRepositoryProvider.overrideWithValue(
+        FakeProjectRepository(() async => _mockGroups()),
+      ),
+    ]);
+    await tester.tap(find.text('Crear proyecto nuevo'));
+    await tester.pumpAndSettle();
+    await expectLater(
+      find.byKey(goldenWindowKey),
+      matchesGoldenFile('projects_create_dialog.png'),
+    );
+  });
 }

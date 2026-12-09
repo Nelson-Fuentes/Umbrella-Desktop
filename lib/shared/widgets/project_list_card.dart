@@ -3,6 +3,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/theme/tokens.dart';
 import '../../app/theme/typography.dart';
 import 'icon_action.dart';
+import 'status_chip.dart';
+import 'surface_card.dart';
 
 class ProjectListCard extends StatelessWidget {
   const ProjectListCard({
@@ -13,6 +15,7 @@ class ProjectListCard extends StatelessWidget {
     this.active = false,
     this.onTap,
     this.tapKey,
+    this.inline = false,
   });
 
   final String title;
@@ -21,39 +24,44 @@ class ProjectListCard extends StatelessWidget {
   final bool active;
   final VoidCallback? onTap;
   final Key? tapKey;
+  final bool inline;
 
   @override
   Widget build(BuildContext context) {
-    const radius = BorderRadius.all(Radius.circular(14));
+    const radius = WorkspaceLayout.cardRadius;
     final summary = Row(
       spacing: 10,
       children: [
-        Icon(
-          Icons.insert_chart_outlined,
-          color: context.brand.primary,
-          size: 18,
-        ),
+        Icon(Icons.folder_outlined, color: context.brand.primary, size: 18),
         Expanded(
           child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
-            spacing: 4,
+            spacing: WorkspaceLayout.projectRowTextGap,
             children: [
               Semantics(
                 header: true,
                 child: Text(
                   title,
-                  style: BrandTypography.loginTitle.copyWith(
-                    fontSize: 14,
+                  style: BrandTypography.sectionTitle.copyWith(
                     color: context.brand.onSurface,
                   ),
                 ),
               ),
-              Text(
-                detail,
-                style: BrandTypography.workspaceLabel(
-                  12,
-                  color: context.brand.onSurfaceVariant,
-                ),
+              Wrap(
+                spacing: WorkspaceLayout.gap,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Text(
+                    detail,
+                    style: BrandTypography.caption.copyWith(
+                      color: context.brand.onSurfaceVariant,
+                    ),
+                  ),
+                  if (active)
+                    const StatusChip(label: 'Activo', tone: StatusTone.success),
+                ],
               ),
             ],
           ),
@@ -66,10 +74,22 @@ class ProjectListCard extends StatelessWidget {
       runSpacing: ProjectListCardAction.spacing,
       children: actions,
     );
+    final selectableSummary = onTap == null && tapKey == null
+        ? summary
+        : InkWell(
+            key: tapKey,
+            borderRadius: radius,
+            focusColor: Theme.of(context).focusColor,
+            onTap: onTap,
+            child: summary,
+          );
     final content = Padding(
-      padding: WorkspaceLayout.listPadding,
+      padding: inline
+          ? WorkspaceLayout.listPadding
+          : WorkspaceLayout.cardPadding,
       child: LayoutBuilder(
         builder: (_, constraints) {
+          if (actions.isEmpty) return selectableSummary;
           final actionsWidth =
               actions.fold<double>(
                 0,
@@ -82,38 +102,47 @@ class ProjectListCard extends StatelessWidget {
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               spacing: 8,
-              children: [summary, buttons],
+              children: [selectableSummary, buttons],
             );
           }
           return Row(
             spacing: 8,
             children: [
-              Expanded(child: summary),
+              Expanded(child: selectableSummary),
               buttons,
             ],
           );
         },
       ),
     );
-    return Material(
-      color: context.brand.surface,
-      elevation: 2,
-      shadowColor: context.brand.onSurface.withValues(alpha: .07),
-      surfaceTintColor: Colors.transparent,
-      shape: RoundedRectangleBorder(
-        borderRadius: radius,
-        side: BorderSide(
-          color: active ? context.brand.primary : context.brand.outline,
+    final row = GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      excludeFromSemantics: true,
+      onTap: onTap,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          minHeight: inline
+              ? WorkspaceLayout.projectRowMinHeight
+              : WorkspaceLayout.rowMinHeight,
         ),
+        child: content,
       ),
-      child: tapKey != null || onTap != null
-          ? InkWell(
-              key: tapKey,
-              borderRadius: radius,
-              onTap: onTap,
-              child: content,
-            )
-          : content,
+    );
+    if (inline) {
+      return Material(
+        color: active ? context.palette.selected : context.brand.surface,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            border: Border(top: BorderSide(color: context.palette.line)),
+          ),
+          child: row,
+        ),
+      );
+    }
+    return SurfaceCard(
+      padding: EdgeInsets.zero,
+      highlighted: active,
+      child: row,
     );
   }
 }

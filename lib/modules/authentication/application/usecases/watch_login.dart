@@ -7,7 +7,10 @@ class WatchLogin {
 
   final AuthRepository _repository;
 
-  Stream<LoginOutcome> call(LoginChallenge challenge, DateTime expiresAt) async* {
+  Stream<LoginOutcome> call(
+    LoginChallenge challenge,
+    DateTime expiresAt,
+  ) async* {
     var delay = challenge.pollInterval;
     while (true) {
       final remaining = expiresAt.difference(DateTime.now());

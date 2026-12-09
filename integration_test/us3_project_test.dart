@@ -79,7 +79,7 @@ void main() {
       expect(tester.widget<ProjectConfigScreen>(setup).githubProjectNodeId, isNotNull);
       final cancel = find.descendant(
         of: setup,
-        matching: find.text('Cancelar'),
+        matching: find.byTooltip('Cancelar'),
       );
       await tester.tap(cancel);
       await tester.pumpAndSettle();

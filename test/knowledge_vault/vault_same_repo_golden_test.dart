@@ -48,7 +48,9 @@ void main() {
     ('./', '.'),
     ('Otra ruta…', 'docs/conocimiento'),
   ]) {
-    testWidgets('Vincula $expected desde el selector de ubicación', (tester) async {
+    testWidgets('Vincula $expected desde el selector de ubicación', (
+      tester,
+    ) async {
       tester.view.devicePixelRatio = 1;
       tester.view.physicalSize = const Size(1440, 900);
       addTearDown(tester.view.resetPhysicalSize);
@@ -78,7 +80,10 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.text('Indica una carpeta.'), findsOneWidget);
         expect(gateway.linked, isNull);
-        await tester.enterText(find.byType(TextFormField), ' docs/conocimiento ');
+        await tester.enterText(
+          find.byType(TextFormField),
+          ' docs/conocimiento ',
+        );
         await tester.pumpAndSettle();
       }
       await tester.tap(find.byTooltip('Continuar'));
@@ -100,7 +105,10 @@ class _RecordingGateway implements VaultGateway {
   }
 
   @override
-  Future<void> linkExistingRepository(String projectId, VaultLocation location) {
+  Future<void> linkExistingRepository(
+    String projectId,
+    VaultLocation location,
+  ) {
     throw StateError('US2 debe usar el repositorio activo.');
   }
 }

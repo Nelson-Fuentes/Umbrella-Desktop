@@ -1,3 +1,8 @@
+use std::{
+    sync::atomic::{AtomicBool, Ordering},
+    time::Duration,
+};
+
 use super::core::core;
 use umbrella_core::project_config as pc;
 
@@ -48,6 +53,7 @@ pub struct KnownProjectView {
     pub provider: String,
     pub owner: String,
     pub name: String,
+    pub display_name: Option<String>,
     pub local_path: Option<String>,
     pub is_active: bool,
     pub last_opened_at: String,
@@ -60,6 +66,7 @@ impl From<pc::KnownProjectView> for KnownProjectView {
             provider: view.provider,
             owner: view.owner,
             name: view.name,
+            display_name: view.display_name,
             local_path: view.local_path,
             is_active: view.is_active,
             last_opened_at: view.last_opened_at.to_string(),
@@ -336,10 +343,12 @@ pub async fn confirm_setup_with_github_project(
     workflow: Vec<WorkflowStatusInput>,
     github_project_node_id: Option<String>,
 ) -> anyhow::Result<ProjectConfigView> {
-    if let Some(node_id) = &github_project_node_id {
-        core()?.project_query().preview_add_project("", node_id).await
-            .map_err(|_| anyhow::anyhow!("No se pudo verificar el permiso de administración del proyecto de GitHub"))?;
-    }
+    let display_name = if let Some(node_id) = &github_project_node_id {
+        let project = core()?.project_query().preview_add_project("", node_id).await?;
+        Some(project.title)
+    } else {
+        None
+    };
     core()?
         .project_config()
         .confirm_setup_with_github_project(
@@ -354,6 +363,7 @@ pub async fn confirm_setup_with_github_project(
                 })
                 .collect(),
             github_project_node_id,
+            display_name,
         )
         .await
         .map(Into::into)
@@ -427,10 +437,40 @@ pub fn preview_local_submodules(path: String) -> anyhow::Result<Vec<RecognizedSu
 }
 
 pub async fn list_known_projects() -> anyhow::Result<KnownProjectsView> {
-    let view = core()?
+    static TITLES_BACKFILL_STARTED: AtomicBool = AtomicBool::new(false);
+
+    let app = core()?;
+    let view = app
         .project_config()
         .list_known_projects()
         .map_err(project_error)?;
+    if !TITLES_BACKFILL_STARTED.swap(true, Ordering::Relaxed) {
+        tokio::spawn(async move {
+            let missing = match app.project_config().projects_missing_title() {
+                Ok(missing) => missing,
+                Err(error) => {
+                    eprintln!("No se pudieron consultar los proyectos sin título: {error}");
+                    return;
+                }
+            };
+            for (id, node_id) in missing {
+                match tokio::time::timeout(
+                    Duration::from_secs(10),
+                    app.project_query().get_project("", &node_id),
+                )
+                .await
+                {
+                    Ok(Ok(project)) => {
+                        if let Err(error) = app.project_config().store_display_name(&id, &project.title) {
+                            eprintln!("No se pudo guardar el título del proyecto {id}: {error}");
+                        }
+                    }
+                    Ok(Err(error)) => eprintln!("No se pudo obtener el título del proyecto {id}: {error}"),
+                    Err(error) => eprintln!("Se agotó el tiempo para obtener el título del proyecto {id}: {error}"),
+                }
+            }
+        });
+    }
     Ok(KnownProjectsView {
         projects: view.projects.into_iter().map(Into::into).collect(),
         active_project_id: view.active_project_id,

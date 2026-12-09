@@ -15,18 +15,22 @@ class CoreProjectConfigRepository implements ProjectConfigRepository {
 
   @override
   Future<List<RecognizedSubmodule>> previewLocalSubmodules(String path) async =>
-      (await _call(() => ffi.previewLocalSubmodules(path: path)))
-          .map(_submodule)
-          .toList();
+      (await _call(
+        () => ffi.previewLocalSubmodules(path: path),
+      )).map(_submodule).toList();
 
   @override
   Future<String?> inspectCloneDestination(
     RepositoryAddress specs,
     String parent,
     String folder,
-  ) => _call(() => ffi.inspectCloneDestination(
-    specs: _address(specs), parent: parent, folder: folder,
-  ));
+  ) => _call(
+    () => ffi.inspectCloneDestination(
+      specs: _address(specs),
+      parent: parent,
+      folder: folder,
+    ),
+  );
 
   @override
   RepositoryClone cloneSpecs(
@@ -38,11 +42,15 @@ class CoreProjectConfigRepository implements ProjectConfigRepository {
   }) {
     final job = ffi.createCloneJob();
     return (
-      result: _call(() => job.run(
-        specs: _address(specs), parent: parent, folder: folder,
-        submodules: submodules,
-        reuseExisting: reuseExisting,
-      )),
+      result: _call(
+        () => job.run(
+          specs: _address(specs),
+          parent: parent,
+          folder: folder,
+          submodules: submodules,
+          reuseExisting: reuseExisting,
+        ),
+      ),
       cancel: job.cancel,
       progress: job.progress,
       submoduleFailure: job.submoduleFailure,
@@ -217,15 +225,14 @@ class CoreProjectConfigRepository implements ProjectConfigRepository {
 
   @override
   Future<List<RecognizedSubmodule>> rescanSubmodules(String id) async =>
-      (await _call(() => ffi.rescanSubmodules(projectId: id))).submodules
-          .map(_submodule)
-          .toList();
+      (await _call(
+        () => ffi.rescanSubmodules(projectId: id),
+      )).submodules.map(_submodule).toList();
 
   @override
-  Future<List<WorkflowStatus>> defaultWorkflow() async =>
-      (await _call(ffi.getDefaultUmbrellaWorkflow)).statuses
-          .map(_status)
-          .toList();
+  Future<List<WorkflowStatus>> defaultWorkflow() async => (await _call(
+    ffi.getDefaultUmbrellaWorkflow,
+  )).statuses.map(_status).toList();
 
   @override
   Future<ProjectChange> linkSubmoduleAsVault(
@@ -291,6 +298,7 @@ class CoreProjectConfigRepository implements ProjectConfigRepository {
     id: view.id,
     owner: view.owner,
     name: view.name,
+    displayName: view.displayName,
     provider: view.provider,
     localPath: view.localPath,
     isActive: view.isActive,
@@ -363,4 +371,3 @@ class CoreProjectConfigRepository implements ProjectConfigRepository {
     private: draft.isPrivate,
   );
 }
-

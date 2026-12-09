@@ -4,7 +4,12 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../app/theme/tokens.dart';
 import '../../../../app/theme/typography.dart';
+import '../../../../shared/widgets/dialog_frame.dart';
 import '../../../../shared/widgets/icon_action.dart';
+import '../../../../shared/widgets/notice.dart';
+import '../../../../shared/widgets/state_card.dart';
+import '../../../../shared/widgets/status_chip.dart';
+import '../../../../shared/widgets/surface_row.dart';
 import '../../application/changes_controller.dart';
 import 'diff_viewer.dart';
 
@@ -32,15 +37,18 @@ class ChangesTab extends StatelessWidget {
     );
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Text('Aprobar ${paths.length} notas'),
-        content: Text(
-          reviewed
-              ? 'La selección incluye notas revisadas. Confirma su aprobación.'
-              : 'Se aprobarán las notas seleccionadas.',
-        ),
+      builder: (context) => DialogFrame(
+        title: 'Aprobar ${paths.length} notas',
+        content: reviewed
+            ? const Notice(
+                compact: true,
+                tone: StatusTone.warning,
+                title:
+                    'La selección incluye notas revisadas. Confirma su aprobación.',
+              )
+            : const Text('Se aprobarán las notas seleccionadas.'),
         actions: [
-          TextButton(
+          OutlinedButton(
             onPressed: () => Navigator.pop(context),
             child: const Text('Cancelar'),
           ),
@@ -108,89 +116,117 @@ class ChangesTab extends StatelessWidget {
       final removed = files.fold(0, (sum, file) => sum + (file.removed ?? 0));
       final partialCounts = files.any((file) => file.added == null);
       final subtitle = ChatTypography.caption.copyWith(color: colors.muted);
-      return Material(
+      return ColoredBox(
         color: colors.card,
-        borderRadius: ChatLayout.panelRadius,
-        child: Padding(
-          padding: const EdgeInsets.all(10),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 12, 10),
+              child: Row(
+                spacing: WorkspaceLayout.controlGap,
                 children: [
                   Expanded(
-                    child: Text(
-                      'Cambios de la sesión',
-                      style: ChatTypography.emphasized.copyWith(
-                        color: colors.ink,
-                      ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Cambios de la sesión',
+                          style: BrandTypography.sectionTitle.copyWith(
+                            color: colors.ink,
+                          ),
+                        ),
+                        Tooltip(
+                          message: partialCounts
+                              ? 'Total de los archivos con recuento disponible'
+                              : 'Total de líneas',
+                          child: Text(
+                            drafts.isEmpty
+                                ? '+$added −$removed líneas'
+                                : '+$added −$removed líneas · ${drafts.length} pendientes',
+                            style: subtitle,
+                          ),
+                        ),
+                      ],
                     ),
-                  ),
-                  Tooltip(
-                    message: partialCounts
-                        ? 'Total de los archivos con recuento disponible'
-                        : 'Total de líneas',
-                    child: Text('+$added  −$removed', style: subtitle),
                   ),
                   IconAction(
                     label: 'Actualizar cambios',
                     icon: Icons.refresh,
                     compact: true,
+                    borderless: true,
                     onPressed: controller.loading ? null : controller.refresh,
                   ),
                 ],
               ),
-              if (drafts.isNotEmpty)
-                Row(
-                  children: [
-                    Semantics(
-                      label: 'Seleccionar todas las notas pendientes',
-                      child: Checkbox(
-                        tristate: true,
-                        value: selected.isEmpty
-                            ? false
-                            : selected.length == drafts.length
-                            ? true
-                            : null,
-                        onChanged: controller.approving
-                            ? null
-                            : (_) => controller.selectAll(
-                                selected.length != drafts.length,
-                              ),
+            ),
+            if (drafts.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: SurfaceRow(
+                  child: Row(
+                    children: [
+                      Semantics(
+                        label: 'Seleccionar todas las notas pendientes',
+                        child: Checkbox(
+                          tristate: true,
+                          value: selected.isEmpty
+                              ? false
+                              : selected.length == drafts.length
+                              ? true
+                              : null,
+                          onChanged: controller.approving
+                              ? null
+                              : (_) => controller.selectAll(
+                                  selected.length != drafts.length,
+                                ),
+                        ),
                       ),
-                    ),
-                    Expanded(
-                      child: Text(
-                        '${selected.length} seleccionadas',
-                        style: subtitle,
+                      Expanded(
+                        child: Text(
+                          '${selected.length} seleccionadas',
+                          style: subtitle,
+                        ),
                       ),
-                    ),
-                    Text('${drafts.length} pendientes', style: subtitle),
-                  ],
+                    ],
+                  ),
                 ),
-              if (controller.error case final error?)
-                Text(error, style: subtitle.copyWith(color: colors.danger)),
-              Expanded(
-                child: files.isEmpty
-                    ? Center(
+              ),
+            if (controller.error case final error?)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                child: Notice(compact: true, title: error),
+              ),
+            Expanded(
+              child: files.isEmpty
+                  ? Center(
+                      child: Padding(
+                        padding: WorkspaceLayout.cardPadding,
                         child: controller.loading
-                            ? const CircularProgressIndicator()
-                            : Text(
-                                'Todavía no hay archivos cambiados.',
-                                style: subtitle,
+                            ? const StateCard.loading(
+                                title: 'Actualizar cambios',
+                                compact: true,
+                              )
+                            : const StateCard.empty(
+                                title: 'Cambios de la sesión',
+                                message: 'Todavía no hay archivos cambiados.',
+                                compact: true,
                               ),
-                      )
-                    : ListView.builder(
-                        itemCount: files.length,
-                        itemBuilder: (context, index) {
-                          final file = files[index];
-                          final parts = file.path.split('/');
-                          final (symbol, status, tint) = switch (file.state) {
-                            'new' => ('N', 'Nuevo', const Color(0xff28865c)),
-                            'deleted' => ('E', 'Eliminado', colors.danger),
-                            _ => ('M', 'Modificado', colors.button),
-                          };
-                          return Row(
+                      ),
+                    )
+                  : ListView.builder(
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      itemCount: files.length,
+                      itemBuilder: (context, index) {
+                        final file = files[index];
+                        final parts = file.path.split('/');
+                        final (symbol, status, tone) = switch (file.state) {
+                          'new' => ('N', 'Nuevo', StatusTone.success),
+                          'deleted' => ('E', 'Eliminado', StatusTone.error),
+                          _ => ('M', 'Modificado', StatusTone.neutral),
+                        };
+                        return SurfaceRow(
+                          child: Row(
                             children: [
                               if (drafts.isNotEmpty)
                                 Semantics(
@@ -210,25 +246,20 @@ class ChangesTab extends StatelessWidget {
                               Expanded(
                                 child: InkWell(
                                   onTap: () => _open(context, file),
+                                  borderRadius: WorkspaceLayout.actionRadius,
                                   child: Padding(
                                     padding: const EdgeInsets.symmetric(
-                                      vertical: 7,
+                                      vertical: 4,
                                       horizontal: 4,
                                     ),
                                     child: Row(
-                                      spacing: 8,
+                                      spacing: WorkspaceLayout.controlGap,
                                       children: [
                                         Tooltip(
                                           message: status,
-                                          child: Container(
-                                            padding: const EdgeInsets.all(4),
-                                            color: tint.withValues(alpha: .14),
-                                            child: Text(
-                                              symbol,
-                                              style: subtitle.copyWith(
-                                                color: colors.ink,
-                                              ),
-                                            ),
+                                          child: StatusChip(
+                                            label: symbol,
+                                            tone: tone,
                                           ),
                                         ),
                                         Expanded(
@@ -266,8 +297,10 @@ class ChangesTab extends StatelessWidget {
                                         Text(
                                           file.added == null
                                               ? '—'
-                                              : '+${file.added}  −${file.removed}',
-                                          style: subtitle,
+                                              : '+${file.added} −${file.removed}',
+                                          style: BrandTypography.code.copyWith(
+                                            color: colors.muted,
+                                          ),
                                         ),
                                       ],
                                     ),
@@ -275,29 +308,52 @@ class ChangesTab extends StatelessWidget {
                                 ),
                               ),
                             ],
-                          );
-                        },
-                      ),
+                          ),
+                        );
+                      },
+                    ),
+            ),
+            if (controller.approvalMessage case final message?)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                child: Notice(
+                  compact: true,
+                  tone: StatusTone.success,
+                  title: message,
+                ),
               ),
-              if (controller.approvalMessage case final message?)
-                Text(message, style: subtitle),
-              if (drafts.isNotEmpty) ...[
-                const Divider(),
-                FilledButton(
-                  onPressed: selected.isEmpty || controller.approving
-                      ? null
-                      : () => _approve(context, selected),
-                  child: const Text('Aprobar seleccionadas'),
+            if (drafts.isNotEmpty)
+              Container(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                decoration: BoxDecoration(
+                  border: Border(top: BorderSide(color: colors.line)),
                 ),
-                TextButton(
-                  onPressed: controller.approving
-                      ? null
-                      : () => _approve(context, drafts.keys),
-                  child: Text('Aprobar todas las pendientes (${drafts.length})'),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  spacing: WorkspaceLayout.controlGap,
+                  children: [
+                    FilledButton(
+                      onPressed: selected.isEmpty || controller.approving
+                          ? null
+                          : () => _approve(context, selected),
+                      child: Text(
+                        selected.isEmpty
+                            ? 'Aprobar seleccionadas'
+                            : 'Aprobar seleccionadas (${selected.length})',
+                      ),
+                    ),
+                    OutlinedButton(
+                      onPressed: controller.approving
+                          ? null
+                          : () => _approve(context, drafts.keys),
+                      child: Text(
+                        'Aprobar todas las pendientes (${drafts.length})',
+                      ),
+                    ),
+                  ],
                 ),
-              ],
-            ],
-          ),
+              ),
+          ],
         ),
       );
     },

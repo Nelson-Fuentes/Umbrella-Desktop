@@ -5,6 +5,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:umbrella_desktop/modules/agent_chat/application/chat_controller.dart';
 import 'package:umbrella_desktop/modules/agent_chat/infrastructure/views/chat_screen.dart';
+import 'package:umbrella_desktop/shared/widgets/notice.dart';
+import 'package:umbrella_desktop/shared/widgets/surface_card.dart';
 
 void main() {
   testWidgets('Navegación estrecha avisa antes de salir de una respuesta', (
@@ -177,7 +179,19 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Agente sin sesión iniciada'), findsOneWidget);
     expect(find.text('Not logged in · Please run /login'), findsOneWidget);
-    expect(find.byTooltip('Reintentar'), findsOneWidget);
+    expect(find.widgetWithText(OutlinedButton, 'Reintentar'), findsOneWidget);
+    final notice = tester.getRect(
+      find.widgetWithText(Notice, 'Agente sin sesión iniciada'),
+    );
+    final composer = tester.getRect(
+      find.ancestor(
+        of: find.byType(TextField),
+        matching: find.byType(SurfaceCard),
+      ),
+    );
+    expect(notice.bottom, lessThanOrEqualTo(composer.top));
+    expect(notice.left, closeTo(composer.left, 1));
+    expect(notice.width, closeTo(composer.width, 1));
     unawaited(gateway.events.close());
   });
 
@@ -197,13 +211,16 @@ void main() {
         find.text('Tiempo agotado al consultar Claude Code'),
         findsOneWidget,
       );
-      expect(find.byTooltip('Volver a detectar'), findsOneWidget);
+      final detect = find.widgetWithText(OutlinedButton, 'Volver a detectar');
+      expect(detect, findsOneWidget);
 
-      await tester.tap(find.byTooltip('Volver a detectar'));
+      await tester.tap(detect);
       await tester.pumpAndSettle();
       expect(gateway.listAgentsCalls, 2);
 
       await tester.tap(find.textContaining('Claude Code · '));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Agente'));
       await tester.pumpAndSettle();
       expect(find.text('Tiempo agotado al consultar'), findsOneWidget);
       expect(find.text('Error al consultar el agente'), findsOneWidget);
@@ -251,7 +268,7 @@ void main() {
       gateway.emit(ChatEventKind.error, text: 'context_too_large');
       await tester.pumpAndSettle();
 
-      await tester.tap(find.byTooltip('Ver opciones'));
+      await tester.tap(find.widgetWithText(OutlinedButton, 'Ver opciones'));
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Resumir la conversación y cambiar'));
       await tester.pump();

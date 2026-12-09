@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../../app/theme/tokens.dart';
 import '../../../../../app/theme/typography.dart';
+import '../../../../../app/theme/app_theme.dart';
 import '../../../domain/entities/identity_provider.dart';
 
 class ProviderButton extends StatefulWidget {
@@ -28,7 +29,6 @@ class _ProviderButtonState extends State<ProviderButton> {
   @override
   Widget build(BuildContext context) {
     final provider = widget.provider;
-    const padding = EdgeInsets.symmetric(horizontal: 16, vertical: 12);
     const shape = RoundedRectangleBorder(
       borderRadius: WorkspaceLayout.actionRadius,
     );
@@ -38,12 +38,11 @@ class _ProviderButtonState extends State<ProviderButton> {
     );
     const chrome = ButtonStyle(
       minimumSize: WidgetStatePropertyAll(
-        Size(0, WorkspaceLayout.loginProviderHeight),
+        Size(0, WorkspaceLayout.actionHeight),
       ),
       visualDensity: VisualDensity.standard,
       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
       shape: WidgetStatePropertyAll(shape),
-      textStyle: WidgetStatePropertyAll(BrandTypography.providerButton),
       elevation: WidgetStatePropertyAll(0),
       shadowColor: WidgetStatePropertyAll(Colors.transparent),
       surfaceTintColor: WidgetStatePropertyAll(Colors.transparent),
@@ -61,26 +60,32 @@ class _ProviderButtonState extends State<ProviderButton> {
         scale: _pressed ? 0.99 : 1,
         child: FilledButton(
           onPressed: widget.busy ? null : widget.onPressed,
-          style: chrome.copyWith(
-            backgroundColor: WidgetStateProperty.resolveWith((states) {
-              if (states.contains(WidgetState.disabled)) {
-                return context.brand.onSurfaceVariant;
-              }
-              return states.contains(WidgetState.hovered)
-                  ? context.brand.secondary
-                  : context.brand.primary;
-            }),
-            foregroundColor: WidgetStatePropertyAll(context.brand.onPrimary),
-            padding: const WidgetStatePropertyAll(padding),
-            animationDuration: const Duration(milliseconds: 150),
-            overlayColor: WidgetStateProperty.resolveWith(
-              (states) =>
-                  states.contains(WidgetState.focused) &&
-                      !states.contains(WidgetState.hovered) &&
-                      !states.contains(WidgetState.pressed)
-                  ? context.brand.onPrimary.withValues(alpha: .12)
-                  : Colors.transparent,
+          style: visibleButtonFocus(
+            chrome.copyWith(
+              backgroundColor: WidgetStateProperty.resolveWith((states) {
+                if (states.contains(WidgetState.disabled)) {
+                  return context.brand.onSurfaceVariant;
+                }
+                return states.contains(WidgetState.hovered)
+                    ? context.brand.secondary
+                    : context.brand.primary;
+              }),
+              foregroundColor: WidgetStatePropertyAll(context.brand.onPrimary),
+              padding: const WidgetStatePropertyAll(
+                WorkspaceLayout.actionPadding,
+              ),
+              textStyle: WidgetStatePropertyAll(ChatTypography.button),
+              animationDuration: const Duration(milliseconds: 150),
+              overlayColor: WidgetStateProperty.resolveWith(
+                (states) =>
+                    states.contains(WidgetState.focused) &&
+                        !states.contains(WidgetState.hovered) &&
+                        !states.contains(WidgetState.pressed)
+                    ? context.brand.onPrimary.withValues(alpha: .12)
+                    : Colors.transparent,
+              ),
             ),
+            context.brand.onPrimary,
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,

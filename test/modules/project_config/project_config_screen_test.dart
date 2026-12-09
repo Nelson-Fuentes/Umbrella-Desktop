@@ -16,9 +16,11 @@ import 'package:umbrella_desktop/modules/project_config/infrastructure/views/dia
 import 'package:umbrella_desktop/modules/project_config/infrastructure/views/dialogs/publish_local_repo_dialog.dart';
 import 'package:umbrella_desktop/modules/project_config/infrastructure/views/dialogs/select_or_create_repo_dialog.dart';
 import 'package:umbrella_desktop/modules/project_config/infrastructure/views/widgets/active_project_sidebar_card.dart';
-import 'package:umbrella_desktop/modules/project_config/infrastructure/views/widgets/config_pill.dart';
 import 'package:umbrella_desktop/modules/project_config/infrastructure/views/widgets/known_projects_section.dart';
-import 'package:umbrella_desktop/modules/project_config/infrastructure/views/widgets/project_config_card.dart';
+import 'package:umbrella_desktop/app/theme/typography.dart';
+import 'package:umbrella_desktop/shared/widgets/screen_header.dart';
+import 'package:umbrella_desktop/shared/widgets/status_chip.dart';
+import 'package:umbrella_desktop/shared/widgets/surface_card.dart';
 
 import '../../helpers/fake_project_config_repository.dart';
 
@@ -67,44 +69,64 @@ void main() {
   }
 
   for (final (location, submodule, url, label, type) in [
-    ('.', false, null, '. (raíz del repositorio)',
-        'Carpeta en el repositorio de especificaciones'),
-    ('.umbrella/.vault', false, null, '.umbrella/.vault',
-        'Carpeta en el repositorio de especificaciones'),
-    ('vault', true, 'https://example.org/BrewDex-Vault.git', 'vault',
-        'Submódulo · https://example.org/BrewDex-Vault.git'),
+    (
+      '.',
+      false,
+      null,
+      '. (raíz del repositorio)',
+      'Carpeta en el repositorio de especificaciones',
+    ),
+    (
+      '.umbrella/.vault',
+      false,
+      null,
+      '.umbrella/.vault',
+      'Carpeta en el repositorio de especificaciones',
+    ),
+    (
+      'vault',
+      true,
+      'https://example.org/BrewDex-Vault.git',
+      'vault',
+      'Submódulo · https://example.org/BrewDex-Vault.git',
+    ),
   ]) {
-    testWidgets('muestra el Vault vinculado en $location sin referencia antigua', (
-      tester,
-    ) async {
-      final repository = _Repository()
-        ..vault = (location: location, submodule: submodule, repositoryUrl: url);
-      var opened = false;
-      var removed = false;
-      final controller = await showScreen(
-        tester,
-        repository,
-        onConfigureVault: () => opened = true,
-        onRemoveVault: () => removed = true,
-      );
-      expect(controller.configuration!.vaultRepository, isNull);
-      expect(find.text(label), findsOneWidget);
-      expect(find.text(type), findsOneWidget);
-      expect(find.text('Vinculado'), findsAtLeastNWidgets(1));
-      expect(find.text('Sin vincular'), findsNothing);
-      expect(find.byTooltip('Vincular base de conocimiento'), findsNothing);
-      await tester.tap(find.byTooltip('Abrir configuración del Vault'));
-      await tester.tap(find.text('Quitar'));
-      expect(opened, isTrue);
-      expect(removed, isTrue);
+    testWidgets(
+      'muestra el Vault vinculado en $location sin referencia antigua',
+      (tester) async {
+        final repository = _Repository()
+          ..vault = (
+            location: location,
+            submodule: submodule,
+            repositoryUrl: url,
+          );
+        var opened = false;
+        var removed = false;
+        final controller = await showScreen(
+          tester,
+          repository,
+          onConfigureVault: () => opened = true,
+          onRemoveVault: () => removed = true,
+        );
+        expect(controller.configuration!.vaultRepository, isNull);
+        expect(find.text(label), findsOneWidget);
+        expect(find.text(type), findsOneWidget);
+        expect(find.text('Vinculado'), findsAtLeastNWidgets(1));
+        expect(find.text('Sin vincular'), findsNothing);
+        expect(find.byTooltip('Vincular base de conocimiento'), findsNothing);
+        await tester.tap(find.byTooltip('Abrir configuración del Vault'));
+        await tester.tap(find.text('Quitar'));
+        expect(opened, isTrue);
+        expect(removed, isTrue);
 
-      controller.editWorkflow(const [
-        (name: 'Pendiente', order: 0, colorHex: null),
-        (name: 'Terminado', order: 1, colorHex: null),
-      ]);
-      expect(await controller.saveConfiguration(), isTrue);
-      expect(repository.savedConfiguration?.vault, repository.vault);
-    });
+        controller.editWorkflow(const [
+          (name: 'Pendiente', order: 0, colorHex: null),
+          (name: 'Terminado', order: 1, colorHex: null),
+        ]);
+        expect(await controller.saveConfiguration(), isTrue);
+        expect(repository.savedConfiguration?.vault, repository.vault);
+      },
+    );
   }
 
   testWidgets('usa el ancho, las tarjetas y los botones del workspace', (
@@ -112,34 +134,36 @@ void main() {
   ) async {
     await showScreen(tester, _Repository());
     final heading = find.text('Configuración del proyecto');
-    // El contenido se centra cuando el panel supera WorkspaceLayout.maxWidth.
-    final available = 1080 - WorkspaceLayout.mainPadding.horizontal;
+    final available = 1080 - WorkspaceLayout.pagePadding.horizontal;
     final centering = available > WorkspaceLayout.maxWidth
         ? (available - WorkspaceLayout.maxWidth) / 2
         : 0;
-    expect(
-      tester.getTopLeft(heading).dx,
-      WorkspaceLayout.mainPadding.left + centering,
-    );
+    expect(tester.getTopLeft(heading).dx, WorkspaceLayout.headerPadding.left);
     expect(
       tester.widget<Text>(heading).style,
-      Theme.of(tester.element(heading)).textTheme.headlineLarge,
-    );
-    final card = tester.widget<Card>(
-      find.descendant(
-        of: find.byType(ProjectConfigCard).first,
-        matching: find.byType(Card),
+      BrandTypography.workspaceTitle.copyWith(
+        color: tester.element(heading).palette.ink,
       ),
     );
-    final scheme = Theme.of(
-      tester.element(find.byType(ProjectConfigCard).first),
-    ).colorScheme;
+    expect(
+      find.widgetWithText(ScreenHeader, 'Configuración del proyecto'),
+      findsOneWidget,
+    );
+    final surface = find.byType(SurfaceCard).first;
+    expect(
+      tester.getTopLeft(surface).dx,
+      WorkspaceLayout.pagePadding.left + centering,
+    );
+    final card = tester.widget<Material>(
+      find.descendant(of: surface, matching: find.byType(Material)).first,
+    );
+    final scheme = Theme.of(tester.element(surface)).colorScheme;
     expect(card.color, scheme.surface);
     expect(
       card.shape,
       RoundedRectangleBorder(
         side: BorderSide(color: scheme.outline),
-        borderRadius: ChatLayout.cardRadius,
+        borderRadius: WorkspaceLayout.cardRadius,
       ),
     );
     final button = tester.widget<IconButton>(
@@ -152,9 +176,7 @@ void main() {
     );
     expect(
       button.style!.shape!.resolve({}),
-      const RoundedRectangleBorder(
-        borderRadius: BorderRadius.all(Radius.circular(10)),
-      ),
+      const RoundedRectangleBorder(borderRadius: WorkspaceLayout.actionRadius),
     );
   });
 
@@ -247,7 +269,7 @@ void main() {
     await tester.pump();
     expect(find.text('Cada estado necesita un nombre.'), findsOneWidget);
     for (var index = 0; index < 2; index++) {
-      await tester.tap(find.widgetWithText(TextButton, 'Eliminar').first);
+      await tester.tap(find.byTooltip('Eliminar').first);
       await tester.pumpAndSettle();
     }
     expect(
@@ -336,7 +358,7 @@ void main() {
     await showScreen(tester, _Repository());
 
     void expectPillContrast(String label, {bool muted = false}) {
-      final pill = find.widgetWithText(ConfigPill, label);
+      final pill = find.widgetWithText(StatusChip, label);
       expect(pill, findsOneWidget);
       final box = tester.widget<DecoratedBox>(
         find.descendant(of: pill, matching: find.byType(DecoratedBox)),
@@ -346,26 +368,18 @@ void main() {
         find.descendant(of: pill, matching: find.text(label)),
       );
       final foreground = text.style!.color!;
-      expect(
-        fill,
-        muted
-            ? const Color(0xFF6B6E7A).withValues(alpha: .05)
-            : const Color(0xFF2B3A67).withValues(alpha: .10),
-      );
-      expect(
-        foreground,
-        muted ? BrandColors.mutedText : const Color(0xFF2B3A67),
-      );
-      final background = Color.alphaBlend(
-        fill,
-        BrandColors.workspaceCardBackground,
-      );
-      expect(
-        (background.computeLuminance() + .05) /
-            (foreground.computeLuminance() + .05),
-        greaterThanOrEqualTo(4.5),
-        reason: label,
-      );
+      final context = tester.element(pill);
+      final tone = muted ? StatusTone.neutral : StatusTone.success;
+      final (ink, backgroundColor) = tone.colors(context.palette);
+      expect(fill, backgroundColor);
+      expect(foreground, ink);
+      final background = Color.alphaBlend(fill, context.brand.surface);
+      final backgroundLuminance = background.computeLuminance();
+      final foregroundLuminance = foreground.computeLuminance();
+      final contrast = backgroundLuminance >= foregroundLuminance
+          ? (backgroundLuminance + .05) / (foregroundLuminance + .05)
+          : (foregroundLuminance + .05) / (backgroundLuminance + .05);
+      expect(contrast, greaterThanOrEqualTo(4.5), reason: label);
     }
 
     expectPillContrast('Vinculado');
@@ -373,14 +387,14 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Actualizar lista de módulos'));
     await tester.pumpAndSettle();
-    expectPillContrast('1');
+    expectPillContrast('1', muted: true);
     expectPillContrast('Detectado automáticamente', muted: true);
     await tester.tap(find.byTooltip('Usar como base de conocimiento'));
     await tester.pumpAndSettle();
     expectPillContrast('Base de conocimiento del proyecto', muted: true);
 
     await openWorkflow(tester);
-    expectPillContrast('2');
+    expectPillContrast('2', muted: true);
 
     await tester.pumpWidget(
       MaterialApp(
@@ -404,7 +418,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expectPillContrast('Ya vinculado');
+    expectPillContrast('Ya vinculado', muted: true);
   });
 
   testWidgets('reconoce y vincula un submódulo como Vault en el borrador', (
@@ -659,18 +673,19 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: KnownProjectsSection(
-            controller: controller,
-            compact: false,
-            onSelect: (_) {},
-          ),
+          body: KnownProjectsSection(controller: controller, onSelect: (_) {}),
         ),
       ),
     );
-    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    final loading = find.byType(LinearProgressIndicator);
+    expect(loading, findsOneWidget);
+    final progress = tester.widget<LinearProgressIndicator>(loading);
+    expect(progress.minHeight, WorkspaceLayout.progressHeight);
+    expect(progress.semanticsLabel, 'Cargando proyectos Umbrella');
 
     await controller.load();
     await tester.pumpAndSettle();
+    expect(loading, findsNothing);
     expect(
       find.text('No pudimos cargar tus proyectos Umbrella.'),
       findsOneWidget,
@@ -711,8 +726,6 @@ void main() {
               controller: controller,
               onSelect: controller.switchProject,
               onAdd: () {},
-              onConfig: () {},
-              configSelected: false,
             ),
           ),
         ),
@@ -748,8 +761,6 @@ void main() {
               controller: controller,
               onSelect: controller.switchProject,
               onAdd: () {},
-              onConfig: () {},
-              configSelected: false,
             ),
           ),
         ),
@@ -998,13 +1009,14 @@ class _Repository implements ProjectConfigRepository {
   Future<String?> lastCloneParent() async => _parent;
 
   @override
-  Future<List<RecognizedSubmodule>> previewLocalSubmodules(String path) async => [
-    module,
-  ];
+  Future<List<RecognizedSubmodule>> previewLocalSubmodules(String path) async =>
+      [module];
 
   @override
   Future<String?> inspectCloneDestination(
-    RepositoryAddress specs, String parent, String folder,
+    RepositoryAddress specs,
+    String parent,
+    String folder,
   ) async => reuseClone ? destination : null;
 
   @override
@@ -1021,7 +1033,9 @@ class _Repository implements ProjectConfigRepository {
       cancel: () {
         final pending = pendingClone;
         if (pending != null && !pending.isCompleted) {
-          pending.completeError(const ProjectConfigFailure('Se canceló el clonado'));
+          pending.completeError(
+            const ProjectConfigFailure('Se canceló el clonado'),
+          );
         }
       },
       progress: () => 30,

@@ -6,7 +6,7 @@
 import '../frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `link_existing_vault`
+// These functions are ignored because they are not marked as `pub`: `authorize_git`, `git_credentials_error`, `link_existing_vault`, `run_vault_request`
 
 Future<String?> vaultRemovalPreview({required String projectId}) => RustLib
     .instance
@@ -196,6 +196,19 @@ Future<void> linkSameRepoVault({
 }) => RustLib.instance.api.crateApiKnowledgeVaultLinkSameRepoVault(
   projectId: projectId,
   location: location,
+);
+
+/// Agrega un repositorio recién creado como submódulo y lo inicializa.
+Future<void> applyTemplateToNewRepository({
+  required String projectId,
+  required String repositoryUrl,
+  required String location,
+  required bool useTemplate,
+}) => RustLib.instance.api.crateApiKnowledgeVaultApplyTemplateToNewRepository(
+  projectId: projectId,
+  repositoryUrl: repositoryUrl,
+  location: location,
+  useTemplate: useTemplate,
 );
 
 Future<void> applyTemplate({

@@ -1,4 +1,9 @@
-typedef SessionDraft = ({String path, String id, bool reviewed, String pending});
+typedef SessionDraft = ({
+  String path,
+  String id,
+  bool reviewed,
+  String pending,
+});
 
 abstract interface class SessionNoteApproval {
   Future<List<SessionDraft>> drafts(String project, List<String> paths);

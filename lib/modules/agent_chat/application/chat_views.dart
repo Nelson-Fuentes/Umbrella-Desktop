@@ -12,12 +12,18 @@ class AgentChoice {
   final String agent;
   final String? model;
   final String? effort;
-  String get label => '${agentName(agent)} · ${model ?? 'Predeterminado'}${effort == null ? '' : ' · ${effortName(effort!)}'}';
+  String get label =>
+      '${agentName(agent)} · ${model ?? 'Predeterminado'}${effort == null ? '' : ' · ${effortName(effort!)}'}';
 }
 
 String effortName(String level) => switch (level) {
-  'low' => 'Bajo', 'medium' => 'Medio', 'high' => 'Alto',
-  'minimal' => 'Mínimo', 'xhigh' => 'Muy alto', 'max' => 'Máximo', _ => level,
+  'low' => 'Bajo',
+  'medium' => 'Medio',
+  'high' => 'Alto',
+  'minimal' => 'Mínimo',
+  'xhigh' => 'Muy alto',
+  'max' => 'Máximo',
+  _ => level,
 };
 
 class ChatAgent {

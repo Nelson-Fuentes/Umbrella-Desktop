@@ -12,15 +12,36 @@ class CoreChatGateway implements ManagedChatGateway, SessionChangesGateway {
       _list(await native.listSessionChanges(sessionId: session));
 
   @override
-  Future<ChangeData> diff(String session, String path, bool split, int chunk) async =>
-      jsonDecode(await native.getChangeDiff(sessionId: session, path: path, split: split, chunk: chunk)) as ChangeData;
+  Future<ChangeData> diff(
+    String session,
+    String path,
+    bool split,
+    int chunk,
+  ) async =>
+      jsonDecode(
+            await native.getChangeDiff(
+              sessionId: session,
+              path: path,
+              split: split,
+              chunk: chunk,
+            ),
+          )
+          as ChangeData;
 
   @override
   Future<ChangeData> preview(String session, String path, int chunk) async =>
-      jsonDecode(await native.getPreview(sessionId: session, path: path, chunk: chunk)) as ChangeData;
+      jsonDecode(
+            await native.getPreview(
+              sessionId: session,
+              path: path,
+              chunk: chunk,
+            ),
+          )
+          as ChangeData;
 
   @override
-  Future<List<ChatMap>> skills(String agent) async => _list(await native.listChatSkills(agent: agent));
+  Future<List<ChatMap>> skills(String agent) async =>
+      _list(await native.listChatSkills(agent: agent));
 
   @override
   Future<String?> branch(String projectId) =>

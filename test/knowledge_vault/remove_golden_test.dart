@@ -39,7 +39,9 @@ void main() {
                     barrierDismissible: false,
                     builder: (_) => RemoveVaultDialog(
                       vault: (
-                        location: submodule ? 'Umbrella-Vault' : '.umbrella/.vault',
+                        location: submodule
+                            ? 'Umbrella-Vault'
+                            : '.umbrella/.vault',
                         submodule: submodule,
                       ),
                       unlink: unlink,
@@ -68,7 +70,10 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Quitar el Vault'));
       await tester.pumpAndSettle();
-      expect(find.textContaining('No se pudo quitar el Vault.'), findsOneWidget);
+      expect(
+        find.textContaining('No se pudo quitar el Vault.'),
+        findsOneWidget,
+      );
       await tester.tap(find.text('Quitar el Vault'));
       await tester.pumpAndSettle();
       expect(calls, 2);

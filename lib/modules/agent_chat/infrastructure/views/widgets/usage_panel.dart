@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import '../../../../../shared/widgets/icon_action.dart';
+import '../../../../../shared/widgets/state_card.dart';
+import '../../../../../shared/widgets/status_chip.dart';
 
 import '../../../../../app/theme/tokens.dart';
 import '../../../../../app/theme/typography.dart';
@@ -21,12 +23,12 @@ class UsagePanel extends StatelessWidget {
     final percent = chat.contextReading?.percent;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: ChatLayout.gap,
+      spacing: WorkspaceLayout.sectionGap,
       children: [
-        _card([
+        _section([
           Row(
             children: [
-              Expanded(child: _heading('CONTEXTO')),
+              Expanded(child: _heading('Contexto')),
               IconAction(
                 compact: true,
                 label: chat.compacting
@@ -40,17 +42,20 @@ class UsagePanel extends StatelessWidget {
               ),
             ],
           ),
-          _caption(
-            percent == null
-                ? 'No disponible'
-                : '${percent.round()} % de la ventana ocupada',
-          ),
-          if (percent != null) _bar(percent),
+          if (percent == null)
+            const StateCard.empty(title: 'No disponible', compact: true)
+          else ...[
+            _caption('${percent.round()} % de la ventana ocupada'),
+            _bar(percent),
+          ],
         ]),
-        _card([
-          _heading('USO'),
-          if (chat.agents.isEmpty) _caption('No disponible'),
-          for (final agent in chat.agents) ...[
+        const Divider(height: ChatLayout.lineWidth),
+        _section([
+          _heading('Uso'),
+          if (chat.agents.isEmpty)
+            const StateCard.empty(title: 'No disponible', compact: true),
+          for (final (index, agent) in chat.agents.indexed) ...[
+            if (index > 0) const SizedBox(height: ChatLayout.rowGap),
             Text(
               agent.name,
               style: ChatTypography.emphasized.copyWith(color: colors.ink),
@@ -109,6 +114,11 @@ class UsagePanel extends StatelessWidget {
 
   Widget _window(String label, ChatUsage? reading) {
     final percent = reading?.percent;
+    final tone = percent == null || percent < 70
+        ? StatusTone.neutral
+        : percent >= 90
+        ? StatusTone.error
+        : StatusTone.warning;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       spacing: ChatLayout.tightGap,
@@ -118,11 +128,15 @@ class UsagePanel extends StatelessWidget {
           children: [
             _caption(label),
             Flexible(
-              child: _caption(
-                percent == null
-                    ? 'Este agente no informa su uso'
-                    : '${percent.round()} %',
-              ),
+              child: switch (percent) {
+                null => _caption('Este agente no informa su uso'),
+                _ when tone != StatusTone.neutral => StatusChip(
+                  label: '${percent.round()} % · cerca del límite',
+                  tone: tone,
+                  icon: Icons.warning_amber_outlined,
+                ),
+                _ => _caption('${percent.round()} %'),
+              },
             ),
           ],
         ),
@@ -139,15 +153,15 @@ class UsagePanel extends StatelessWidget {
       final color = percent >= 90
           ? scheme.error
           : percent >= 70
-          ? const Color(0xFFD99A1E)
+          ? colors.warningInk
           : scheme.primary;
       return Semantics(
         label: '${percent.round()} % usado',
         child: ClipRRect(
-          borderRadius: BorderRadius.circular(4),
+          borderRadius: WorkspaceLayout.statusRadius,
           child: LinearProgressIndicator(
             value: (percent / 100).clamp(0.0, 1.0),
-            minHeight: 6,
+            minHeight: ChatLayout.usageProgressHeight,
             color: color,
             backgroundColor: colors.line,
           ),
@@ -164,23 +178,18 @@ class UsagePanel extends StatelessWidget {
     return '${two(time.day)}/${two(time.month)} ${two(time.hour)}:${two(time.minute)}';
   }
 
-  Widget _heading(String text) =>
-      Text(text, style: ChatTypography.section.copyWith(color: colors.muted));
+  Widget _heading(String text) => Semantics(
+    header: true,
+    child: Text(
+      text,
+      style: BrandTypography.sectionTitle.copyWith(color: colors.ink),
+    ),
+  );
   Widget _caption(String text) =>
       Text(text, style: ChatTypography.caption.copyWith(color: colors.muted));
-  Widget _card(List<Widget> children) => DecoratedBox(
-    decoration: BoxDecoration(
-      color: colors.card,
-      border: Border.all(color: colors.line),
-      borderRadius: ChatLayout.cardRadius,
-    ),
-    child: Padding(
-      padding: ChatLayout.cardPadding,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: ChatLayout.gap,
-        children: children,
-      ),
-    ),
+  Widget _section(List<Widget> children) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    spacing: ChatLayout.gap,
+    children: children,
   );
 }

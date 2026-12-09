@@ -191,16 +191,24 @@ class ProjectConfigController extends ChangeNotifier {
     required bool submodules,
     bool reuseExisting = false,
   }) => _repository.cloneSpecs(
-    specs, parent, folder, submodules: submodules, reuseExisting: reuseExisting,
+    specs,
+    parent,
+    folder,
+    submodules: submodules,
+    reuseExisting: reuseExisting,
   );
 
   Future<bool> confirmSetup(
     ProjectConfiguration draft,
     String? path, {
     String? githubProjectNodeId,
-  }) => _write(() => _repository.confirmSetup(
-    draft, path, githubProjectNodeId: githubProjectNodeId,
-  ));
+  }) => _write(
+    () => _repository.confirmSetup(
+      draft,
+      path,
+      githubProjectNodeId: githubProjectNodeId,
+    ),
+  );
 
   Future<T?> _prepare<T>(Future<T> Function() operation) async {
     if (!canWrite) return null;

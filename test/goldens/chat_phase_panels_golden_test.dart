@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:umbrella_desktop/modules/agent_chat/infrastructure/views/widgets/agent_action.dart';
 import 'package:umbrella_desktop/modules/agent_chat/infrastructure/views/widgets/chat_diagram.dart';
 import 'package:umbrella_desktop/app/theme/app_theme.dart';
+import 'package:umbrella_desktop/modules/authentication/infrastructure/views/widgets/user_menu.dart';
 import 'package:umbrella_desktop/modules/agent_chat/application/chat_controller.dart';
 import 'package:umbrella_desktop/modules/agent_chat/infrastructure/views/chat_screen.dart';
 import 'package:umbrella_desktop/modules/terminal/infrastructure/views/terminal_panel.dart';
@@ -38,6 +39,8 @@ void main() {
     for (final panel in [
       'uso',
       'selector',
+      'agente',
+      'esfuerzo',
       'antigravity',
       'sesion',
       'buscar',
@@ -60,33 +63,44 @@ void main() {
             child: MaterialApp(
               theme: appTheme,
               debugShowCheckedModeBanner: false,
-              home: ChatScreen(
-                gateway: switch (panel) {
-                  'antigravity' => const _AntigravityGateway(),
-                  'terminal' => const _TerminalGateway(),
-                  'markdown' => const _MarkdownGateway(),
-                  _ => const _PanelGateway(),
-                },
-                localDateTime: _fixedLocalTime,
-                chooseAttachments: () async => [
-                  '/tmp/captura.png',
-                  '/tmp/notas.md',
-                ],
-                buildTerminal: panel != 'terminal'
-                    ? null
-                    : (commands, attach) => TerminalPanel(
-                        commands: commands,
-                        onAttachOutput: attach,
-                        transport: transport,
-                      ),
-                displayName: 'Nelson',
-                onConfiguration: _noop,
+              home: GoldenChatShell(
+                footer: UserMenu(
+                  displayName: 'Nelson',
+                  providerName: Future.value('GitHub'),
+                  onLogout: () async {},
+                ),
+                buildChat: (connect) => ChatScreen(
+                  onSidebarConnection: connect,
+                  sidebarVisible: true,
+                  gateway: switch (panel) {
+                    'antigravity' => const _AntigravityGateway(),
+                    'terminal' => const _TerminalGateway(),
+                    'markdown' => const _MarkdownGateway(),
+                    _ => const _PanelGateway(),
+                  },
+                  localDateTime: _fixedLocalTime,
+                  chooseAttachments: () async => [
+                    '/tmp/captura.png',
+                    '/tmp/notas.md',
+                  ],
+                  buildTerminal: panel != 'terminal'
+                      ? null
+                      : (commands, attach) => TerminalPanel(
+                          commands: commands,
+                          onAttachOutput: attach,
+                          transport: transport,
+                        ),
+                  onConfiguration: _noop,
+                  onOverview: _noop,
+                  onProjects: _noop,
+                ),
               ),
             ),
           ),
         );
         await tester.pumpAndSettle();
-        expect(find.text('004-agent-chat'), findsNWidgets(2));
+        expect(find.textContaining('Rama: 004-agent-chat'), findsOneWidget);
+        expect(find.text('004-agent-chat'), findsOneWidget);
         final composer = tester.getRect(find.byType(TextField));
         final attach = tester.getRect(
           find.byTooltip('Adjuntar imágenes o archivos'),
@@ -144,9 +158,25 @@ void main() {
           case 'selector':
             await tester.tap(find.text('Claude Code · sonnet'));
             await tester.pumpAndSettle();
+            await tester.tap(find.text('Más modelos'));
+            await tester.pumpAndSettle();
             expect(find.text('Otro modelo'), findsOneWidget);
+          case 'agente':
+            await tester.tap(find.text('Claude Code · sonnet'));
+            await tester.pumpAndSettle();
+            await tester.tap(find.text('Agente'));
+            await tester.pumpAndSettle();
+            expect(find.byTooltip('Volver a detectar'), findsOneWidget);
+          case 'esfuerzo':
+            await tester.tap(find.text('Claude Code · sonnet'));
+            await tester.pumpAndSettle();
+            await tester.tap(find.text('Esfuerzo'));
+            await tester.pumpAndSettle();
+            expect(find.text('Medio'), findsOneWidget);
           case 'antigravity':
             await tester.tap(find.text('Claude Code · sonnet'));
+            await tester.pumpAndSettle();
+            await tester.tap(find.text('Agente'));
             await tester.pumpAndSettle();
             expect(
               find.text(
@@ -158,6 +188,8 @@ void main() {
             await tester.tap(
               find.byTooltip('Renombrar o eliminar sesión').last,
             );
+            await tester.pumpAndSettle();
+            await tester.tap(find.text('Eliminar'));
             await tester.pumpAndSettle();
             expect(find.text('Eliminar esta sesión'), findsOneWidget);
           case 'buscar':
@@ -185,8 +217,9 @@ void main() {
             await tester.pump();
             await tester.tap(find.byTooltip('Enviar'));
             await tester.pumpAndSettle();
-            await tester.ensureVisible(find.byTooltip('Ver opciones'));
-            await tester.tap(find.byTooltip('Ver opciones'));
+            final options = find.widgetWithText(OutlinedButton, 'Ver opciones');
+            await tester.ensureVisible(options);
+            await tester.tap(options);
             await tester.pumpAndSettle();
             expect(
               find.byTooltip('Resumir la conversación y cambiar'),

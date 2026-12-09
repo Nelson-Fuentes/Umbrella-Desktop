@@ -12,6 +12,7 @@ import 'package:umbrella_desktop/modules/authentication/infrastructure/views/log
 import 'package:umbrella_desktop/modules/authentication/infrastructure/views/widgets/device_code_panel.dart';
 import 'package:umbrella_desktop/modules/authentication/infrastructure/views/widgets/provider_button.dart';
 import 'package:umbrella_desktop/shared/widgets/brand_lockup.dart';
+import 'package:umbrella_desktop/shared/widgets/surface_card.dart';
 
 import '../../../../helpers/fake_auth_repository.dart';
 
@@ -23,7 +24,7 @@ class _Launcher implements UrlLauncherPort {
 void main() {
   final card = find.byWidgetPredicate(
     (widget) =>
-        widget is Container && widget.padding == WorkspaceLayout.loginPadding,
+        widget is SurfaceCard && widget.padding == WorkspaceLayout.loginPadding,
   );
 
   testWidgets('device codes stay on one line inside the 420 px card', (
@@ -77,7 +78,10 @@ void main() {
         find.textContaining('No pudimos abrir el navegador'),
         findsOneWidget,
       );
-      expect(find.text('https://github.com/login/device'), findsOneWidget);
+      expect(
+        find.widgetWithText(FilledButton, 'Abrir github.com/login/device'),
+        findsOneWidget,
+      );
     }
     final messenger = tester.binding.defaultBinaryMessenger;
     String? copied;
@@ -133,10 +137,13 @@ void main() {
         .toList();
     expect(Size(umbrella.width!, umbrella.height!), const Size(40, 43));
     expect(Size(githubIcon.width!, githubIcon.height!), const Size(20, 20));
-    expect(tester.getSize(find.byType(ProviderButton).first).width, 380);
+    expect(
+      tester.getSize(find.byType(ProviderButton).first).width,
+      WorkspaceLayout.loginWidth - WorkspaceLayout.loginPadding.horizontal,
+    );
     expect(
       tester.widget<FilledButton>(github).style!.padding!.resolve({}),
-      const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
+      WorkspaceLayout.actionPadding,
     );
   });
 
@@ -216,7 +223,10 @@ void main() {
         await tester.tap(github);
         await tester.pump();
         expect(find.text('TEST-CODE'), findsOneWidget);
-        expect(find.byTooltip('Abrir GitHub'), findsOneWidget);
+        expect(
+          find.widgetWithText(FilledButton, 'Abrir github.com/login/device'),
+          findsOneWidget,
+        );
         expect(find.byTooltip('Cancelar'), findsOneWidget);
         await tester.pump(const Duration(seconds: 1));
         await tester.pumpAndSettle();

@@ -7,6 +7,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:umbrella_desktop/app/providers.dart';
 import 'package:umbrella_desktop/app/router.dart';
+import 'package:umbrella_desktop/app/theme/tokens.dart';
+import 'package:umbrella_desktop/modules/agent_chat/infrastructure/views/chat_screen.dart';
 import 'package:umbrella_desktop/modules/authentication/application/ports/url_launcher_port.dart';
 import 'package:umbrella_desktop/modules/authentication/application/services/auth_controller.dart';
 import 'package:umbrella_desktop/modules/authentication/application/services/login_controller.dart';
@@ -21,7 +23,9 @@ import 'package:umbrella_desktop/modules/project_config/domain/entities/known_pr
 import 'package:umbrella_desktop/modules/project_config/domain/entities/project_configuration.dart';
 import 'package:umbrella_desktop/modules/project_config/domain/enums/schema_compatibility_status.dart';
 import 'package:umbrella_desktop/modules/project_config/domain/repositories/project_config_repository.dart';
+import 'package:umbrella_desktop/modules/project_config/infrastructure/views/dialogs/remove_known_project_dialog.dart';
 import 'package:umbrella_desktop/modules/project_config/infrastructure/views/project_config_screen.dart';
+import 'package:umbrella_desktop/modules/project_config/infrastructure/views/project_overview_screen.dart';
 import 'package:umbrella_desktop/modules/project_config/infrastructure/views/widgets/active_project_sidebar_card.dart';
 import 'package:umbrella_desktop/modules/project_config/infrastructure/views/widgets/known_projects_section.dart';
 import 'package:umbrella_desktop/modules/workspace/domain/entities/project.dart';
@@ -31,6 +35,8 @@ import 'package:umbrella_desktop/modules/workspace/domain/enums/project_status.d
 import 'package:umbrella_desktop/modules/workspace/infrastructure/views/projects_workspace_screen.dart';
 import 'package:umbrella_desktop/modules/workspace/infrastructure/views/widgets/project_card.dart';
 import 'package:umbrella_desktop/shared/widgets/project_list_card.dart';
+import 'package:umbrella_desktop/shared/widgets/sidebar_navigation.dart';
+import 'package:umbrella_desktop/shared/widgets/status_chip.dart';
 import 'package:umbrella_desktop/src/rust/api/authentication.dart' as wire;
 
 import '../helpers/fake_auth_repository.dart';
@@ -86,49 +92,64 @@ void main() {
     await tester.pumpWidget(MaterialApp.router(routerConfig: router));
     await tester.pumpAndSettle();
 
-    Future<void> openRemoval(String name, String action) async {
+    Future<void> openRemoval(String name) async {
+      final entry = find.widgetWithText(ProjectListCard, name);
       final removal = find.descendant(
-        of: find.widgetWithText(InkWell, name),
-        matching: find.widgetWithText(TextButton, action),
+        of: entry,
+        matching: find.byTooltip('Quitar de Umbrella'),
       );
+      expect(removal, findsOneWidget);
+      await tester.ensureVisible(removal);
       await tester.tap(removal);
       await tester.pumpAndSettle();
     }
 
-    final confirm = find.descendant(
-      of: find.byType(AlertDialog),
-      matching: find.widgetWithText(TextButton, 'Quitar de Umbrella'),
-    );
-    await openRemoval('second', 'Quitar de Umbrella');
+    final dialog = find.byType(RemoveKnownProjectDialog);
+    Finder dialogText(String text) =>
+        find.descendant(of: dialog, matching: find.text(text));
+
+    Future<void> confirmRemoval() async {
+      final confirm = find.descendant(
+        of: dialog,
+        matching: find.widgetWithText(TextButton, 'Quitar de Umbrella'),
+      );
+      expect(confirm, findsOneWidget);
+      await tester.ensureVisible(confirm);
+      await tester.pumpAndSettle();
+      await tester.tap(confirm.hitTestable());
+      await tester.pumpAndSettle();
+    }
+
+    await openRemoval('second');
     expect(find.textContaining('.umbrella/config.json'), findsOneWidget);
     await tester.tap(find.byTooltip('Cancelar'));
     await tester.pumpAndSettle();
     expect(config.removalAttempts, 0);
-    expect(find.widgetWithText(InkWell, 'second'), findsNWidgets(2));
+    expect(find.widgetWithText(InkWell, 'second'), findsOneWidget);
 
     config.rejectRemoval = true;
-    await openRemoval('second', 'Quitar de Umbrella');
-    await tester.tap(confirm);
-    await tester.pumpAndSettle();
+    await openRemoval('second');
+    await confirmRemoval();
+    expect(dialog, findsOneWidget);
+    expect(config.removalAttempts, 1);
     expect(
-      find.text('No pudimos quitar el proyecto. Vuelve a intentarlo.'),
+      dialogText('No pudimos quitar el proyecto. Vuelve a intentarlo.'),
       findsOneWidget,
     );
     expect(config._activeId, 'first');
     expect(config._projects, hasLength(2));
 
     config.rejectRemoval = false;
-    await tester.tap(confirm);
-    await tester.pumpAndSettle();
+    await confirmRemoval();
+    expect(dialog, findsNothing);
+    expect(config.removalAttempts, 2);
+    expect(router.routerDelegate.currentConfiguration.uri.path, '/projects');
     expect(find.widgetWithText(InkWell, 'second'), findsNothing);
     expect(find.widgetWithText(ProjectCard, 'Tablero second'), findsOneWidget);
     expect(config._activeId, 'first');
 
-    router.go('/projects/config');
-    await tester.pumpAndSettle();
-    await openRemoval('first', 'Quitar');
-    await tester.tap(confirm);
-    await tester.pumpAndSettle();
+    await openRemoval('first');
+    await confirmRemoval();
     expect(router.routerDelegate.currentConfiguration.uri.path, '/projects');
     expect(find.widgetWithText(InkWell, 'first'), findsNothing);
     expect(find.text('Sin proyecto activo'), findsOneWidget);
@@ -164,17 +185,45 @@ void main() {
       await tester.pumpWidget(MaterialApp.router(routerConfig: router));
       await tester.pumpAndSettle();
 
-      Finder section({required bool compact}) => find.byWidgetPredicate(
-        (widget) => widget is KnownProjectsSection && widget.compact == compact,
+      final sidebar = tester.element(find.byType(ProjectSidebar));
+      expect(find.text('Buscar'), findsOneWidget);
+      expect(
+        tester.widget<TextField>(find.byType(TextField)).decoration?.labelText,
+        'Busca un proyecto agregado o pendiente…',
       );
-      Finder entry(String title, {required bool compact}) => find.descendant(
-        of: section(compact: compact),
+
+      Finder entry(String title) => find.descendant(
+        of: find.byType(KnownProjectsSection),
         matching: find.widgetWithText(InkWell, title),
       );
       Finder activeCard(String title) => find.descendant(
-        of: entry(title, compact: false),
-        matching: find.textContaining('· Activo'),
+        of: entry(title),
+        matching: find.widgetWithText(StatusChip, 'Activo'),
       );
+      Finder screenAction(Type screen, String tooltip) => find.descendant(
+        of: find.byType(screen),
+        matching: find.byTooltip(tooltip),
+      );
+      String activeRoute() =>
+          router.routerDelegate.currentConfiguration.last.route.path;
+      final overviewConfiguration = screenAction(
+        ProjectOverviewScreen,
+        'Configuración',
+      );
+      final configurationBack = screenAction(ProjectConfigScreen, 'Volver');
+      final chatBack = screenAction(ChatScreen, 'Volver');
+      final openChat = screenAction(ProjectOverviewScreen, 'Abrir chat →');
+
+      Future<void> tapAction(Finder action) async {
+        expect(action, findsOneWidget);
+        await tester.ensureVisible(action);
+        await tester.pumpAndSettle();
+        final visibleAction = action.hitTestable();
+        expect(visibleAction, findsOneWidget);
+        await tester.tap(visibleAction);
+        await tester.pumpAndSettle();
+      }
+
       void expectSelection(String title) {
         expect(
           find.descendant(
@@ -183,21 +232,10 @@ void main() {
           ),
           findsOneWidget,
         );
-        expect(
-          tester
-              .widget<ListTile>(
-                find.descendant(
-                  of: section(compact: true),
-                  matching: find.widgetWithText(ListTile, title),
-                ),
-              )
-              .selected,
-          isTrue,
-        );
       }
 
       expectSelection('first');
-      expect(entry('second', compact: false), findsOneWidget);
+      expect(entry('second'), findsOneWidget);
       expect(activeCard('first'), findsOneWidget);
       expect(find.text('Tablero registrado'), findsNothing);
       expect(
@@ -207,100 +245,66 @@ void main() {
       final added = find.widgetWithText(ProjectListCard, 'first');
       final pending = find.widgetWithText(ProjectListCard, 'Pendiente first');
       expect(tester.getSize(added).width, tester.getSize(pending).width);
-      for (final card in [added, pending]) {
+      for (final (card, active) in [(added, true), (pending, false)]) {
         final surface = tester.widget<Material>(
           find.descendant(of: card, matching: find.byType(Material)).first,
         );
-        final scheme = Theme.of(tester.element(card)).colorScheme;
-        expect(surface.color, scheme.surface);
+        final context = tester.element(card);
         expect(
-          (surface.shape! as RoundedRectangleBorder).side.color,
-          card == added ? scheme.primary : scheme.outline,
+          surface.color,
+          active ? context.palette.selected : context.brand.surface,
         );
       }
 
       await tester.enterText(find.byType(TextField), 'OCTOCAT/SECOND');
       await tester.pumpAndSettle();
-      expect(entry('first', compact: false), findsNothing);
-      expect(entry('first', compact: true), findsNothing);
-      expect(entry('second', compact: false), findsOneWidget);
-      expect(entry('second', compact: true), findsOneWidget);
+      expect(entry('first'), findsNothing);
+      expect(entry('second'), findsOneWidget);
 
-      await tester.tap(entry('second', compact: false));
-      await tester.pumpAndSettle();
-      expect(
-        router.routerDelegate.currentConfiguration.uri.path,
-        '/projects/overview',
-      );
-      expect(find.byTooltip('Abrir chat →'), findsOneWidget);
-      await tester.tap(find.byTooltip('Configuración'));
-      await tester.pumpAndSettle();
+      await tapAction(entry('second'));
+      expect(tester.element(find.byType(ProjectSidebar)), same(sidebar));
+      expect(activeRoute(), '/projects/overview');
+      expect(openChat, findsOneWidget);
+      await tapAction(overviewConfiguration);
+      expect(activeRoute(), '/projects/config');
       expect(find.byType(ProjectConfigScreen), findsOneWidget);
       expectSelection('second');
       expect(boards.scopes.last, 'second');
 
-      await tester.tap(find.byTooltip('Volver'));
-      await tester.pumpAndSettle();
-      expect(find.byTooltip('Abrir chat →'), findsOneWidget);
-      await tester.tap(find.byTooltip('Abrir chat →'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Volver'));
-      await tester.pumpAndSettle();
-      expect(find.byTooltip('Abrir chat →'), findsOneWidget);
+      await tapAction(configurationBack);
+      expect(activeRoute(), '/projects/overview');
+      expect(openChat, findsOneWidget);
+      await tapAction(openChat);
+      expect(activeRoute(), '/projects/chat');
+      await tapAction(chatBack);
+      expect(activeRoute(), '/projects/overview');
+      expect(openChat, findsOneWidget);
       router.go('/projects/chat');
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Volver'));
-      await tester.pumpAndSettle();
-      expect(find.byTooltip('Abrir chat →'), findsOneWidget);
-      await tester.tap(find.byTooltip('Abrir chat →'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Proyectos'));
-      await tester.pumpAndSettle();
-      expect(entry('first', compact: false), findsOneWidget);
-      await tester.tap(entry('first', compact: false));
-      await tester.pumpAndSettle();
-      expect(
-        router.routerDelegate.currentConfiguration.uri.path,
-        '/projects/overview',
+      await tapAction(chatBack);
+      expect(activeRoute(), '/projects/overview');
+      expect(openChat, findsOneWidget);
+      await tapAction(openChat);
+      await tapAction(
+        find.widgetWithText(SidebarNavItem, 'Todos los proyectos'),
       );
+      expect(entry('first'), findsOneWidget);
+      await tapAction(entry('first'));
+      expect(activeRoute(), '/projects/overview');
       expect(boards.scopes.last, 'first');
       router.go('/projects/config');
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Volver'));
-      await tester.pumpAndSettle();
-      expect(find.byTooltip('Abrir chat →'), findsOneWidget);
-      router.go('/projects/config');
-      await tester.pumpAndSettle();
-
-      final compactTitle = find.descendant(
-        of: entry('first', compact: true),
-        matching: find.text('first'),
-      );
-      await tester.tapAt(tester.getCenter(compactTitle));
-      await tester.pumpAndSettle();
-      expect(
-        router.routerDelegate.currentConfiguration.uri.path,
-        '/projects/overview',
-      );
-      await tester.tap(find.byTooltip('Configuración'));
-      await tester.pumpAndSettle();
-      expectSelection('first');
-
-      final configure = find.descendant(
-        of: entry('second', compact: true),
-        matching: find.byTooltip('Configurar'),
-      );
-      await tester.tap(configure);
-      await tester.pumpAndSettle();
-      expectSelection('second');
-      expect(find.byType(ProjectConfigScreen), findsOneWidget);
+      await tapAction(configurationBack);
+      expect(activeRoute(), '/projects/overview');
+      expect(openChat, findsOneWidget);
 
       await tester.tap(find.byTooltip('Cambiar de proyecto'));
       await tester.pumpAndSettle();
       await tester.tap(find.widgetWithText(PopupMenuItem<String>, 'first'));
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Configuración'));
-      await tester.pumpAndSettle();
+      expect(activeRoute(), '/projects/overview');
+      await tapAction(find.widgetWithText(SidebarNavItem, 'Configuración'));
+      expect(activeRoute(), '/projects/config');
       expectSelection('first');
 
       final screen = tester.widget<ProjectConfigScreen>(
@@ -325,7 +329,7 @@ void main() {
 
       router.go('/projects');
       await tester.pumpAndSettle();
-      expect(entry('new-specs', compact: false), findsOneWidget);
+      expect(entry('new-specs'), findsOneWidget);
       expect(activeCard('new-specs'), findsOneWidget);
 
       final restarted = createRouter(
@@ -399,14 +403,20 @@ void main() {
         expect(find.text('TEST-CODE'), findsOneWidget);
         await tester.pump(const Duration(seconds: 2));
         expect(core.pollCount, 0);
-        await tester.tap(find.byTooltip('Simular autorización'));
+        final simulate = find.widgetWithText(
+          FilledButton,
+          'Simular autorización',
+        );
+        await tester.ensureVisible(simulate);
+        await tester.pumpAndSettle();
+        await tester.tap(simulate.hitTestable());
         await tester.pump();
         await tester.pump(const Duration(seconds: 1));
         await tester.pumpAndSettle();
         expect(core.pollCount, 1);
       } else {
         expect(core.pollCount, 0);
-        expect(find.byTooltip('Abrir GitHub'), findsNothing);
+        expect(find.widgetWithText(FilledButton, 'Abrir GitHub'), findsNothing);
       }
       expect(delegate.currentConfiguration.uri.path, '/login');
       expect(find.text(entry.value), findsOneWidget);

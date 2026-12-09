@@ -12,7 +12,8 @@ class StartLogin {
   call(String providerId) async {
     final challenge = await _repository.beginLogin(providerId);
     final expiresAt = DateTime.now().add(challenge.expiresIn);
-    final browserFailed = challenge.verificationUri != null &&
+    final browserFailed =
+        challenge.verificationUri != null &&
         !await openVerificationUri(challenge);
     return (
       challenge: challenge,

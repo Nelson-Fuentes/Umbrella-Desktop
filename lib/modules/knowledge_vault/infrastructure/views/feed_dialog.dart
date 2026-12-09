@@ -1,5 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../app/theme/tokens.dart';
+import '../../../../shared/widgets/dialog_frame.dart';
+import '../../../../shared/widgets/notice.dart';
+import '../../../../shared/widgets/status_chip.dart';
+import '../../../../shared/widgets/surface_card.dart';
 import '../../application/vault_feed_gateway.dart';
 import '../../application/vault_rules_gateway.dart';
 
@@ -78,42 +83,55 @@ class _FeedDialogState extends State<FeedDialog> {
         final agent = _agent ?? available.firstOrNull;
         final info = preview.data;
         final efforts = agent?.efforts(_model) ?? const <String, String>{};
-        return AlertDialog(
-          title: const Text('Alimentar el Vault'),
-          scrollable: true,
-          content: SizedBox(
-            width: 520,
-            child: Column(
-              spacing: 12,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const Text(
-                  'El agente leerá el repositorio de especificaciones y actualizará las notas del Vault.',
+        return DialogFrame(
+          title: 'Alimentar el Vault',
+          content: Column(
+            spacing: WorkspaceLayout.sectionGap,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Text(
+                'El agente leerá el repositorio de especificaciones y actualizará las notas del Vault.',
+              ),
+              if (agents.connectionState != ConnectionState.done ||
+                  preview.connectionState != ConnectionState.done)
+                const LinearProgressIndicator(
+                  minHeight: WorkspaceLayout.progressHeight,
                 ),
-                if (agents.connectionState != ConnectionState.done ||
-                    preview.connectionState != ConnectionState.done)
-                  const LinearProgressIndicator(),
-                if (agents.hasError) Text(agents.error.toString()),
-                if (preview.hasError) ...[
-                  Text(preview.error.toString()),
-                  TextButton(
-                    onPressed: () => setState(
-                      () => _preview = widget.gateway.prepareFeed(
-                        widget.projectId,
+              if (agents.hasError)
+                Notice(compact: true, title: agents.error.toString()),
+              if (preview.hasError)
+                Notice(
+                  compact: true,
+                  title: preview.error.toString(),
+                  actions: [
+                    TextButton(
+                      onPressed: () => setState(
+                        () => _preview = widget.gateway.prepareFeed(
+                          widget.projectId,
+                        ),
                       ),
+                      child: const Text('Volver a comprobar'),
                     ),
-                    child: const Text('Volver a comprobar'),
-                  ),
-                ],
-                if (agents.hasData && available.isEmpty)
-                  const Text('No hay agentes disponibles.'),
-                if (info != null) ...[
-                  Text(
-                    info.defaultRules
+                  ],
+                ),
+              if (agents.hasData && available.isEmpty)
+                const Notice(
+                  compact: true,
+                  tone: StatusTone.warning,
+                  title: 'No hay agentes disponibles.',
+                ),
+              if (info != null) ...[
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: StatusChip(
+                    label: info.defaultRules
                         ? 'Reglas de SDD Umbrella'
                         : 'Reglas propias del Vault y metodología SDD Umbrella',
                   ),
-                  ExpansionTile(
+                ),
+                SurfaceCard(
+                  padding: EdgeInsets.zero,
+                  child: ExpansionTile(
                     title: Text('Áreas pendientes (${info.areas.length})'),
                     subtitle: const Text(
                       'El chat muestra el avance y pide confirmación entre tandas.',
@@ -126,8 +144,11 @@ class _FeedDialogState extends State<FeedDialog> {
                         ),
                     ],
                   ),
-                  if (info.warnings.isNotEmpty)
-                    CheckboxListTile(
+                ),
+                if (info.warnings.isNotEmpty)
+                  SurfaceCard(
+                    padding: EdgeInsets.zero,
+                    child: CheckboxListTile(
                       value: _confirmed,
                       onChanged: _busy
                           ? null
@@ -136,53 +157,53 @@ class _FeedDialogState extends State<FeedDialog> {
                       title: const Text('Continuar con los cambios detectados'),
                       subtitle: Text(info.warnings.join('\n')),
                     ),
-                ],
-                if (agent != null) ...[
-                  _selector<FeedAgent>(
-                    'Agente',
-                    agent,
-                    {for (final a in available) a: a.name},
-                    (value) => setState(() {
-                      _agent = value;
-                      _model = '';
-                      _effort = '';
-                    }),
                   ),
-                  _selector<String>(
-                    'Modelo',
-                    _model,
-                    {
-                      '': 'Predeterminado',
-                      for (final model in agent.models) model: model,
-                      if (agent.freeModelEntry) _custom: 'Otro modelo',
-                    },
-                    (value) => setState(() {
-                      _model = value;
-                      _effort = '';
-                    }),
-                    key: ValueKey(agent.id),
-                  ),
-                  if (_model == _custom)
-                    TextField(
-                      controller: _customModel,
-                      enabled: !_busy,
-                      onChanged: (_) => setState(() {}),
-                      decoration: const InputDecoration(
-                        labelText: 'Nombre del modelo',
-                      ),
-                    ),
-                  if (efforts.isNotEmpty)
-                    _selector<String>(
-                      'Esfuerzo',
-                      _effort,
-                      {'': 'Predeterminado', ...efforts},
-                      (value) => setState(() => _effort = value),
-                      key: ValueKey((agent.id, _model)),
-                    ),
-                ],
-                if (_error case final error?) Text(error),
               ],
-            ),
+              if (agent != null) ...[
+                _selector<FeedAgent>(
+                  'Agente',
+                  agent,
+                  {for (final a in available) a: a.name},
+                  (value) => setState(() {
+                    _agent = value;
+                    _model = '';
+                    _effort = '';
+                  }),
+                ),
+                _selector<String>(
+                  'Modelo',
+                  _model,
+                  {
+                    '': 'Predeterminado',
+                    for (final model in agent.models) model: model,
+                    if (agent.freeModelEntry) _custom: 'Otro modelo',
+                  },
+                  (value) => setState(() {
+                    _model = value;
+                    _effort = '';
+                  }),
+                  key: ValueKey(agent.id),
+                ),
+                if (_model == _custom)
+                  TextField(
+                    controller: _customModel,
+                    enabled: !_busy,
+                    onChanged: (_) => setState(() {}),
+                    decoration: const InputDecoration(
+                      labelText: 'Nombre del modelo',
+                    ),
+                  ),
+                if (efforts.isNotEmpty)
+                  _selector<String>(
+                    'Esfuerzo',
+                    _effort,
+                    {'': 'Predeterminado', ...efforts},
+                    (value) => setState(() => _effort = value),
+                    key: ValueKey((agent.id, _model)),
+                  ),
+              ],
+              if (_error case final error?) Notice(compact: true, title: error),
+            ],
           ),
           actions: [
             TextButton(

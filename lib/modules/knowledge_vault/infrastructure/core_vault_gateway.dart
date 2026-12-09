@@ -13,7 +13,15 @@ import '../domain/vault_location.dart';
 import '../domain/vault_structure.dart';
 
 class CoreVaultGateway
-    implements VaultGateway, VaultScanGateway, VaultRulesGateway, AgentRulesGateway, VaultFeedGateway, VaultTemplateGateway, SessionNoteApproval, VaultRemovalGateway {
+    implements
+        VaultGateway,
+        VaultScanGateway,
+        VaultRulesGateway,
+        AgentRulesGateway,
+        VaultFeedGateway,
+        VaultTemplateGateway,
+        SessionNoteApproval,
+        VaultRemovalGateway {
   const CoreVaultGateway();
 
   @override
@@ -21,21 +29,32 @@ class CoreVaultGateway
     final raw = await native.vaultRemovalPreview(projectId: projectId);
     if (raw == null) return null;
     final data = _map(raw);
-    return (location: data['location'] as String, submodule: data['submodule'] as bool);
+    return (
+      location: data['location'] as String,
+      submodule: data['submodule'] as bool,
+    );
   }
 
   @override
-  Future<void> unlink(String projectId, VaultRemoval confirmed) => native.unlinkVault(
-    projectId: projectId,
-    confirmed: jsonEncode({
-      'location': confirmed.location,
-      'submodule': confirmed.submodule,
-    }),
-  );
+  Future<void> unlink(String projectId, VaultRemoval confirmed) =>
+      native.unlinkVault(
+        projectId: projectId,
+        confirmed: jsonEncode({
+          'location': confirmed.location,
+          'submodule': confirmed.submodule,
+        }),
+      );
 
   @override
-  Future<List<SessionDraft>> drafts(String project, List<String> paths) async => [
-    for (final note in jsonDecode(await native.sessionDraftNotes(projectId: project, paths: paths)) as List)
+  Future<List<SessionDraft>> drafts(
+    String project,
+    List<String> paths,
+  ) async => [
+    for (final note
+        in jsonDecode(
+              await native.sessionDraftNotes(projectId: project, paths: paths),
+            )
+            as List)
       (
         path: note[0] as String,
         id: note[1] as String,
@@ -45,12 +64,39 @@ class CoreVaultGateway
   ];
 
   @override
-  Future<int> approve(String project, List<String> ids, {required bool confirmReviewed}) async =>
-      (await approveNotes(project, ids, confirmReviewed: confirmReviewed)).count;
+  Future<int> approve(
+    String project,
+    List<String> ids, {
+    required bool confirmReviewed,
+  }) async => (await approveNotes(
+    project,
+    ids,
+    confirmReviewed: confirmReviewed,
+  )).count;
 
   @override
-  Future<void> createVault(String projectId, String path, {required bool useTemplate}) =>
-      native.applyTemplate(projectId: projectId, location: path, useTemplate: useTemplate);
+  Future<void> createVault(
+    String projectId,
+    String path, {
+    required bool useTemplate,
+  }) => native.applyTemplate(
+    projectId: projectId,
+    location: path,
+    useTemplate: useTemplate,
+  );
+
+  @override
+  Future<void> createVaultInRepository(
+    String projectId,
+    String repositoryUrl,
+    String path, {
+    required bool useTemplate,
+  }) => native.applyTemplateToNewRepository(
+    projectId: projectId,
+    repositoryUrl: repositoryUrl,
+    location: path,
+    useTemplate: useTemplate,
+  );
 
   @override
   Future<FeedPreview> prepareFeed(String projectId) async {
@@ -68,15 +114,27 @@ class CoreVaultGateway
 
   @override
   Future<RulesChat> startFeed(
-    String projectId, String agent, String? model, String? effort, {
+    String projectId,
+    String agent,
+    String? model,
+    String? effort, {
     required String expected,
     required bool confirmed,
   }) async {
-    final data = _map(await native.startFeed(
-      projectId: projectId, agent: agent, model: model, effort: effort,
-      expected: expected, confirmed: confirmed,
-    ));
-    return (sessionId: data['session_id'] as String, prompt: data['prompt'] as String);
+    final data = _map(
+      await native.startFeed(
+        projectId: projectId,
+        agent: agent,
+        model: model,
+        effort: effort,
+        expected: expected,
+        confirmed: confirmed,
+      ),
+    );
+    return (
+      sessionId: data['session_id'] as String,
+      prompt: data['prompt'] as String,
+    );
   }
 
   @override
@@ -94,7 +152,8 @@ class CoreVaultGateway
         for (final note in listing['notes'] as List)
           (
             path: note['path'] as String,
-            title: note['title'] as String? ??
+            title:
+                note['title'] as String? ??
                 (note['path'] as String).split(RegExp(r'[/\\]')).last,
             status: switch (note['status']) {
               'draft' => VaultNoteStatus.draft,
@@ -110,10 +169,16 @@ class CoreVaultGateway
 
   @override
   Future<VaultNoteResult> approveNotes(
-    String projectId, List<String> paths, {required bool confirmReviewed}
-  ) async => _noteResult(await native.approveNotes(
-    projectId: projectId, ids: paths, confirmReviewed: confirmReviewed,
-  ));
+    String projectId,
+    List<String> paths, {
+    required bool confirmReviewed,
+  }) async => _noteResult(
+    await native.approveNotes(
+      projectId: projectId,
+      ids: paths,
+      confirmReviewed: confirmReviewed,
+    ),
+  );
 
   @override
   Future<String> readNote(String projectId, String path) =>
@@ -128,17 +193,26 @@ class CoreVaultGateway
       native.vaultIsSubmodule(projectId: projectId);
 
   @override
-  Future<void> commitVault(String projectId, String message, {required bool confirmPointer}) =>
-      native.commitVault(
-        projectId: projectId, message: message, approved: true,
-        confirmPointer: confirmPointer,
-      );
+  Future<void> commitVault(
+    String projectId,
+    String message, {
+    required bool confirmPointer,
+  }) => native.commitVault(
+    projectId: projectId,
+    message: message,
+    approved: true,
+    confirmPointer: confirmPointer,
+  );
 
-  Map<String, dynamic> _map(String encoded) => jsonDecode(encoded) as Map<String, dynamic>;
+  Map<String, dynamic> _map(String encoded) =>
+      jsonDecode(encoded) as Map<String, dynamic>;
 
   VaultNoteResult _noteResult(String encoded) {
     final data = _map(encoded);
-    return (count: data['count'] as int, skipped: (data['skipped'] as List).cast<String>());
+    return (
+      count: data['count'] as int,
+      skipped: (data['skipped'] as List).cast<String>(),
+    );
   }
 
   @override
@@ -174,7 +248,9 @@ class CoreVaultGateway
     'linked' => RulesLinkOutcome.linked,
     'synchronized' => RulesLinkOutcome.synchronized,
     'symlink_unsupported' => RulesLinkOutcome.symlinkUnsupported,
-    final outcome => throw StateError('Resultado de vinculación desconocido: $outcome'),
+    final outcome => throw StateError(
+      'Resultado de vinculación desconocido: $outcome',
+    ),
   };
 
   @override
@@ -184,10 +260,20 @@ class CoreVaultGateway
     String? model,
     String proposal,
   ) async {
-    final result = jsonDecode(await native.startAgentRulesChat(
-      projectId: projectId, agent: agent, model: model, proposal: proposal,
-    )) as Map<String, dynamic>;
-    return (sessionId: result['session_id'] as String, prompt: result['prompt'] as String);
+    final result =
+        jsonDecode(
+              await native.startAgentRulesChat(
+                projectId: projectId,
+                agent: agent,
+                model: model,
+                proposal: proposal,
+              ),
+            )
+            as Map<String, dynamic>;
+    return (
+      sessionId: result['session_id'] as String,
+      prompt: result['prompt'] as String,
+    );
   }
 
   @override
@@ -225,14 +311,16 @@ class CoreVaultGateway
     String? model,
     String proposal,
   ) async {
-    final result = jsonDecode(
-      await native.startRulesChat(
-        projectId: projectId,
-        agent: agent,
-        model: model,
-        proposal: proposal,
-      ),
-    ) as Map<String, dynamic>;
+    final result =
+        jsonDecode(
+              await native.startRulesChat(
+                projectId: projectId,
+                agent: agent,
+                model: model,
+                proposal: proposal,
+              ),
+            )
+            as Map<String, dynamic>;
     return (
       sessionId: result['session_id'] as String,
       prompt: result['prompt'] as String,

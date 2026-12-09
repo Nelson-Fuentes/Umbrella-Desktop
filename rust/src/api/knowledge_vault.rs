@@ -92,7 +92,13 @@ pub async fn commit_vault(
     project_id: String, message: String, approved: bool, confirm_pointer: bool,
 ) -> anyhow::Result<()> {
     tokio::task::spawn_blocking(move || {
-        knowledge_vault::commit_vault(core()?.project_config(), &project_id, &message, approved, confirm_pointer)
+        let projects = core()?.project_config();
+        let token = match tokio::runtime::Handle::current().block_on(projects.clone_token()) {
+            Ok(token) => Some(token),
+            Err(umbrella_core::project_config::ProjectConfigError::NotAuthenticated) => None,
+            Err(error) => return Err(git_credentials_error(error)),
+        };
+        knowledge_vault::commit_vault(projects, &project_id, &message, approved, confirm_pointer, token.as_deref())
             .map_err(anyhow::Error::msg)
     }).await?
 }
@@ -172,16 +178,54 @@ pub async fn start_rules_chat(
     Ok(serde_json::to_string(&chat)?)
 }
 
+/// Git usa el token de la sesión para leer repositorios privados de GitHub.
+fn authorize_git() -> anyhow::Result<String> {
+    let projects = core()?.project_config();
+    run_vault_request(|| async {
+        projects.clone_token().await.map_err(git_credentials_error)
+    })
+}
+
+fn run_vault_request<T: Send, F, Fut>(request: F) -> anyhow::Result<T>
+where
+    F: FnOnce() -> Fut + Send,
+    Fut: std::future::Future<Output = anyhow::Result<T>>,
+{
+    let run = move || {
+        tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()?
+            .block_on(request())
+    };
+    if tokio::runtime::Handle::try_current().is_ok() {
+        // Las entradas síncronas de FRB también pueden invocarse desde Tokio.
+        std::thread::scope(|scope| {
+            std::thread::Builder::new()
+                .spawn_scoped(scope, run)?
+                .join()
+                .map_err(|_| anyhow::anyhow!("Falló la solicitud de credenciales de GitHub."))?
+        })
+    } else {
+        run()
+    }
+}
+
+fn git_credentials_error(error: umbrella_core::project_config::ProjectConfigError) -> anyhow::Error {
+    anyhow::anyhow!("No se pudieron obtener las credenciales de GitHub: {error}")
+}
+
 fn link_existing_vault(
     project_id: String,
     repository_url: String,
     location: String,
 ) -> anyhow::Result<()> {
+    let token = authorize_git()?;
     umbrella_core::knowledge_vault::link_existing_vault(
         core()?.project_config(),
         &project_id,
         &repository_url,
         location.as_ref(),
+        Some(&token),
     )
     .map_err(anyhow::Error::msg)
 }
@@ -206,37 +250,43 @@ pub fn scan_structure(
     repository_url: Option<String>,
     sink: StreamSink<VaultScanEvent>,
 ) -> anyhow::Result<()> {
-    let result = knowledge_vault::scan_structure(
-        core()?.project_config(),
-        &project_id,
-        location.as_ref(),
-        repository_url.as_deref(),
-        |event| {
-            let (kind, scan_id, progress, structure) = match event {
-                ScanEvent::Started(id) => ("scan_started", Some(id), None, None),
-                ScanEvent::Progress(summary) => {
-                    let sample = summary.muestreo.clone();
-                    (
-                        "scan_progress",
-                        None,
-                        Some(sample),
-                        (summary.muestreo.leidas == 0).then_some(summary),
-                    )
-                }
-                ScanEvent::Finished(summary) => ("scan_finished", None, None, Some(summary)),
-                ScanEvent::Cancelled(summary) => ("scan_cancelled", None, None, Some(summary)),
-            };
-            sink.add(VaultScanEvent {
-                kind: kind.into(),
-                scan_id,
-                read: progress.as_ref().map_or(0, |sample| sample.leidas as u32),
-                total: progress.map(|sample| sample.total.min(u64::from(u32::MAX)) as u32),
-                structure: structure.and_then(|summary| serde_json::to_string(&summary).ok()),
-                error: None,
-            })
-            .is_ok()
-        },
-    );
+    let emit = |event| {
+        let (kind, scan_id, progress, structure) = match event {
+            ScanEvent::Started(id) => ("scan_started", Some(id), None, None),
+            ScanEvent::Progress(summary) => {
+                let sample = summary.muestreo.clone();
+                (
+                    "scan_progress",
+                    None,
+                    Some(sample),
+                    (summary.muestreo.leidas == 0).then_some(summary),
+                )
+            }
+            ScanEvent::Finished(summary) => ("scan_finished", None, None, Some(summary)),
+            ScanEvent::Cancelled(summary) => ("scan_cancelled", None, None, Some(summary)),
+        };
+        sink.add(VaultScanEvent {
+            kind: kind.into(),
+            scan_id,
+            read: progress.as_ref().map_or(0, |sample| sample.leidas as u32),
+            total: progress.map(|sample| sample.total.min(u64::from(u32::MAX)) as u32),
+            structure: structure.and_then(|summary| serde_json::to_string(&summary).ok()),
+            error: None,
+        })
+        .is_ok()
+    };
+    let result = (|| {
+        let token = repository_url.as_ref().map(|_| authorize_git()).transpose()?;
+        knowledge_vault::scan_structure(
+            core()?.project_config(),
+            &project_id,
+            location.as_ref(),
+            repository_url.as_deref(),
+            token.as_deref(),
+            emit,
+        )
+        .map_err(anyhow::Error::msg)
+    })();
     if let Err(error) = result {
         let _ = sink.add(VaultScanEvent {
             kind: "scan_failed".into(),
@@ -244,7 +294,7 @@ pub fn scan_structure(
             read: 0,
             total: None,
             structure: None,
-            error: Some(error),
+            error: Some(error.to_string()),
         });
     }
     Ok(())
@@ -272,6 +322,7 @@ pub fn link_recognized_vault(
     structure: String,
     draft_rules: bool,
 ) -> anyhow::Result<()> {
+    let token = authorize_git()?;
     knowledge_vault::link_recognized_vault(
         core()?.project_config(),
         &project_id,
@@ -279,6 +330,7 @@ pub fn link_recognized_vault(
         location.as_ref(),
         serde_json::from_str(&structure)?,
         draft_rules,
+        Some(&token),
     )
     .map_err(anyhow::Error::msg)
 }
@@ -288,6 +340,25 @@ pub async fn link_same_repo_vault(project_id: String, location: String) -> anyho
         core()?.project_config(),
         &project_id,
         location.as_ref(),
+    )
+    .map_err(anyhow::Error::msg)
+}
+
+/// Agrega un repositorio recién creado como submódulo y lo inicializa.
+pub fn apply_template_to_new_repository(
+    project_id: String,
+    repository_url: String,
+    location: String,
+    use_template: bool,
+) -> anyhow::Result<()> {
+    let token = authorize_git()?;
+    knowledge_vault::link_new_repository_vault(
+        core()?.project_config(),
+        &project_id,
+        &repository_url,
+        location.as_ref(),
+        use_template,
+        Some(&token),
     )
     .map_err(anyhow::Error::msg)
 }
@@ -331,6 +402,19 @@ pub async fn link_existing_vault_with_events(
 mod tests {
     use super::*;
     use std::{future::Future, pin::pin, sync::mpsc, task::{Context, Waker}};
+
+    #[test]
+    fn synchronous_credential_requests_work_inside_tokio_and_preserve_errors() {
+        let runtime = tokio::runtime::Builder::new_current_thread().build().unwrap();
+        runtime.block_on(async {
+            let error = run_vault_request(|| async {
+                tokio::time::sleep(std::time::Duration::from_millis(1)).await;
+                Err::<(), _>(anyhow::anyhow!("credential failure"))
+            })
+            .unwrap_err();
+            assert_eq!(error.to_string(), "credential failure");
+        });
+    }
 
     #[test]
     fn vault_operations_wait_for_the_blocking_pool() {

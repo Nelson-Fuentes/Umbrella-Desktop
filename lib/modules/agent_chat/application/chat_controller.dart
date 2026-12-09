@@ -118,11 +118,17 @@ class _Conversation {
 }
 
 class ChatController extends ChangeNotifier {
-  ChatController(this._gateway, {this.onChangesUpdated});
+  ChatController(
+    this._gateway, {
+    this.onChangesUpdated,
+    this.onBackgroundResponse,
+  });
 
   final ChatGateway _gateway;
   final void Function(String session)? onChangesUpdated;
+  final void Function(String sessionId)? onBackgroundResponse;
   final _conversations = <String, _Conversation>{};
+  final _unread = <String>{};
   final _usage = <String, ChatUsage>{};
   final _empty = _Conversation();
   Timer? _usageTimer;
@@ -152,6 +158,7 @@ class ChatController extends ChangeNotifier {
   bool get compacting => _selected.compacting;
   bool get awaitingStart => _selected.pendingPrompt != null;
   String? get sessionId => _sessionId;
+  bool hasUnread(String sessionId) => _unread.contains(sessionId);
   String? get error => _selected.error ?? _error;
   String? get summary => _selected.summary;
   bool get automaticSummary => _selected.automaticSummary;
@@ -197,7 +204,7 @@ class ChatController extends ChangeNotifier {
         await refreshSessions();
         unawaited(refreshAgents());
       } else if (_sessionId == null || newSession) {
-        _sessionId = room!.sessionId;
+        _selectSession(room!.sessionId);
         _conversations[_sessionId!] = _Conversation();
       }
     } catch (_) {
@@ -286,10 +293,15 @@ class ChatController extends ChangeNotifier {
     }
   }
 
+  void _selectSession(String id) {
+    _sessionId = id;
+    _unread.remove(id);
+  }
+
   Future<void> _open(String id, {bool background = false}) async {
     final cached = _conversations[id];
     if (cached != null && (cached.events != null || cached.compacting)) {
-      _sessionId = id;
+      if (!background) _selectSession(id);
       return;
     }
     final raw = await managed!.open(id);
@@ -334,7 +346,7 @@ class ChatController extends ChangeNotifier {
       }
     }
     _conversations[id] = conversation;
-    if (!background) _sessionId = id;
+    if (!background) _selectSession(id);
     if (_sessionId == id) {
       _detachedRefresh?.cancel();
       _detachedRefresh = conversation.active
@@ -370,6 +382,7 @@ class ChatController extends ChangeNotifier {
   Future<void> delete(String id) async {
     try {
       await managed!.delete(id);
+      _unread.remove(id);
       final removed = _conversations.remove(id);
       final events = removed?.events;
       if (events != null) unawaited(events.cancel());
@@ -523,12 +536,19 @@ class ChatController extends ChangeNotifier {
           c.error = 'compaction_failed';
         }
       case ChatEventKind.finished:
+        final status = event.status ?? ChatResponseStatus.failed;
         exchange
-          ?..status = event.status ?? ChatResponseStatus.failed
+          ?..status = status
           ..providerMessage = event.text
           ..authenticationRequired = event.authenticationRequired
           ..unknownSession = event.unknownSession;
         _finish(c);
+        if ((status == ChatResponseStatus.completed ||
+                status == ChatResponseStatus.failed) &&
+            event.sessionId != _sessionId) {
+          _unread.add(event.sessionId);
+          onBackgroundResponse?.call(event.sessionId);
+        }
         unawaited(refreshSessions());
         unawaited(refreshUsage());
         unawaited(refreshBranch());

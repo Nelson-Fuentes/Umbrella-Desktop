@@ -3,6 +3,15 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../app/theme/tokens.dart';
+import '../../../../app/theme/typography.dart';
+import '../../../../shared/widgets/dialog_frame.dart';
+import '../../../../shared/widgets/icon_action.dart';
+import '../../../../shared/widgets/notice.dart';
+import '../../../../shared/widgets/screen_header.dart';
+import '../../../../shared/widgets/state_card.dart';
+import '../../../../shared/widgets/status_chip.dart';
+import '../../../../shared/widgets/surface_card.dart';
+import '../../../../shared/widgets/surface_row.dart';
 import '../../../agent_chat/agent_chat.dart';
 import '../../application/vault_feed_gateway.dart';
 import '../../application/vault_rules_gateway.dart';
@@ -40,8 +49,6 @@ class VaultSettingsPage extends StatefulWidget {
 }
 
 enum _NoteTab { pending, approved, all }
-
-enum _VaultAction { rules, resume, replace, remove }
 
 typedef OpenVaultFeedChat =
     void Function(
@@ -220,19 +227,26 @@ class _VaultSettingsPageState extends State<VaultSettingsPage> {
       if (!mounted) return;
       final session = await showDialog<String>(
         context: context,
-        builder: (context) => SimpleDialog(
-          title: const Text('Retomar alimentación'),
-          children: [
-            if (sessions.isEmpty)
-              const Padding(
-                padding: EdgeInsets.all(24),
-                child: Text('No hay sesiones de alimentación guardadas.'),
-              ),
-            for (final session in sessions)
-              SimpleDialogOption(
-                onPressed: () => Navigator.pop(context, session.id),
-                child: Text(session.title),
-              ),
+        builder: (context) => DialogFrame(
+          title: 'Retomar alimentación',
+          content: sessions.isEmpty
+              ? const Text('No hay sesiones de alimentación guardadas.')
+              : Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (final session in sessions)
+                      SurfaceRow(
+                        onTap: () => Navigator.pop(context, session.id),
+                        child: Text(session.title),
+                      ),
+                  ],
+                ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Cancelar'),
+            ),
           ],
         ),
       );
@@ -262,10 +276,13 @@ class _VaultSettingsPageState extends State<VaultSettingsPage> {
     if (reviewed > 0) {
       final confirmed = await showDialog<bool>(
         context: context,
-        builder: (context) => AlertDialog(
-          title: Text('Aprobar ${notes.length} notas'),
-          content: Text(
-            'Confirmas el cambio de estado de $reviewed notas marcadas como revisadas.',
+        builder: (context) => DialogFrame(
+          title: 'Aprobar ${notes.length} notas',
+          content: Notice(
+            title:
+                'Confirmas el cambio de estado de $reviewed notas marcadas como revisadas.',
+            tone: StatusTone.warning,
+            compact: true,
           ),
           actions: [
             TextButton(
@@ -339,129 +356,143 @@ class _VaultSettingsPageState extends State<VaultSettingsPage> {
       );
   }
 
-  void _runAction(_VaultAction action) {
-    switch (action) {
-      case _VaultAction.rules:
-        widget.onRules?.call();
-      case _VaultAction.resume:
-        unawaited(_resume());
-      case _VaultAction.replace:
-        widget.onRemove?.call(true);
-      case _VaultAction.remove:
-        widget.onRemove?.call(false);
-    }
-  }
-
-  List<Widget> _headerActions(bool compact) {
-    final menu = <PopupMenuEntry<_VaultAction>>[
-      if (compact && widget.onRules != null)
-        const PopupMenuItem(value: _VaultAction.rules, child: Text('Reglas')),
-      if (compact && widget.loadSessions != null)
-        const PopupMenuItem(value: _VaultAction.resume, child: Text('Retomar')),
-      if (widget.onRemove != null) ...[
-        const PopupMenuItem(
-          value: _VaultAction.replace,
-          child: Text('Cambiar Vault'),
+  List<Widget> _headerActions(bool compact, ChatColors colors) => [
+    if (widget.onRules != null)
+      if (compact)
+        IconAction(
+          label: 'Reglas',
+          icon: Icons.tune,
+          onPressed: _busy ? null : widget.onRules,
+        )
+      else
+        OutlinedButton(
+          onPressed: _busy ? null : widget.onRules,
+          child: const Text('Reglas'),
         ),
-        const PopupMenuItem(
-          value: _VaultAction.remove,
-          child: Text('Quitar el Vault'),
+    if (widget.loadSessions != null)
+      if (compact)
+        IconAction(
+          label: 'Retomar',
+          icon: Icons.history,
+          onPressed: _busy ? null : _resume,
+        )
+      else
+        OutlinedButton(
+          onPressed: _busy ? null : _resume,
+          child: const Text('Retomar'),
         ),
-      ],
-    ];
-    return [
-      if (!compact && widget.onRules != null)
-        TextButton(onPressed: widget.onRules, child: const Text('Reglas')),
-      if (!compact && widget.loadSessions != null)
-        TextButton(onPressed: _resume, child: const Text('Retomar')),
-      if (widget.loadAgents != null)
-        if (compact)
-          IconButton.filled(
-            onPressed: _feed,
-            tooltip: 'Alimentar',
-            icon: const Icon(Icons.add),
-          )
-        else
-          FilledButton(onPressed: _feed, child: const Text('Alimentar')),
-      if (menu.isNotEmpty)
-        PopupMenuButton<_VaultAction>(
-          tooltip: 'Más opciones',
-          enabled: !_busy,
-          onSelected: _runAction,
-          itemBuilder: (_) => menu,
+    if (widget.loadAgents != null)
+      if (compact)
+        IconAction(
+          label: 'Alimentar',
+          icon: Icons.add,
+          filled: true,
+          onPressed: _busy ? null : _feed,
+        )
+      else
+        FilledButton(
+          onPressed: _busy ? null : _feed,
+          child: const Text('Alimentar'),
         ),
-      const SizedBox(width: 8),
-    ];
-  }
+    if (widget.onRemove != null)
+      PopupMenuButton<bool>(
+        tooltip: 'Más opciones',
+        enabled: !_busy,
+        onSelected: widget.onRemove,
+        icon: const Icon(Icons.more_vert, size: 18),
+        style: IconButton.styleFrom(
+          minimumSize: Size.zero,
+          fixedSize: const Size.square(IconAction.extent),
+          padding: EdgeInsets.zero,
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          foregroundColor: colors.ink,
+          shape: const RoundedRectangleBorder(
+            borderRadius: WorkspaceLayout.actionRadius,
+          ),
+          side: BorderSide(color: colors.line),
+        ),
+        itemBuilder: (_) => [
+          const PopupMenuItem(value: true, child: Text('Cambiar Vault')),
+          PopupMenuItem(
+            value: false,
+            child: Text(
+              'Quitar el Vault',
+              style: TextStyle(color: colors.danger),
+            ),
+          ),
+        ],
+      ),
+  ];
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
       final narrow = constraints.maxWidth < 800;
+      final compact = constraints.maxWidth < 540;
       final readingOnly = narrow && _showReader;
       final colors = context.palette;
+      final workflowSubtitle = _workflow == null
+          ? null
+          : '${_workflow!.source == null ? 'Valores predeterminados' : 'Estados según ${_workflow!.source}'}: '
+                '${_workflow!.pending} → ${_workflow!.approved}';
       return ScaffoldMessenger(
         key: _messenger,
         child: Scaffold(
-          appBar: AppBar(
-            automaticallyImplyLeading: false,
-            leading: IconButton(
-              onPressed: readingOnly
-                  ? () => setState(() => _showReader = false)
-                  : widget.onClose,
-              icon: const Icon(Icons.arrow_back),
-              tooltip: readingOnly ? 'Volver a la lista' : 'Volver',
-            ),
-            title: Text(
-              widget.changesOnly ? 'Cambios del Vault' : 'Notas del Vault',
-              overflow: TextOverflow.ellipsis,
-            ),
-            actions: _headerActions(constraints.maxWidth < 540),
-          ),
-          body: Padding(
-            padding: const EdgeInsets.all(12),
-            child: Column(
-              children: [
-                if (_loading || _busy) const LinearProgressIndicator(),
-                if (_error case final error?) Text(error, maxLines: 2),
-                Expanded(
-                  child: narrow
-                      ? readingOnly
-                            ? _reader(colors)
-                            : _list(colors)
-                      : Row(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            SizedBox(
-                              width: (constraints.maxWidth * .38)
-                                  .clamp(360.0, 460.0)
-                                  .toDouble(),
-                              child: _list(colors),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(child: _reader(colors)),
-                          ],
-                        ),
+          body: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              ScreenHeader(
+                title: widget.changesOnly
+                    ? 'Cambios del Vault'
+                    : 'Notas del Vault',
+                subtitle: workflowSubtitle,
+                compact: compact,
+                leading: [
+                  IconAction(
+                    label: readingOnly ? 'Volver a la lista' : 'Volver',
+                    icon: Icons.arrow_back,
+                    onPressed: readingOnly
+                        ? () => setState(() => _showReader = false)
+                        : widget.onClose,
+                  ),
+                ],
+                actions: _headerActions(compact, colors),
+              ),
+              if (_loading || _busy)
+                const LinearProgressIndicator(
+                  minHeight: WorkspaceLayout.progressHeight,
                 ),
-              ],
-            ),
+              if (_error case final error?)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 12, 24, 0),
+                  child: Notice(title: error, tone: StatusTone.error),
+                ),
+              Expanded(
+                child: narrow
+                    ? readingOnly
+                          ? _reader(colors)
+                          : _list(colors, fullWidth: true)
+                    : Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          SizedBox(
+                            width: (constraints.maxWidth * .36)
+                                .clamp(320.0, 420.0)
+                                .toDouble(),
+                            child: _list(colors),
+                          ),
+                          Expanded(child: _reader(colors)),
+                        ],
+                      ),
+              ),
+            ],
           ),
         ),
       );
     },
   );
 
-  Widget _card(ChatColors colors, Widget content) => Material(
-    color: colors.card,
-    clipBehavior: Clip.antiAlias,
-    shape: RoundedRectangleBorder(
-      borderRadius: WorkspaceLayout.paneRadius,
-      side: BorderSide(color: colors.line),
-    ),
-    child: content,
-  );
-
-  Widget _list(ChatColors colors) {
+  Widget _list(ChatColors colors, {bool fullWidth = false}) {
     final visible = _visible;
     final drafts = visible.where(_isDraft).toList();
     final selection = drafts
@@ -481,10 +512,16 @@ class _VaultSettingsPageState extends State<VaultSettingsPage> {
       (_NoteTab.approved, 'Aprobadas · $approved'),
       (_NoteTab.all, 'Todas · ${_notes.length}'),
     ];
+    final activeTab = _tab ?? _NoteTab.all;
 
-    return _card(
-      colors,
-      Column(
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: colors.card,
+        border: fullWidth
+            ? null
+            : Border(right: BorderSide(color: colors.line)),
+      ),
+      child: Column(
         children: [
           Expanded(
             child: CustomScrollView(
@@ -495,20 +532,50 @@ class _VaultSettingsPageState extends State<VaultSettingsPage> {
                   padding: const EdgeInsets.all(12),
                   sliver: SliverList.list(
                     children: [
-                      SingleChildScrollView(
-                        scrollDirection: Axis.horizontal,
-                        child: SegmentedButton<_NoteTab>(
-                          showSelectedIcon: false,
-                          style: SegmentedButton.styleFrom(
-                            padding: const EdgeInsets.symmetric(horizontal: 10),
-                          ),
-                          segments: [
+                      Container(
+                        padding: const EdgeInsets.all(3),
+                        decoration: BoxDecoration(
+                          color: colors.soft,
+                          borderRadius: WorkspaceLayout.actionRadius,
+                        ),
+                        child: Row(
+                          spacing: 2,
+                          children: [
                             for (final (tab, label) in labels)
-                              ButtonSegment(value: tab, label: Text(label)),
+                              Expanded(
+                                child: InkWell(
+                                  borderRadius: WorkspaceLayout.actionRadius,
+                                  onTap: () => setState(() => _tab = tab),
+                                  child: Container(
+                                    constraints: const BoxConstraints(
+                                      minHeight: 36,
+                                    ),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 6,
+                                      vertical: 6,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: activeTab == tab
+                                          ? colors.card
+                                          : Colors.transparent,
+                                      borderRadius:
+                                          WorkspaceLayout.actionRadius,
+                                    ),
+                                    alignment: Alignment.center,
+                                    child: Text(
+                                      label,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: BrandTypography.chip.copyWith(
+                                        color: activeTab == tab
+                                            ? colors.ink
+                                            : colors.muted,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
                           ],
-                          selected: {_tab ?? _NoteTab.all},
-                          onSelectionChanged: (tabs) =>
-                              setState(() => _tab = tabs.single),
                         ),
                       ),
                       const SizedBox(height: 8),
@@ -516,94 +583,115 @@ class _VaultSettingsPageState extends State<VaultSettingsPage> {
                         controller: _search,
                         onChanged: (_) => setState(() {}),
                         decoration: const InputDecoration(
-                          hintText: 'Buscar por título',
+                          labelText: 'Buscar por título',
                           prefixIcon: Icon(Icons.search),
-                          isDense: true,
                         ),
                       ),
-                      if (drafts.isNotEmpty)
-                        Wrap(
-                          spacing: 8,
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          children: [
-                            TextButton(
-                              onPressed: _busy
-                                  ? null
-                                  : () => setState(() {
-                                      final paths = drafts.map(
-                                        (note) => note.path,
-                                      );
-                                      if (allSelected) {
-                                        _selected.removeAll(paths);
-                                      } else {
-                                        _selected.addAll(paths);
-                                      }
-                                    }),
-                              child: Text(
-                                allSelected
-                                    ? 'Quitar selección'
-                                    : 'Seleccionar todas',
-                              ),
-                            ),
-                            if (selection.isNotEmpty)
-                              FilledButton(
-                                onPressed: _busy
-                                    ? null
-                                    : () => _approve(selection),
-                                child: Text('Aprobar ${selection.length}'),
-                              ),
-                          ],
+                      if (drafts.isNotEmpty || _workflow != null)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 6),
+                          child: Row(
+                            children: [
+                              if (drafts.isNotEmpty)
+                                TextButton(
+                                  onPressed: _busy
+                                      ? null
+                                      : () => setState(() {
+                                          final paths = drafts.map(
+                                            (note) => note.path,
+                                          );
+                                          if (allSelected) {
+                                            _selected.removeAll(paths);
+                                          } else {
+                                            _selected.addAll(paths);
+                                          }
+                                        }),
+                                  child: Text(
+                                    allSelected
+                                        ? 'Quitar selección'
+                                        : 'Seleccionar todas',
+                                  ),
+                                ),
+                              const Spacer(),
+                              if (_workflow != null)
+                                IconAction(
+                                  label: 'Deshacer última aprobación',
+                                  icon: Icons.undo,
+                                  compact: true,
+                                  borderless: true,
+                                  onPressed: _busy ? null : _undo,
+                                ),
+                            ],
+                          ),
                         ),
                     ],
                   ),
                 ),
-                for (final entry in grouped.entries) ...[
-                  SliverToBoxAdapter(
-                    key: ValueKey((entry.key, 'header')),
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-                      child: Text(
-                        _folderLabel(entry.key),
-                        style: Theme.of(
-                          context,
-                        ).textTheme.titleSmall?.copyWith(color: colors.muted),
+                if (_loading && _notes.isEmpty)
+                  const SliverFillRemaining(
+                    hasScrollBody: false,
+                    child: Center(
+                      child: Padding(
+                        padding: WorkspaceLayout.cardPadding,
+                        child: StateCard.loading(
+                          title: 'Notas del Vault',
+                          compact: true,
+                        ),
                       ),
                     ),
-                  ),
-                  SliverList.builder(
-                    key: ValueKey(entry.key),
-                    itemCount: entry.value.length,
-                    itemBuilder: (_, index) => _row(entry.value[index], colors),
-                  ),
+                  )
+                else ...[
+                  for (final entry in grouped.entries) ...[
+                    SliverToBoxAdapter(
+                      key: ValueKey((entry.key, 'header')),
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 10, 16, 4),
+                        child: Text(
+                          _folderLabel(entry.key),
+                          style: ChatTypography.section.copyWith(
+                            color: colors.muted,
+                          ),
+                        ),
+                      ),
+                    ),
+                    SliverList.builder(
+                      key: ValueKey(entry.key),
+                      itemCount: entry.value.length,
+                      itemBuilder: (_, index) =>
+                          _row(entry.value[index], colors),
+                    ),
+                  ],
+                  if (visible.isEmpty && !_loading)
+                    SliverFillRemaining(
+                      hasScrollBody: false,
+                      child: _empty(pending),
+                    ),
                 ],
-                if (visible.isEmpty && !_loading)
-                  SliverFillRemaining(
-                    hasScrollBody: false,
-                    child: _empty(pending),
-                  ),
               ],
             ),
           ),
-          if (_workflow case final workflow?)
-            Padding(
-              padding: const EdgeInsets.only(left: 12, right: 4, bottom: 4),
+          if (drafts.isNotEmpty)
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                border: Border(top: BorderSide(color: colors.line)),
+              ),
               child: Row(
+                spacing: WorkspaceLayout.controlGap,
                 children: [
                   Expanded(
-                    child: Text(
-                      '${workflow.source == null ? 'Valores predeterminados' : 'Estados según ${workflow.source}'}: '
-                      '${workflow.pending} → ${workflow.approved}',
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(
-                        context,
-                      ).textTheme.bodySmall?.copyWith(color: colors.muted),
+                    child: FilledButton.icon(
+                      onPressed: _busy || selection.isEmpty
+                          ? null
+                          : () => _approve(selection),
+                      icon: const Icon(Icons.done, size: 18),
+                      label: Text('Aprobar ${selection.length}'),
                     ),
                   ),
-                  IconButton(
-                    onPressed: _busy ? null : _undo,
-                    tooltip: 'Deshacer última aprobación',
-                    icon: const Icon(Icons.undo),
+                  IconAction(
+                    label: 'Aprobar todas las pendientes',
+                    icon: Icons.done_all,
+                    onPressed: _busy ? null : () => _approve(drafts),
                   ),
                 ],
               ),
@@ -629,16 +717,20 @@ class _VaultSettingsPageState extends State<VaultSettingsPage> {
     };
     return Center(
       child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              title,
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-            if (detail != null) Text(detail, textAlign: TextAlign.center),
+        padding: WorkspaceLayout.cardPadding,
+        child: StateCard.empty(
+          title: title,
+          message: detail,
+          compact: true,
+          actions: [
+            if (!widget.changesOnly &&
+                pending == 0 &&
+                _search.text.trim().isEmpty &&
+                widget.loadAgents != null)
+              FilledButton(
+                onPressed: _busy ? null : _feed,
+                child: const Text('Alimentar'),
+              ),
           ],
         ),
       ),
@@ -646,111 +738,179 @@ class _VaultSettingsPageState extends State<VaultSettingsPage> {
   }
 
   Widget _row(VaultNote note, ChatColors colors) {
-    final state = switch (note.status) {
-      VaultNoteStatus.draft => _pendingLabel,
-      VaultNoteStatus.approved => null,
-      null => 'Sin estado',
+    final selected = note.path == _reading?.path;
+    final statusChip = switch (note.status) {
+      VaultNoteStatus.draft => StatusChip(
+        label: _pendingLabel,
+        tone: StatusTone.warning,
+      ),
+      VaultNoteStatus.approved => StatusChip(
+        label: _approvedLabel,
+        tone: StatusTone.success,
+        icon: Icons.check,
+      ),
+      null => const StatusChip(label: 'Sin estado', tone: StatusTone.neutral),
     };
-    return ListTile(
+    return DecoratedBox(
       key: ValueKey(note.path),
-      selected: note.path == _reading?.path,
-      selectedTileColor: colors.selected,
-      onTap: () => setState(() {
-        _setReading(note);
-        _showReader = true;
-      }),
-      leading: _isDraft(note)
-          ? Checkbox(
-              semanticLabel: 'Seleccionar ${note.title}',
-              value: _selected.contains(note.path),
-              onChanged: _busy
-                  ? null
-                  : (checked) => setState(() {
-                      if (checked == true) {
-                        _selected.add(note.path);
-                      } else {
-                        _selected.remove(note.path);
-                      }
-                    }),
-            )
-          : null,
-      title: Text(note.title, maxLines: 1, overflow: TextOverflow.ellipsis),
-      subtitle: state == null && !note.reviewed
-          ? null
-          : Text([?state, if (note.reviewed) 'Revisada'].join(' · ')),
-      trailing: note.status == VaultNoteStatus.approved
-          ? Tooltip(message: _approvedLabel, child: const Icon(Icons.check))
-          : null,
+      decoration: BoxDecoration(
+        color: selected ? colors.selected : Colors.transparent,
+      ),
+      child: SurfaceRow(
+        onTap: () => setState(() {
+          _setReading(note);
+          _showReader = true;
+        }),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          child: Row(
+            spacing: WorkspaceLayout.controlGap,
+            children: [
+              if (_isDraft(note))
+                Checkbox(
+                  semanticLabel: 'Seleccionar ${note.title}',
+                  value: _selected.contains(note.path),
+                  onChanged: _busy
+                      ? null
+                      : (checked) => setState(() {
+                          if (checked == true) {
+                            _selected.add(note.path);
+                          } else {
+                            _selected.remove(note.path);
+                          }
+                        }),
+                ),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      note.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: ChatTypography.emphasized.copyWith(
+                        color: colors.ink,
+                      ),
+                    ),
+                    if (note.reviewed)
+                      Text(
+                        'Revisada',
+                        style: BrandTypography.caption.copyWith(
+                          color: colors.muted,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              statusChip,
+            ],
+          ),
+        ),
+      ),
     );
   }
 
   Widget _reader(ChatColors colors) {
     final note = _reading;
     if (note == null) {
-      return _card(
-        colors,
-        const Center(child: Text('Selecciona una nota para leerla.')),
+      return const Padding(
+        padding: WorkspaceLayout.pagePadding,
+        child: Center(
+          child: StateCard.empty(
+            title: 'Selecciona una nota para leerla.',
+            compact: true,
+          ),
+        ),
       );
     }
-    final status = switch (note.status) {
-      VaultNoteStatus.draft => '$_pendingLabel, pendiente de tu revisión',
-      VaultNoteStatus.approved => _approvedLabel,
-      null => 'Sin estado',
+    final (statusLabel, tone) = switch (note.status) {
+      VaultNoteStatus.draft => (
+        '$_pendingLabel, pendiente de tu revisión',
+        StatusTone.warning,
+      ),
+      VaultNoteStatus.approved => (_approvedLabel, StatusTone.success),
+      null => ('Sin estado', StatusTone.neutral),
     };
-    return _card(
-      colors,
-      CustomScrollView(
-        key: PageStorageKey('vault-preview-${note.path}'),
-        primary: false,
-        slivers: [
-          SliverPadding(
-            padding: const EdgeInsets.all(16),
-            sliver: SliverList.list(
-              children: [
-                Text(note.path, style: Theme.of(context).textTheme.titleSmall),
-                const SizedBox(height: 4),
-                Wrap(
-                  spacing: 12,
-                  runSpacing: 4,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    Text(status, style: TextStyle(color: colors.muted)),
-                    if (_isDraft(note))
-                      FilledButton(
-                        onPressed: _busy
-                            ? null
-                            : () => _approve([note], advance: true),
-                        child: const Text('Aprobar y ver siguiente'),
+    return Padding(
+      padding: WorkspaceLayout.pagePadding,
+      child: SurfaceCard(
+        padding: EdgeInsets.zero,
+        child: CustomScrollView(
+          key: PageStorageKey('vault-preview-${note.path}'),
+          primary: false,
+          slivers: [
+            SliverPadding(
+              padding: WorkspaceLayout.cardPadding,
+              sliver: SliverList.list(
+                children: [
+                  Wrap(
+                    spacing: WorkspaceLayout.controlGap,
+                    runSpacing: WorkspaceLayout.controlGap,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    alignment: WrapAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        note.path,
+                        style: BrandTypography.sectionTitle.copyWith(
+                          color: colors.ink,
+                        ),
                       ),
-                  ],
-                ),
-                const Divider(),
-                Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 720),
-                    child: FutureBuilder<String?>(
-                      future: _preview,
-                      builder: (context, snapshot) {
-                        if (snapshot.connectionState != ConnectionState.done) {
-                          return const CircularProgressIndicator();
-                        }
-                        final text = snapshot.data;
-                        if (text == null) {
-                          return const Text('No se pudo leer la nota.');
-                        }
-                        return MarkdownPreview(
-                          text: text,
-                          path: note.path,
-                          colors: colors,
-                        );
-                      },
+                      Wrap(
+                        spacing: WorkspaceLayout.controlGap,
+                        runSpacing: WorkspaceLayout.controlGap,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          StatusChip(label: statusLabel, tone: tone),
+                          if (_isDraft(note))
+                            FilledButton.icon(
+                              onPressed: _busy
+                                  ? null
+                                  : () => _approve([note], advance: true),
+                              icon: const Icon(Icons.done, size: 18),
+                              label: const Text('Aprobar y ver siguiente'),
+                            ),
+                        ],
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  const Divider(height: 1),
+                  const SizedBox(height: 16),
+                  Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 720),
+                      child: FutureBuilder<String?>(
+                        future: _preview,
+                        builder: (context, snapshot) {
+                          if (snapshot.connectionState !=
+                              ConnectionState.done) {
+                            return const StateCard.loading(
+                              title: 'Cargando nota…',
+                              compact: true,
+                            );
+                          }
+                          final text = snapshot.data;
+                          if (text == null) {
+                            return const Notice(
+                              title: 'No se pudo leer la nota.',
+                              tone: StatusTone.error,
+                            );
+                          }
+                          return MarkdownPreview(
+                            text: text,
+                            path: note.path,
+                            colors: colors,
+                          );
+                        },
+                      ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
